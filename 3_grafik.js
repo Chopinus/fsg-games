@@ -307,6 +307,11 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 107, title: 'Spieler-Idee: Schneller vorausziehen und Pfeile im Schach', date: '29.11.2026', items: [
+      '⏩ Vorauszüge (Premoves) gehen jetzt mit einem Tipp: Während der Gegner überlegt, Figur antippen, dann Zielfeld – der Zug wird sofort ausgeführt, sobald du dran bist. Ideal für Bullet.',
+      '✏️ Neues Pfeil-Werkzeug unter dem Brett: Start- und Zielfeld antippen zeichnet einen Pfeil, zweimal dasselbe Feld einen Kreis. Am PC geht es auch mit gedrückter rechter Maustaste.',
+      '🧽 Pfeile sieht nur du; sie verschwinden nach jedem Zug oder mit „Löschen“.',
+    ] },
     { id: 106, title: 'Spieler-Idee: Sudoku zeigt falsche Zahlen', date: '29.11.2026', items: [
       '🔍 Neuer Knopf „Fehler prüfen“ beim Tages-Sudoku: Zahlen, die nicht zur Lösung passen, werden rot markiert – auch wenn sie gerade keinen Konflikt erzeugen.',
       '⏱️ Jede Prüfung kostet 15 Sekunden Strafzeit, damit die Rangliste fair bleibt.',

@@ -51,7 +51,7 @@ const gameOf = k => GAMES.find(g => g.key === k) || (k === 'casino' ? { title: '
 let key = store.get('fsg.key');
 if (!key) { const a = new Uint8Array(16); crypto.getRandomValues(a); key = [...a].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('fsg.key', key); }
 let ws = null, pid = null, rooms = [], room = null, roomId = store.get('fsg.room'), deadline = null;
-const ui = { sel: null, selKey: null, resign: false, flashSeen: {}, p: {} };
+const ui = { sel: null, selKey: null, resign: false, flashSeen: {}, p: {}, arrows: [], arrowMode: false, arrowFrom: null };
 
 /* ---------- Verbindung ---------- */
 function connect() {
@@ -499,7 +499,7 @@ function renderChess(st, v) {
   const lastKey = JSON.stringify(v.last) + v.turn;
   const myTurn = room.status === 'playing' && v.mine === v.turn;
   if (ui.selKey !== lastKey) { // Zugwechsel: Auswahl behalten, wenn die eigene Figur noch dasteht; Vorauszug ausführen
-    ui.selKey = lastKey; ui.resign = false;
+    ui.selKey = lastKey; ui.resign = false; ui.arrows = []; ui.arrowFrom = null; // Pfeile verschwinden nach jedem Zug
     if (ui.sel != null && !(v.board[ui.sel] && v.board[ui.sel][0] === v.mine)) ui.sel = null;
     if (ui.pre && myTurn) {
       const p = ui.pre, mv = v.moves.find(m => m[0] === p[0] && m[1] === p[1]); ui.pre = null;
@@ -520,6 +520,7 @@ function renderChess(st, v) {
     if (sq === ui.sel && !ui.pre) cls.push(preNow ? 'presel' : 'sel');
     if (ui.pre && preNow && ui.pre.includes(sq)) cls.push('premv');
     if (sq === kingSq) cls.push('check');
+    if (ui.arrowMode && ui.arrowFrom === sq) cls.push('arfrom');
     const hint = targets.includes(sq) ? `<span class="hint ${p ? 'cap' : ''} ${preNow ? 'pre' : ''}"></span>` : '';
     cells += `<button class="${cls.join(' ')}" data-sq="${sq}" aria-label="${'abcdefgh'[c]}${8 - r}">${p ? glyph(p) : ''}${hint}</button>`;
   }
@@ -536,7 +537,7 @@ function renderChess(st, v) {
   let status;
   if (v.result) status = v.puz ? esc(v.result.reason) : v.result.winner ? `${v.result.winner === v.mine ? 'Du gewinnst' : `${esc(cName(v.result.winner))} gewinnt`} – ${esc(v.result.reason)}` : esc(v.result.reason);
   else if (!v.mine) status = `${esc(cName(v.turn))} ist am Zug`;
-  else status = myTurn ? (v.check ? 'Schach! Du bist dran' : 'Du bist dran') + (v.puz ? ` – Matt in ${v.puz.left}` : '') : (v.think ? 'Der Bot überlegt …' : 'Gegner ist am Zug') + (ui.pre ? ' · ⏩ Vorauszug gemerkt (antippen zum Löschen)' : ui.sel != null ? ' · Doppelt tippen = Vorauszug' : '');
+  else status = myTurn ? (v.check ? 'Schach! Du bist dran' : 'Du bist dran') + (v.puz ? ` – Matt in ${v.puz.left}` : '') : (v.think ? 'Der Bot überlegt …' : 'Gegner ist am Zug') + (ui.pre ? ' · ⏩ Vorauszug gemerkt (antippen zum Löschen)' : ui.sel != null ? ' · Zielfeld antippen = Vorauszug' : ' · Figur antippen für einen Vorauszug');
   let again = '';
   if (room.status === 'ended') {
     if (v.puz) again = isHost() ? (v.puz.solved ? '<p class="note">Morgen gibt es ein neues Rätsel.</p>' : '<button class="btn" data-chpuz="1">Rätsel nochmal versuchen</button>') + chessSoloHTML() : '';
@@ -545,12 +546,41 @@ function renderChess(st, v) {
     if ((v.bot || v.puz) && room.players.length >= 2) again += againHTML('Gegen einen Menschen spielen');
   }
   const eloRes = v.eloRes ? `<p class="note">📈 Elo: ${['w', 'b'].map(c => `${esc(cName(c))} ${v.eloRes[c].old} → <b>${v.eloRes[c].new}</b> (${v.eloRes[c].new >= v.eloRes[c].old ? '+' : ''}${v.eloRes[c].new - v.eloRes[c].old})`).join(' · ')}</p>` : v.unrated && room.status === 'ended' ? `<p class="note">${esc(v.unrated)}</p>` : '';
-  st.innerHTML = `${bar(topCol)}<div class="chess">${cells}</div>${bar(botCol)}
+  st.innerHTML = `${bar(topCol)}<div class="chess ${ui.arrowMode ? 'armode' : ''}">${cells}${chArrowsSVG(flip)}</div>${bar(botCol)}
+    <div class="row ch-tools"><button class="btn ${ui.arrowMode ? '' : 'ghost'} small" data-charrow="mode" title="Pfeile und Markierungen zeichnen (am PC auch mit Rechtsklick ziehen)">✏️ Pfeile ${ui.arrowMode ? 'an' : 'aus'}</button>${ui.arrows.length ? '<button class="btn ghost small" data-charrow="clear">🧽 Löschen</button>' : ''}</div>
     <p class="status ${myTurn ? 'mine' : ''}">${status}</p><p class="log">${esc(v.log)}</p>${v.clock ? `<p class="note">⏱ ${esc(v.tcName)}</p>` : ''}${eloRes}
     ${!v.mine ? '<p class="note">Du schaust bei dieser Partie zu.</p>' : ''}
     ${again}
     ${room.status === 'playing' && v.mine ? `<button class="btn ${ui.resign ? 'danger' : 'ghost'} small" data-chess="resign">${ui.resign ? 'Wirklich aufgeben? Tippen zum Bestätigen' : 'Aufgeben'}</button>` : ''}`;
 }
+
+// Pfeile/Kreise wie bei Online-Schachseiten: nur für dich sichtbar, nach jedem Zug weg
+function chArrowsSVG(flip) {
+  if (!ui.arrows.length) return '';
+  const pos = sq => { const i = flip ? 63 - sq : sq; return [(i & 7) + 0.5, (i >> 3) + 0.5]; };
+  const parts = ui.arrows.map(([f, t]) => {
+    const [x1, y1] = pos(f), [x2, y2] = pos(t);
+    if (f === t) return `<circle cx="${x1}" cy="${y1}" r="0.44" fill="none" stroke="#3fae5a" stroke-width="0.08" opacity=".85"/>`;
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    const sx = x1 + ux * 0.25, sy = y1 + uy * 0.25, ex = x2 - ux * 0.35, ey = y2 - uy * 0.35, px = -uy * 0.24, py = ux * 0.24;
+    return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#ffa63d" stroke-width="0.17" stroke-linecap="round" opacity=".85"/><polygon points="${x2 - ux * 0.1},${y2 - uy * 0.1} ${ex + px},${ey + py} ${ex - px},${ey - py}" fill="#ffa63d" opacity=".85"/>`;
+  }).join('');
+  return `<svg class="ch-arrows" viewBox="0 0 8 8" aria-hidden="true">${parts}</svg>`;
+}
+function chToggleArrow(f, t) {
+  const i = ui.arrows.findIndex(a => a[0] === f && a[1] === t);
+  if (i >= 0) ui.arrows.splice(i, 1); else ui.arrows.push([f, t]);
+}
+// Rechtsklick ziehen (PC) zeichnet Pfeile, Rechtsklick auf ein Feld einen Kreis
+let chRight = null;
+$('#room').addEventListener('contextmenu', e => { if (e.target.closest('.chess')) e.preventDefault(); });
+$('#room').addEventListener('pointerdown', e => { const b = e.button === 2 && e.target.closest('.chess [data-sq]'); chRight = b ? Number(b.dataset.sq) : null; });
+$('#room').addEventListener('pointerup', e => {
+  if (e.button !== 2 || chRight == null) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest && el.closest('.chess [data-sq]');
+  if (b) { chToggleArrow(chRight, Number(b.dataset.sq)); renderRoom(); }
+  chRight = null;
+});
 
 /* ---------- Vier gewinnt ---------- */
 function renderVier(st, v) {
@@ -677,15 +707,16 @@ $('#room').addEventListener('click', e => {
   const sqb = t.closest('[data-sq]');
   if (sqb) {
     const v = room.view, sq = Number(sqb.dataset.sq);
+    if (ui.arrowMode) { // Pfeil-Werkzeug: Start- und Zielfeld antippen (gleiches Feld = Kreis)
+      if (ui.arrowFrom == null) ui.arrowFrom = sq; else { chToggleArrow(ui.arrowFrom, sq); ui.arrowFrom = null; }
+      renderRoom(); return;
+    }
     if (room.status !== 'playing' || !v.mine) return;
-    if (v.mine !== v.turn) { // Gegner ist dran: Figur vorwählen, Doppeltippen auf ein Zielfeld merkt einen Vorauszug
-      if (ui.pre) { ui.pre = null; ui.sel = null; ui.tap = null; renderRoom(); return; }
+    if (v.mine !== v.turn) { // Gegner ist dran: Figur vorwählen, ein Tipp auf ein Zielfeld merkt den Vorauszug (wichtig bei Bullet)
+      if (ui.pre) { ui.pre = null; ui.sel = null; renderRoom(); return; }
       const pm = ui.sel != null && (v.pre || []).find(m => m[0] === ui.sel && m[1] === sq);
-      if (pm) {
-        const now = Date.now();
-        if (ui.tap && ui.tap.sq === sq && now - ui.tap.t < 450) { ui.pre = [pm[0], pm[1]]; ui.tap = null; }
-        else ui.tap = { sq, t: now };
-      } else { ui.tap = null; ui.sel = v.board[sq] && v.board[sq][0] === v.mine && ui.sel !== sq ? sq : null; }
+      if (pm) ui.pre = [pm[0], pm[1]];
+      else ui.sel = v.board[sq] && v.board[sq][0] === v.mine && ui.sel !== sq ? sq : null;
       renderRoom(); return;
     }
     const mv = ui.sel != null && v.moves.find(m => m[0] === ui.sel && m[1] === sq);
@@ -701,6 +732,8 @@ $('#room').addEventListener('click', e => {
     renderRoom();
     return;
   }
+  const cha = t.closest('[data-charrow]');
+  if (cha) { if (cha.dataset.charrow === 'clear') ui.arrows = []; else { ui.arrowMode = !ui.arrowMode; ui.arrowFrom = null; } renderRoom(); return; }
   const ch = t.closest('[data-chess]');
   if (ch) { if (ui.resign) act({ type: 'resign' }); else { ui.resign = true; renderRoom(); setTimeout(() => { ui.resign = false; if (room && room.game === 'schach') renderRoom(); }, 4000); } return; }
   const col = t.closest('[data-col]');

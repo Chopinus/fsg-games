@@ -114,7 +114,11 @@ input{font:inherit;font-size:18px;color:var(--fg);background:var(--bg);border:1p
 .sq.last::after{content:"";position:absolute;inset:0;background:rgba(255,181,71,.38)}
 .sq.sel::after{content:"";position:absolute;inset:0;background:rgba(39,160,106,.55)}
 .sq.check{background:radial-gradient(circle,#ff5a5f 0%,#b0262b 75%)}
-.chess{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.chess{touch-action:manipulation;-webkit-user-select:none;user-select:none;position:relative}
+.ch-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.chess.armode{outline:3px dashed #ffa63d;outline-offset:2px}
+.sq.arfrom::after{content:"";position:absolute;inset:0;background:rgba(255,166,61,.5)}
+.ch-tools{justify-content:center;gap:8px}
 .sq.presel::after{content:"";position:absolute;inset:0;background:rgba(90,140,255,.5)}
 .sq .hint.pre{background:rgba(70,110,230,.45)} .sq .hint.pre.cap{background:transparent;border-color:rgba(70,110,230,.55)}
 .sq.premv::after{content:"";position:absolute;inset:0;background:rgba(70,110,230,.55);animation:chpre 1s ease-in-out infinite}
