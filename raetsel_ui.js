@@ -15,7 +15,7 @@
   .rx-top{display:flex;align-items:center;gap:10px}.rx-top h2{flex:1;margin:0}
   .rx-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .rx-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:10px 4px;font:800 13px var(--body);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .15s}
-  .rx-tabs button span{font-size:22px} .rx-tabs button.on{background:linear-gradient(160deg,#ffb547,#ff7a3d);color:#1b1400;border-color:transparent;transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,140,60,.35)}
+  .rx-tabs button{min-width:0;overflow-wrap:anywhere;hyphens:auto} @media (max-width:520px){.rx-tabs button{font-size:11px;padding:8px 2px}} .rx-tabs button span{font-size:22px} .rx-tabs button.on{background:linear-gradient(160deg,#ffb547,#ff7a3d);color:#1b1400;border-color:transparent;transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,140,60,.35)}
   .rx-tabs button.ok::after{content:"✓";color:#3dff8a;font-size:12px}
   .rx-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;animation:rxin .35s both}
   @keyframes rxin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
