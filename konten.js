@@ -948,7 +948,7 @@ async function handle(action, body, ip) {
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Melde dich im Game Hub an, um Karten zu sammeln.' }];
     const res = KD.action(action, acc, body); if (res[0] === 200) markDirty(); return res;
   }
-  if (['hub_state', 'hub_color', 'hub_favs', 'rx_state', 'rx_start', 'rx_submit', 'td_submit', 'td_top'].includes(action)) { // Hub-Level, Tagesrätsel, Turmwacht
+  if (['hub_state', 'hub_color', 'hub_favs', 'rx_state', 'rx_start', 'rx_submit', 'rx_check', 'td_submit', 'td_top'].includes(action)) { // Hub-Level, Tagesrätsel, Turmwacht
     if (action === 'td_top') return [200, { top: tdTop() }];
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Melde dich im Game Hub an, um mitzumachen.' }];
     if (action === 'hub_state') { const st = HUB.state(acc); markDirty(); return [200, { ...st, favs: acc.favs || null }]; }

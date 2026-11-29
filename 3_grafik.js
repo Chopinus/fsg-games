@@ -307,6 +307,11 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 106, title: 'Spieler-Idee: Sudoku zeigt falsche Zahlen', date: '29.11.2026', items: [
+      '🔍 Neuer Knopf „Fehler prüfen“ beim Tages-Sudoku: Zahlen, die nicht zur Lösung passen, werden rot markiert – auch wenn sie gerade keinen Konflikt erzeugen.',
+      '⏱️ Jede Prüfung kostet 15 Sekunden Strafzeit, damit die Rangliste fair bleibt.',
+      '🧩 Ist das Feld voll, aber falsch, siehst du sofort, welche Felder nicht stimmen – kein Neuanfang mehr nötig.',
+    ] },
     { id: 105, title: 'Kristallduell 2.0: Länder, Farben und neuer Look', date: '27.11.2026', items: [
       '🏞️ Neue Regeln wie bei Magic: Länder spielen (eins pro Zug), Mana in sechs Farben, Mulligan, Sofortzauber, Auren, Fähigkeiten zum Tappen.',
       '🃏 Decks haben jetzt 40 Karten. Standardländer sind gratis und unbegrenzt, jede andere Karte höchstens 4×.',

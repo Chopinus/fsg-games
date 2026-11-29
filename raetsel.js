@@ -9,6 +9,7 @@ const cache = new Map();
 const memo = (k, f) => { if (!cache.has(k)) { if (cache.size > 40) cache.clear(); cache.set(k, f()); } return cache.get(k); };
 
 /* ---------- Sudoku ---------- */
+const SD_PEN = 15000; // Strafzeit pro Fehlerprüfung
 function sudokuOk(g, i, v) { const r = (i / 9) | 0, c = i % 9, br = r - (r % 3), bc = c - (c % 3); for (let k = 0; k < 9; k++) { if (g[r * 9 + k] === v || g[k * 9 + c] === v || g[(br + ((k / 3) | 0)) * 9 + bc + (k % 3)] === v) return false; } return true; }
 function sudokuFill(g, R) { const i = g.indexOf(0); if (i < 0) return true; for (const v of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], R)) { if (sudokuOk(g, i, v)) { g[i] = v; if (sudokuFill(g, R)) return true; g[i] = 0; } } return false; }
 function sudokuCount(g, lim = 2) { const i = g.indexOf(0); if (i < 0) return 1; let n = 0; for (let v = 1; v <= 9 && n < lim; v++) if (sudokuOk(g, i, v)) { g[i] = v; n += sudokuCount(g, lim - n); g[i] = 0; } return n; }
@@ -93,7 +94,7 @@ function tops(accounts, isTester) {
   topC = T; topT = Date.now(); return T;
 }
 function pub(kind, e, d) {
-  const out = { kind, done: !!(e && e.done), started: !!(e && e.t0), ms: e && e.ms, sc: e && e.sc, miss: e && e.miss, nr: d + 1, el: e && e.t0 && !e.done ? Date.now() - e.t0 : 0 };
+  const out = { kind, done: !!(e && e.done), started: !!(e && e.t0), ms: e && e.ms, sc: e && e.sc, miss: e && e.miss, nr: d + 1, el: e && e.t0 && !e.done ? Date.now() - e.t0 + (e.pen || 0) : 0, pen: (e && e.pen) || 0 };
   if (kind === 'sudoku') out.puz = sudoku(d).puz;
   if (kind === 'nono') { const N = nono(d); out.rows = N.rows; out.cols = N.cols; if (out.done) { out.name = N.name; out.bits = N.bits; } }
   if (kind === 'verb') { const V = verb(d); out.words = V.words; out.found = ((e && e.found) || []).map(i => V.groups[i]); out.missLeft = 4 - ((e && e.miss) || 0); if (out.done || out.missLeft <= 0) out.groups = V.groups; out.failed = !!(e && e.failed); }
@@ -110,14 +111,26 @@ function action(act, key, acc, body, accounts, markDirty, isTester, onSolve) {
     if (!e.t0) { e.t0 = Date.now(); if (kind === 'mathe') e.seed = (d * 1000003 + Math.floor(Math.random() * 1e6)) >>> 0; markDirty(); }
     return [200, pub(kind, e, d)];
   }
+  // Sudoku: Eingaben gegen die echte Lösung prüfen – kostet 15 s Strafzeit (fair für die Rangliste)
+  if (act === 'rx_check') {
+    if (kind !== 'sudoku') return [400, { error: 'Nur beim Sudoku möglich.' }];
+    if (e.done) return [200, pub(kind, e, d)];
+    if (!e.t0) return [400, { error: 'Starte das Rätsel zuerst.' }];
+    const g = Array.isArray(body.g) ? body.g.slice(0, 81).map(n => Number(n) | 0) : [];
+    if (g.length !== 81) return [400, { error: 'Ungültiges Feld.' }];
+    const { sol } = sudoku(d), bad = []; for (let i = 0; i < 81; i++) if (g[i] && g[i] !== sol[i]) bad.push(i);
+    e.pen = (e.pen || 0) + SD_PEN; markDirty();
+    return [200, { ...pub(kind, e, d), bad }];
+  }
   if (act !== 'rx_submit') return [404, { error: 'Unbekannt' }];
   if (e.done) return [200, pub(kind, e, d)];
   if (!e.t0) return [400, { error: 'Starte das Rätsel zuerst.' }];
-  const solved = () => { e.done = true; e.ms = Date.now() - e.t0; markDirty(); topC = null; if (onSolve) onSolve(kind); };
+  const solved = () => { e.done = true; e.ms = Date.now() - e.t0 + (e.pen || 0); markDirty(); topC = null; if (onSolve) onSolve(kind); };
   if (kind === 'sudoku') {
     const g = Array.isArray(body.g) ? body.g.slice(0, 81).map(n => Number(n) | 0) : []; const P = sudoku(d).puz;
     if (g.length !== 81 || g.some((v, i) => v < 1 || v > 9 || (P[i] && P[i] !== v))) return [200, { ...pub(kind, e, d), wrong: true }];
-    for (let i = 0; i < 81; i++) { const v = g[i]; g[i] = 0; if (!sudokuOk(g, i, v)) return [200, { ...pub(kind, e, d), wrong: true }]; g[i] = v; }
+    const wrongFull = () => { const { sol } = sudoku(d), bad = []; for (let i = 0; i < 81; i++) if (g[i] !== sol[i]) bad.push(i); e.pen = (e.pen || 0) + SD_PEN; markDirty(); return [200, { ...pub(kind, e, d), wrong: true, bad }]; };
+    for (let i = 0; i < 81; i++) { const v = g[i]; g[i] = 0; if (!sudokuOk(g, i, v)) { g[i] = v; return wrongFull(); } g[i] = v; }
     solved(); return [200, pub(kind, e, d)];
   }
   if (kind === 'nono') {

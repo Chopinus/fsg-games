@@ -66,7 +66,7 @@
   `;
   const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz']];
   const INFO = {
-    sudoku: 'Fülle das Feld so, dass in jeder Zeile, jeder Spalte und jedem 3×3-Kasten jede Zahl von 1 bis 9 genau einmal steht.',
+    sudoku: 'Fülle das Feld so, dass in jeder Zeile, jeder Spalte und jedem 3×3-Kasten jede Zahl von 1 bis 9 genau einmal steht. Unsicher? „Fehler prüfen“ markiert falsche Zahlen (kostet 15 s).',
     nono: 'Die Zahlen sagen dir, wie viele Kästchen in einer Reihe hintereinander ausgefüllt sind. Daraus entsteht ein Bild!',
     verb: 'Finde vier Gruppen aus je vier Wörtern, die etwas gemeinsam haben. Du darfst dich höchstens viermal irren.',
     mathe: '60 Sekunden Kopfrechnen – so viele Aufgaben wie möglich. Die richtige Zahl tippen, schon kommt die nächste.',
@@ -112,13 +112,14 @@
     let extra = '';
     if (tab === 'nono' && M.bits) extra = `<p class="note">Das Bild: <b>${h(M.name)}</b></p><div class="nn win" style="grid-template-columns:repeat(10,1fr);width:min(60%,240px)">${M.bits.map(b => `<div class="c ${b ? 'f' : ''}"></div>`).join('')}</div>`;
     if (tab === 'verb' && M.groups) extra = M.groups.map((g, i) => `<div class="vg c${i}" style="width:100%"><b>${h(g.n)}</b><span>${g.w.map(h).join(', ')}</span></div>`).join('');
-    return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${tab === 'mathe' ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
+    return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${tab === 'mathe' ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : tab === 'sudoku' && M.pen ? `gelöst (inkl. +${Math.round(M.pen / 1000)} s Strafzeit)!` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
   }
   function playHTML(M) {
     if (tab === 'sudoku') {
-      const g = T.sd || (T.sd = { g: M.puz.slice(), sel: -1, base: M.puz.slice() });
+      const g = T.sd || (T.sd = { g: M.puz.slice(), sel: -1, base: M.puz.slice(), wrong: new Set() });
       return `<div class="rx-time" data-rxclock></div><div class="sd" data-sd>${g.g.map((v, i) => `<button data-sdi="${i}" class="${g.base[i] ? 'g' : ''}">${v || ''}</button>`).join('')}</div>
-        <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-sdn="${n}">${n}</button>`).join('')}<button data-sdn="0">⌫</button></div>`;
+        <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-sdn="${n}">${n}</button>`).join('')}<button data-sdn="0">⌫</button></div>
+        <div class="row" style="justify-content:center;gap:8px;align-items:center"><button class="btn ghost small" data-sdx="check">🔍 Fehler prüfen (+15 s)</button>${M.pen ? `<small class="note">Strafzeit: +${Math.round(M.pen / 1000)} s</small>` : ''}</div>`;
     }
     if (tab === 'nono') {
       const N = T.nn || (T.nn = { g: Array(100).fill(0), mode: 1 });
@@ -162,13 +163,25 @@
       const r = (i / 9) | 0, c = i % 9, same = sv && g.g[i] === sv;
       const hl = g.sel >= 0 && (r === sr || c === sc || (((r / 3) | 0) === ((sr / 3) | 0) && ((c / 3) | 0) === ((sc / 3) | 0)));
       let bad = false; const v = g.g[i]; if (v && !g.base[i]) for (let k = 0; k < 81; k++) { if (k === i || g.g[k] !== v) continue; const r2 = (k / 9) | 0, c2 = k % 9; if (r2 === r || c2 === c || (((r2 / 3) | 0) === ((r / 3) | 0) && ((c2 / 3) | 0) === ((c / 3) | 0))) { bad = true; break; } }
+      if (g.wrong && g.wrong.has(i)) bad = true;
       b.className = `${g.base[i] ? 'g' : ''} ${i === g.sel ? 'sel' : same ? 'same' : hl ? 'hl' : ''} ${bad ? 'bad' : ''}`; b.textContent = v || '';
     });
   }
   async function sdSet(n) {
     const g = T.sd; if (!g || g.sel < 0 || g.base[g.sel]) return;
-    g.g[g.sel] = n; sdPaint();
-    if (g.g.every(Boolean)) { const r = await call('rx_submit', { kind: 'sudoku', g: g.g }); if (r.wrong) { say('Noch nicht ganz – irgendwo stimmt etwas nicht.'); return; } if (r.done) { page.querySelector('[data-sd]').classList.add('win'); setTimeout(() => load(), 900); } }
+    g.g[g.sel] = n; if (g.wrong) g.wrong.delete(g.sel); sdPaint();
+    if (g.g.every(Boolean)) { const r = await call('rx_submit', { kind: 'sudoku', g: g.g }); if (r.wrong) { sdMark(r); say(r.bad && r.bad.length ? `Noch nicht ganz – ${r.bad.length} Feld${r.bad.length === 1 ? '' : 'er'} rot markiert (+15 s).` : 'Noch nicht ganz – irgendwo stimmt etwas nicht.'); return; } if (r.done) { page.querySelector('[data-sd]').classList.add('win'); setTimeout(() => load(), 900); } }
+  }
+  // Falsche Zahlen (Abgleich mit der Lösung auf dem Server) rot markieren, Strafzeit in die Uhr übernehmen
+  function sdMark(r) {
+    const g = T.sd; if (!g || !r || !Array.isArray(r.bad)) return;
+    g.wrong = new Set(r.bad.filter(i => !g.base[i])); S.mine.sudoku = { ...S.mine.sudoku, ...r }; delete S.mine.sudoku.bad; delete S.mine.sudoku.wrong;
+    render();
+  }
+  async function sdCheck() {
+    const g = T.sd; if (!g) return; if (!g.g.some((v, i) => v && !g.base[i])) return say('Trag zuerst ein paar Zahlen ein.');
+    const r = await call('rx_check', { kind: 'sudoku', g: g.g }); if (r.error) return say(r.error);
+    sdMark(r); say(r.bad.length ? `${r.bad.length} falsche Zahl${r.bad.length === 1 ? '' : 'en'} rot markiert (+15 s).` : 'Alles richtig bisher! (+15 s)');
   }
   /* Nonogramm */
   let nnDrag = null;
@@ -212,6 +225,7 @@
         if (b.dataset.rxt) { tab = b.dataset.rxt; return render(); }
         if (b.dataset.sdi) { T.sd.sel = Number(b.dataset.sdi); return sdPaint(); }
         if (b.dataset.sdn) return sdSet(Number(b.dataset.sdn));
+        if (b.dataset.sdx === 'check') return sdCheck();
         if (b.dataset.nnm) { T.nn.mode = Number(b.dataset.nnm); page.querySelectorAll('[data-nnm]').forEach(x => x.classList.toggle('on', x === b)); return; }
         if (b.dataset.vw) { const V = T.vb, w = b.dataset.vw; if (V.sel.includes(w)) V.sel = V.sel.filter(x => x !== w); else if (V.sel.length < 4) V.sel.push(w); return render(); }
         if (b.dataset.vbx === 'clear') { T.vb.sel = []; return render(); }
