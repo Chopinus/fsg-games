@@ -13,7 +13,7 @@
   const css = `
   #raetsel{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 40px;display:flex;flex-direction:column;gap:14px}
   .rx-top{display:flex;align-items:center;gap:10px}.rx-top h2{flex:1;margin:0}
-  .rx-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .rx-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .rx-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:10px 4px;font:800 13px var(--body);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .15s}
   .rx-tabs button span{font-size:22px} .rx-tabs button.on{background:linear-gradient(160deg,#ffb547,#ff7a3d);color:#1b1400;border-color:transparent;transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,140,60,.35)}
   .rx-tabs button.ok::after{content:"✓";color:#3dff8a;font-size:12px}
@@ -63,9 +63,18 @@
   .mb-in.ok{color:#3dff8a}
   .mb-bar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden}.mb-bar i{display:block;height:100%;background:linear-gradient(90deg,#3dff8a,#ffd23f,#ff4d6d);transition:width .2s linear}
   .mb-sc{text-align:center;font-weight:800;color:var(--muted)}
-  `;
-  const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz']];
+  /* Tieftauchen */
+  .tf-dots{display:flex;gap:6px;justify-content:center}.tf-dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}.tf-dots i.on{background:#22c4ff;box-shadow:0 0 10px #22c4ff}
+  .tf-q{font:400 clamp(22px,6vw,32px) var(--display);text-align:center;animation:rxpop .35s both}
+  .tf-f{display:flex;gap:8px}.tf-f input{flex:1;min-width:0;font:700 18px var(--body);padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg)}
+  .tf-f input.no{border-color:#ff5a6e;animation:rxshake .3s}
+  .tf-l{display:flex;flex-direction:column;gap:5px}.tf-l p{margin:0;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg);font-size:14px}
+  .tf-l p small{color:var(--muted);display:block}.tf-t0{color:#9fd3ff}.tf-t1{color:#3dff8a}.tf-t2{color:#ffb547}.tf-t3{color:#ff6bd6}
+  .tf-depth{background:linear-gradient(180deg,#22c4ff 0%,#0b3a6e 60%,#050a1f 100%);height:10px;border-radius:99px}
+    `;
+  const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz'], ['tief', '🤿', 'Tieftauchen']];
   const INFO = {
+    tief: 'Nenne zu 7 Kategorien je einen Begriff – aber einen möglichst UNBEKANNTEN! Bekannte Antworten bringen 10 Punkte (🦐 Plankton), seltene bis zu 100 (🦑 Tiefsee). Pro Kategorie hast du 30 Sekunden, jeder Punkt = 10 m Tiefe.',
     sudoku: 'Fülle das Feld so, dass in jeder Zeile, jeder Spalte und jedem 3×3-Kasten jede Zahl von 1 bis 9 genau einmal steht. Unsicher? „Fehler prüfen“ markiert falsche Zahlen (kostet 15 s).',
     nono: 'Die Zahlen sagen dir, wie viele Kästchen in einer Reihe hintereinander ausgefüllt sind. Daraus entsteht ein Bild!',
     verb: 'Finde vier Gruppen aus je vier Wörtern, die etwas gemeinsam haben. Du darfst dich höchstens viermal irren.',
@@ -91,7 +100,7 @@
 
   function topHTML(kind) {
     const L = (S && S.top && S.top[kind]) || [];
-    const val = x => (kind === 'mathe' ? `${x.sc} richtig` : kind === 'verb' ? `${x.miss ? x.miss + ' Fehler · ' : ''}${fmt(x.ms)}` : fmt(x.ms));
+    const val = x => (kind === 'tief' ? `${(x.sc || 0) * 10} m` : kind === 'mathe' ? `${x.sc} richtig` : kind === 'verb' ? `${x.miss ? x.miss + ' Fehler · ' : ''}${fmt(x.ms)}` : fmt(x.ms));
     return `<b>🏆 Rangliste heute</b><div class="rx-top10">${L.length ? L.map((x, i) => `<p class="${x.name === me() ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${h(x.name)}</span><b>${val(x)}</b></p>`).join('') : '<p class="note" style="background:none">Noch niemand – sei die oder der Erste!</p>'}</div>`;
   }
   function render() {
@@ -111,6 +120,7 @@
     if (tab === 'verb' && M.failed && !M.done) return `<div class="rx-done"><div class="big" style="color:#ff6b8b">Knapp daneben!</div><p class="note">Hier ist die Auflösung:</p></div>${(M.groups || []).map((g, i) => `<div class="vg c${i}"><b>${h(g.n)}</b><span>${g.w.map(h).join(', ')}</span></div>`).join('')}<p class="note" style="text-align:center">Morgen gibt es neue Verbindungen.</p>`;
     let extra = '';
     if (tab === 'nono' && M.bits) extra = `<p class="note">Das Bild: <b>${h(M.name)}</b></p><div class="nn win" style="grid-template-columns:repeat(10,1fr);width:min(60%,240px)">${M.bits.map(b => `<div class="c ${b ? 'f' : ''}"></div>`).join('')}</div>`;
+    if (tab === 'tief') return `<div class="rx-done"><div style="font-size:54px">🤿</div><div class="big">${(M.sc || 0) * 10} m tief</div><p class="note">${M.sc || 0} Punkte · Morgen gibt es neue Kategorien.</p></div>${tfList(M, true)}`;
     if (tab === 'verb' && M.groups) extra = M.groups.map((g, i) => `<div class="vg c${i}" style="width:100%"><b>${h(g.n)}</b><span>${g.w.map(h).join(', ')}</span></div>`).join('');
     return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${tab === 'mathe' ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : tab === 'sudoku' && M.pen ? `gelöst (inkl. +${Math.round(M.pen / 1000)} s Strafzeit)!` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
   }
@@ -137,6 +147,14 @@
         <div class="vmiss">Fehler übrig: ${[0, 1, 2, 3].map(i => `<i class="${i < M.missLeft ? '' : 'x'}"></i>`).join('')}</div>
         <div class="row" style="justify-content:center;gap:8px"><button class="btn ghost small" data-vbx="mix">🔀 Mischen</button><button class="btn ghost small" data-vbx="clear">Abwählen</button><button class="btn small" data-vbx="go" ${V.sel.length === 4 ? '' : 'disabled'}>Prüfen</button></div>`;
     }
+    if (tab === 'tief') {
+      return `<div class="tf-dots">${[...Array(M.n)].map((_, i) => `<i class="${i < M.i ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="mb-bar"><i data-tfbar style="width:100%"></i></div>
+        <p class="note" style="text-align:center;margin:0">Kategorie ${M.i + 1} von ${M.n} – je unbekannter, desto tiefer!</p>
+        <div class="tf-q">${h(M.q || '')}</div>
+        <form class="tf-f" data-tf autocomplete="off"><input data-tfin maxlength="60" placeholder="Deine seltene Antwort …" enterkeyhint="go" autocapitalize="sentences"><button class="btn" type="submit">🤿</button></form>
+        <div class="row" style="justify-content:center"><button class="btn ghost small" data-tfx="skip">Weiß nichts – überspringen</button></div>${tfList(M, false)}`;
+    }
     if (tab === 'mathe') {
       const B = T.mb || (T.mb = { P: mathe(M.seed), i: 0, inp: '', ans: [], t0: Date.now() - (M.dur - (M.left || 0)) });
       const P = B.P[B.i];
@@ -145,11 +163,30 @@
     }
     return '';
   }
+  function tfList(M, done) {
+    if (!M.ans || !M.ans.length) return '';
+    const TI = M.tiers || [];
+    return `<div class="tf-l">${M.ans.map(a => `<p><span>${h(a.q)}<small>${a.a ? h(a.a) : '– keine Antwort –'}${done && a.ex && a.ex.length ? ` · selten wäre z. B.: ${a.ex.map(h).join(', ')}` : ''}</small></span><b class="tf-t${a.t}">${a.t >= 0 && TI[a.t] ? `${TI[a.t].e} ${TI[a.t].n} +${TI[a.t].p}` : '0'}</b></p>`).join('')}</div>`;
+  }
+  async function tfSend(body) {
+    if (T.tfBusy) return; T.tfBusy = true;
+    const r = await call('rx_submit', { kind: 'tief', ...body }); T.tfBusy = false;
+    if (r.error) return say(r.error);
+    if (r.reject) { const i = page.querySelector('[data-tfin]'); if (i) { i.classList.remove('no'); void i.offsetWidth; i.classList.add('no'); i.select(); } say('Kenne ich nicht oder passt nicht – versuch etwas anderes!'); return; }
+    if (r.hit) { const t = (r.tiers || [])[r.hit.t]; if (t) say(`${t.e} ${t.n}! „${r.hit.a}“ bringt ${t.p} Punkte.`); }
+    if (r.late) say('Zeit abgelaufen – 0 Punkte für diese Kategorie.');
+    S.mine.tief = r; if (r.done) return load(); render();
+  }
   function after(M) {
     clearInterval(tick); tick = null;
     if (!M.started || M.done || M.failed) return;
     const t0 = Date.now() - (M.el || 0);
     if (tab === 'mathe') { tick = setInterval(mbTick, 100); return; }
+    if (tab === 'tief') {
+      const end = Date.now() + (M.left || 0), inp = page.querySelector('[data-tfin]'); if (inp) inp.focus();
+      tick = setInterval(() => { const left = end - Date.now(), bar = page.querySelector('[data-tfbar]'); if (bar) bar.style.width = Math.max(0, left / (M.dur || 30000) * 100) + '%'; if (left <= 0 && !T.tfBusy) { clearInterval(tick); tfSend({ skip: 1 }); } }, 100);
+      return;
+    }
     const clk = () => { const e = page && page.querySelector('[data-rxclock]'); if (e) e.textContent = '⏱ ' + fmt(Date.now() - t0); };
     clk(); tick = setInterval(clk, 500);
     if (tab === 'sudoku') sdPaint();
@@ -212,7 +249,7 @@
   }
   async function start() {
     const r = await call('rx_start', { kind: tab }); if (r.error) { say(r.error); return; }
-    S.mine[tab] = r; delete T[{ sudoku: 'sd', nono: 'nn', verb: 'vb', mathe: 'mb' }[tab]]; render();
+    S.mine[tab] = r; delete T[{ sudoku: 'sd', nono: 'nn', verb: 'vb', mathe: 'mb', tief: 'tf' }[tab]]; render();
   }
   function open(kind) {
     if (!page) {
@@ -238,7 +275,9 @@
           return;
         }
         if (b.dataset.mbn) return mbKey(b.dataset.mbn);
+        if (b.dataset.tfx === 'skip') return tfSend({ skip: 1 });
       });
+      page.addEventListener('submit', e => { const f = e.target.closest('[data-tf]'); if (!f) return; e.preventDefault(); const v = f.querySelector('input').value.trim(); if (v) tfSend({ a: v }); });
       page.addEventListener('pointerdown', e => { const c = e.target.closest('[data-nni]'); if (!c || !T.nn) return; e.preventDefault(); const i = Number(c.dataset.nni), cur = T.nn.g[i]; nnDrag = cur === T.nn.mode ? 0 : T.nn.mode; nnPaint(i, nnDrag); });
       page.addEventListener('pointermove', e => { if (nnDrag == null) return; const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest('[data-nni]'); if (c) { const i = Number(c.dataset.nni); if (T.nn.g[i] !== nnDrag) nnPaint(i, nnDrag); } });
       addEventListener('pointerup', () => { if (nnDrag != null) { nnDrag = null; nnCheck(true); } });

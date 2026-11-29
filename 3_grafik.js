@@ -307,6 +307,11 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 108, title: 'Spieler-Idee: Neues Tagesrätsel „Tieftauchen“', date: '29.11.2026', items: [
+      '🤿 Neu bei den Tagesrätseln (nach dem Vorbild von „Krillion“): 7 Kategorien, je 30 Sekunden – nenne einen möglichst UNBEKANNTEN Begriff.',
+      '🦐 Bekannte Antworten bringen 10 Punkte, 🐟 mittlere 30, 🐙 seltene 60 und 🦑 Tiefsee-Antworten 100. Jeder Punkt = 10 m Tiefe.',
+      '🏆 Jeden Tag neue Kategorien und eine eigene Rangliste – wer taucht am tiefsten?',
+    ] },
     { id: 107, title: 'Spieler-Idee: Schneller vorausziehen und Pfeile im Schach', date: '29.11.2026', items: [
       '⏩ Vorauszüge (Premoves) gehen jetzt mit einem Tipp: Während der Gegner überlegt, Figur antippen, dann Zielfeld – der Zug wird sofort ausgeführt, sobald du dran bist. Ideal für Bullet.',
       '✏️ Neues Pfeil-Werkzeug unter dem Brett: Start- und Zielfeld antippen zeichnet einen Pfeil, zweimal dasselbe Feld einen Kreis. Am PC geht es auch mit gedrückter rechter Maustaste.',

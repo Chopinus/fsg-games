@@ -77,19 +77,23 @@ function mathe(seed, n = 80) {
   return out;
 }
 const MATHE_MS = 60000;
+/* ---------- Tieftauchen (Spieler-Idee v74, nach „Krillion“): 7 Kategorien, je 30 s, möglichst seltene Antwort ---------- */
+const TS = require('./tiefsee.js');
+const TIEF_MS = 30000, TIEF_N = 7;
+function tief(d) { return memo('t' + d, () => shuffle([...TS.CATS.keys()], rng(d * 101 + 3)).slice(0, TIEF_N)); }
 
-const KINDS = { sudoku: 'Sudoku', nono: 'Nonogramm', verb: 'Verbindungen', mathe: 'Mathe-Blitz' };
+const KINDS = { sudoku: 'Sudoku', nono: 'Nonogramm', verb: 'Verbindungen', mathe: 'Mathe-Blitz', tief: 'Tieftauchen' };
 function rxOf(acc) { const d = dayStr(); if (!acc.rx || acc.rx.d !== d) acc.rx = { d, k: {} }; return acc.rx; }
 let topC = null, topT = 0;
 function tops(accounts, isTester) {
   if (topC && Date.now() - topT < 5000) return topC;
-  const d = dayStr(), T = { sudoku: [], nono: [], verb: [], mathe: [] };
+  const d = dayStr(), T = { sudoku: [], nono: [], verb: [], mathe: [], tief: [] };
   for (const [k, a] of Object.entries(accounts)) {
     const X = a && a.rx; if (!X || X.d !== d || isTester(k)) continue;
     for (const kind of Object.keys(T)) { const e = X.k[kind]; if (e && e.done && e.rank !== false) T[kind].push({ name: a.name, ms: e.ms || 0, sc: e.sc || 0, miss: e.miss || 0 }); }
   }
   T.sudoku.sort((a, b) => a.ms - b.ms); T.nono.sort((a, b) => a.ms - b.ms);
-  T.verb.sort((a, b) => a.miss - b.miss || a.ms - b.ms); T.mathe.sort((a, b) => b.sc - a.sc || a.ms - b.ms);
+  T.verb.sort((a, b) => a.miss - b.miss || a.ms - b.ms); T.mathe.sort((a, b) => b.sc - a.sc || a.ms - b.ms); T.tief.sort((a, b) => b.sc - a.sc || a.ms - b.ms);
   for (const k of Object.keys(T)) T[k] = T[k].slice(0, 15);
   topC = T; topT = Date.now(); return T;
 }
@@ -99,6 +103,13 @@ function pub(kind, e, d) {
   if (kind === 'nono') { const N = nono(d); out.rows = N.rows; out.cols = N.cols; if (out.done) { out.name = N.name; out.bits = N.bits; } }
   if (kind === 'verb') { const V = verb(d); out.words = V.words; out.found = ((e && e.found) || []).map(i => V.groups[i]); out.missLeft = 4 - ((e && e.miss) || 0); if (out.done || out.missLeft <= 0) out.groups = V.groups; out.failed = !!(e && e.failed); }
   if (kind === 'mathe') { out.seed = e && e.seed; out.left = e && e.t0 && !e.done ? Math.max(0, e.t0 + MATHE_MS - Date.now()) : null; out.dur = MATHE_MS; }
+  if (kind === 'tief') {
+    const Q = tief(d), ans = (e && e.ans) || [];
+    out.n = TIEF_N; out.i = ans.length; out.tiers = TS.TIERS;
+    out.ans = ans.map((a, j) => ({ q: TS.CATS[Q[j]].q, a: a.a, t: a.t }));
+    if (e && e.t0 && !e.done && ans.length < TIEF_N) { out.q = TS.CATS[Q[ans.length]].q; out.left = Math.max(0, (e.pt || e.t0) + TIEF_MS - Date.now()); out.dur = TIEF_MS; }
+    if (out.done) out.ans.forEach((a, j) => { a.ex = TS.examples(Q[j]); });
+  }
   return out;
 }
 // Fertig: Ereignis für Hub-Level melden (Callback aus konten.js)
@@ -108,7 +119,7 @@ function action(act, key, acc, body, accounts, markDirty, isTester, onSolve) {
   const kind = String(body.kind || ''); if (!KINDS[kind]) return [400, { error: 'Unbekanntes Rätsel.' }];
   const e = X.k[kind] || (X.k[kind] = {});
   if (act === 'rx_start') {
-    if (!e.t0) { e.t0 = Date.now(); if (kind === 'mathe') e.seed = (d * 1000003 + Math.floor(Math.random() * 1e6)) >>> 0; markDirty(); }
+    if (!e.t0) { e.t0 = Date.now(); if (kind === 'tief') { e.pt = e.t0; e.ans = []; } if (kind === 'mathe') e.seed = (d * 1000003 + Math.floor(Math.random() * 1e6)) >>> 0; markDirty(); }
     return [200, pub(kind, e, d)];
   }
   // Sudoku: Eingaben gegen die echte Lösung prüfen – kostet 15 s Strafzeit (fair für die Rangliste)
@@ -150,6 +161,16 @@ function action(act, key, acc, body, accounts, markDirty, isTester, onSolve) {
     if (gi >= 0 && !e.found.includes(gi)) { e.found.push(gi); if (e.found.length === 4) solved(); else markDirty(); }
     else { e.miss++; one = V.groups.some(g => pickW.filter(w => g.w.includes(w)).length === 3); if (e.miss >= 4) { e.failed = true; e.rank = false; } markDirty(); }
     return [200, { ...pub(kind, e, d), hit: gi >= 0, one }];
+  }
+  if (kind === 'tief') {
+    const Q = tief(d); e.ans = e.ans || [];
+    const next = () => { e.pt = Date.now(); if (e.ans.length >= TIEF_N) { e.sc = e.ans.reduce((n, a) => n + (a.t >= 0 ? TS.TIERS[a.t].p : 0), 0); solved(); } else markDirty(); };
+    if (Date.now() > (e.pt || e.t0) + TIEF_MS + 3000) { e.ans.push({ a: '', t: -1 }); next(); return [200, { ...pub(kind, e, d), late: true }]; } // Zeit abgelaufen: 0 Punkte
+    if (body.skip) { e.ans.push({ a: '', t: -1 }); next(); return [200, pub(kind, e, d)]; }
+    const hit = TS.check(Q[e.ans.length], String(body.a || '').slice(0, 60));
+    if (!hit) return [200, { ...pub(kind, e, d), reject: true }];
+    e.ans.push({ a: hit.name, t: hit.tier }); next();
+    return [200, { ...pub(kind, e, d), hit: { a: hit.name, t: hit.tier } }];
   }
   if (kind === 'mathe') {
     const ans = Array.isArray(body.a) ? body.a.slice(0, 80).map(n => Number(n)) : [];
