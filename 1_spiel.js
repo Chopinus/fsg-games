@@ -815,8 +815,30 @@
     { id: 'week30', name: 'Herausforderer', desc: 'Erreiche Stufe 30 in einer Tages-Herausforderung', ok: S => S.weekly.best >= 30 },
     { id: 'comp10', name: 'Treuer Freund', desc: 'Bringe einen Begleiter auf Stufe 10', ok: S => Object.values(S.comps).some(l => l >= 10) },
     { id: 'comp4', name: 'Menagerie', desc: 'Besitze alle 4 Begleiter', ok: S => COMPS.every(c => (S.comps[c.id] || 0) > 0) },
+    // Spieler-Idee v75: mehr Erfolge als Langzeitziele. Neue Erfolge geben +1 % (b), damit das Gleichgewicht hält. Nur HINTEN anhängen (Speicherstand nutzt die Reihenfolge)!
+    { id: 'st250', b: 0.01, name: 'Abgrundwanderer', desc: 'Erreiche Stufe 250', ok: S => S.bestEver >= 250 },
+    { id: 'st300', b: 0.01, name: 'Weltenwächter', desc: 'Erreiche Stufe 300', ok: S => S.bestEver >= 300 },
+    { id: 'wf1', b: 0.01, name: 'Weltenretter', desc: 'Besiege den Weltenfresser', ok: S => (S.wf || 0) >= 1 },
+    { id: 'wf10', b: 0.01, name: 'Schrecken der Weltenfresser', desc: 'Besiege den Weltenfresser 10-mal', ok: S => (S.wf || 0) >= 10 },
+    { id: 'asc5', b: 0.01, name: 'Kaiserhaus', desc: 'Steige 5-mal auf', ok: S => S.asc >= 5 },
+    { id: 'asc10', b: 0.01, name: 'Ewige Krone', desc: 'Steige 10-mal auf', ok: S => S.asc >= 10 },
+    { id: 'k1m', b: 0.01, name: 'Weltenbrecher', desc: 'Besiege insgesamt 1.000.000 Gegner', ok: S => S.tot.kills >= 1e6 },
+    { id: 'souls10k', b: 0.01, name: 'Seelenfürst', desc: 'Sammle insgesamt 10.000 Seelen', ok: S => S.tot.souls >= 10000 },
+    { id: 'gold1t', b: 0.01, name: 'Goldsee', desc: 'Besitze 1 Billion Gold auf einmal', ok: S => S.gold >= 1e12 },
+    { id: 'tower50', b: 0.01, name: 'Turmgipfel', desc: 'Erreiche Etage 50 im Turm', ok: S => S.towerBest >= 50 },
+    { id: 'tower100', b: 0.01, name: 'Wolkenstürmer', desc: 'Erreiche Etage 100 im Turm', ok: S => S.towerBest >= 100 },
+    { id: 'rune10', b: 0.01, name: 'Runenschmied', desc: 'Besitze eine Rune der Stufe X', ok: S => S.runes.some(r => r.tier >= 10) },
+    { id: 'rune15', b: 0.01, name: 'Runengott', desc: 'Besitze eine Rune der Stufe XV', ok: S => S.runes.some(r => r.tier >= 15) },
+    { id: 'comp25', b: 0.01, name: 'Seelenverwandt', desc: 'Bringe einen Begleiter auf Stufe 25', ok: S => Object.values(S.comps).some(l => l >= 25) },
+    { id: 'week60', b: 0.01, name: 'Tageschampion', desc: 'Erreiche Stufe 60 in einer Tages-Herausforderung', ok: S => S.weekly.best >= 60 },
+    { id: 'mast10', b: 0.01, name: 'Klassenkenner', desc: 'Bringe eine Klasse auf Meisterschaft 10', ok: S => HEROES.some(h => mastLevel(S, h.id) >= 10) },
+    { id: 'mast50', b: 0.01, name: 'Großmeister', desc: 'Bringe eine Klasse auf die höchste Meisterschaft (50)', ok: S => HEROES.some(h => mastLevel(S, h.id) >= MAST_MAX) },
+    { id: 'runs100', b: 0.01, name: 'Unermüdlich', desc: 'Beende 100 Läufe', ok: S => S.runs >= 100 },
+    { id: 'login30', b: 0.01, name: 'Stammgast', desc: 'Hole dir 30-mal die tägliche Anmeldebelohnung', ok: S => ((S.login && S.login.n) || 0) >= 30 },
+    { id: 'clean100', b: 0.01, name: 'Unantastbar', desc: 'Erreiche Stufe 100 in einem Lauf, ohne dass ein Held fällt', ok: (S, run) => run && run.mode === 'normal' && run.stage > 100 && !run.losses },
   ];
-  const ACH_BONUS = 0.03; // +3 % Schaden und Leben je Erfolg (wächst aufeinander auf)
+  const ACH_BONUS = 0.03; // +3 % Schaden und Leben je Erfolg (wächst aufeinander auf); neuere Erfolge haben eigenen Wert b
+  const achMul = S => ACH.reduce((m, a) => (S.ach && S.ach[a.id] ? m * (1 + (a.b || ACH_BONUS)) : m), 1);
 
   /* ================= Wochen-Herausforderung ================= */
   const RULES = [
@@ -2330,8 +2352,7 @@
       });
     }
     for (const [hid, T] of Object.entries(hs)) subApply(S, T, hid);
-    const achN = Object.keys(S.ach || {}).length;
-    const perm = Math.pow(1.1, perk(S, 'p_macht')) * (1 + 0.03 * S.towerBest) * Math.pow(1 + ACH_BONUS, achN) * Math.pow(1.5, cperk(S, 'k_blut')) * kaiserMul(S);
+    const perm = Math.pow(1.1, perk(S, 'p_macht')) * (1 + 0.03 * S.towerBest) * achMul(S) * Math.pow(1.5, cperk(S, 'k_blut')) * kaiserMul(S);
     g.gold *= (1 + 0.15 * perk(S, 'p_gold')) * Math.pow(2, cperk(S, 'k_schatz'));
     g.soulMul *= Math.pow(2, cperk(S, 'k_seele')) * altarMul(S);
     const comp = {};
@@ -3294,7 +3315,7 @@
   const core = { RAR, RAR_COL, GEAR_SLOTS, TINTS, HERO_SETS, DECO_SLOTS, ITEMS, TROPHY_N, BSET_AT, itemOf, invN, invAdd, invUsed, invFree, equipGear, setDeco, chestRoll, chestCount, openChest, trophyRoll, bsetCount, bsetAdd, CHEST, TROPHY, TRIPS, TRIP_SHARE, onTrip, tripLeft, rateOf, noteRate, hoursReward, tripReward, startTrip, claimTrip, WB, WB_BOSS, wbScore, wbBarReward, wbBarSecs, wbGoalHours, wbReward, GACHA, G_FIVE, G_FOUR, CONS_H, consList, consApply, evtBanner, evtPeriod, starSock, gachaOpen, evtOpen, gemOpen, gemBossFirst, GIFT_PULLS, consOf, bannerOf, gachaPull, GEM_SRC, LOGIN, loginItem, loginToday, claimLogin, BOUNTY, bountiesOf, bountyDone, bountyClaim, ahnLike, AHN_MISSIONS, AHN_ABIL, AHN_MECH, AHN_BOONS, ahnRollBoons, ahnPickBoon, ahnBoonText, ahnApplyBoons, AHN_TRAIT, AHNE, AHN_TUNE, AHN_COUNT, ahnOpen, ahnBossesOf, ahnLevelFor, placeSigil, ahnClaim, unrebirth, transmute, bossRuneTier, resetPerks, buyLager, lagerCost, LAGER_MAX, runeCap, shardOf, mergeCost, ALTAR_MAX, altarCost, altarMul, buyAltar, kSlots, kFree, keyCap, addSock, removeSock, removeKey, PUZZLE, MISSIONS, MISSION, PIECE_COST, claimExp, splTrade, assembled, pieceCount, pieceMask, expOpen, expStage, fieldOf, fieldSlots, toggleField, bossOf, BOSS_NAMES, TEMPO_COST, maxSpeed, buyTempo, areaMax, zoneName, BIOMES, HEROES, HERO, NODES, NODE, PERKS, RUNES, RUNE, TUNE, fresh, migrate, stats, newRun, step, buy, canBuy, available, blockReason, nodeCost, rank, perk, buyPerk, perkCost,
     SEASON, rankOf, RANKS, rankBonus, AREAS, areaOf, MISSIONS, extraSocks, XSOCK, sockOk, runeAmp, mastInfo, mastLevel, mastPct, MAST_MS, SKINS, WF_STAGE, WF, wfSpawn,
     sigOn, sig2On, sig2Open, buyFullTree, fullMaxOpen, FULLMAX_ASC, placeSigil2, SIG2_ASC, SIG2_ID, sigActCap, sigKeysUsed, keyNeed, eqOf, slotLim, SIG, SIG_FLAGS, newRun, step, stats, buy, available, blockReason, NODE, migrate, fresh,
-    fillSlots, rebirth, ascend, crownsFor, buyCperk, cperkCost, cperk, CPERKS, levelComp, toggleComp, compCost, compMax, compSlots, COMPS, checkAch, ACH, claimWeekly, weekId, dayId, weekRules, RULE, WEEK_TIERS, statsFor, starsFor, toggleEquip, slotsOf, hired, classOpen, keysUsed, keyLimit, capOf, reqOf, feature, encode, decode, fmt, socket, unsocket, merge, canMerge, dismantle, buyRune, runeVal, addRune, arteClaim, artMake, artEquip, artReroll, artDestroy, artToggleLock, artBonus, artRefill, ARTE, TRAITS, SUBS, subOf, pickSub, subOpen, fieldSlots };
+    fillSlots, rebirth, ascend, crownsFor, buyCperk, cperkCost, cperk, CPERKS, levelComp, toggleComp, compCost, compMax, compSlots, COMPS, checkAch, ACH, achMul, claimWeekly, weekId, dayId, weekRules, RULE, WEEK_TIERS, statsFor, starsFor, toggleEquip, slotsOf, hired, classOpen, keysUsed, keyLimit, capOf, reqOf, feature, encode, decode, fmt, socket, unsocket, merge, canMerge, dismantle, buyRune, runeVal, addRune, arteClaim, artMake, artEquip, artReroll, artDestroy, artToggleLock, artBonus, artRefill, ARTE, TRAITS, SUBS, subOf, pickSub, subOpen, fieldSlots };
   if (typeof module !== 'undefined') { module.exports = core; return; }
   // ---------- Automatische Updates ----------
   // Prüft alle 2 Minuten (und beim Zurückkehren in den Tab), ob auf dem Server eine neue ritter.js liegt.

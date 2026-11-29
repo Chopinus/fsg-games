@@ -307,6 +307,11 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 109, title: 'Spieler-Idee: 20 neue Erfolge', date: '29.11.2026', items: [
+      '🏅 Statt 29 gibt es jetzt 49 Erfolge – neue Langzeitziele für Stufe 250/300, den Weltenfresser, Aufstiege, Turm-Etagen 50/100, Runen der Stufe X und XV, Meisterschaft, Begleiter und mehr.',
+      '💪 Jeder neue Erfolg gibt dauerhaft +1 % Schaden und Leben (die bisherigen bleiben bei +3 %).',
+      '✨ Erfolge, die du schon erfüllst, bekommst du nach deinem nächsten Lauf automatisch.',
+    ] },
     { id: 108, title: 'Spieler-Idee: Neues Tagesrätsel „Tieftauchen“', date: '29.11.2026', items: [
       '🤿 Neu bei den Tagesrätseln (nach dem Vorbild von „Krillion“): 7 Kategorien, je 30 Sekunden – nenne einen möglichst UNBEKANNTEN Begriff.',
       '🦐 Bekannte Antworten bringen 10 Punkte, 🐟 mittlere 30, 🐙 seltene 60 und 🦑 Tiefsee-Antworten 100. Jeder Punkt = 10 m Tiefe.',
