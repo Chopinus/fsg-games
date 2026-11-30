@@ -315,7 +315,7 @@
     { n: 'Schattenkönigin Vex', art: '👸', th: ['nacht', 'glut'], r: 'gsel', life: 26 },
     { n: 'Der Kristallwächter', art: '💎', th: ['glut', 'wild', 'flut', 'nacht', 'licht'], r: 'gsel', life: 30 },
   ];
-  const PACK = { cost: 100, size: 5, odds: { g: 60, s: 28, e: 9.5, l: 2.5 }, pityE: 10, pityL: 30 };
+  const PACK = { cost: 100, size: 5, odds: { g: 60, s: 28, e: 9.5, l: 2.5 }, pityE: 50, pityL: 150 }; // Glücksschutz zählt Karten, nicht Packs
 
   // Spielmodi – gleiche Karten, andere Kampfregeln
   const MODES = {
@@ -352,9 +352,9 @@
   // Pack-Arten: größere Packs ab höheren Kampfgebieten
   const PACKS = {
     klein: { n: 'Pack', size: 5, cost: 100, min: 0, sure: 's', txt: '5 Karten, mindestens 1 seltene' },
-    gross: { n: 'Großes Pack', size: 8, cost: 180, min: 3, sure: 's', sure2: 1, txt: '8 Karten, mindestens 2 seltene' },
-    koenig: { n: 'Königspack', size: 10, cost: 350, min: 6, sure: 'e', txt: '10 Karten, mindestens 1 seltene, doppelte Helden-Chance' },
-    legende: { n: 'Mythospack', size: 12, cost: 700, min: 9, sure: 'l', txt: '12 Karten, mindestens 1 mythische, dreifache Helden-Chance' },
+    gross: { n: 'Großes Pack', size: 8, cost: 160, min: 3, sure: 's', sure2: 1, txt: '8 Karten, mindestens 2 seltene' },
+    koenig: { n: 'Königspack', size: 10, cost: 200, min: 6, sure: 'e', txt: '10 Karten, mindestens 1 seltene, doppelte Helden-Chance' },
+    legende: { n: 'Mythospack', size: 12, cost: 240, min: 9, sure: 'l', txt: '12 Karten, mindestens 1 mythische, dreifache Helden-Chance' },
   };
   // Bot-Decks pro Kampfgebiet (zufällig gewählt)
   const D = str => Object.fromEntries(str.trim().split(/\s+/).map(x => { const [id, n] = x.split('*'); return [id, Number(n)]; }));

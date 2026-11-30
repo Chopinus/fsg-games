@@ -17,7 +17,7 @@ const Q_REWARD = 60, FIRST_WIN = 60;
 
 // Start: jeder besitzt das Abenteuer-Startdeck (40 Karten, Grundländer gehören ohnehin allen) und den Abenteuer-Helden.
 const START_DECK = DECKS.abent, START_NAME = 'Abenteuer-Startdeck';
-const fresh = () => ({ v: 9, tr: 0, trMax: 0, road: 0, fp: {}, heroes: { abent: 1 }, c: Object.fromEntries(Object.entries(START_DECK).filter(([id]) => C[id].t !== 'l')), welcome: 0, f: 300, st: 0, pe: 0, pl: 0, free: 0,
+const fresh = () => ({ v: 10, tr: 0, trMax: 0, road: 0, fp: {}, heroes: { abent: 1 }, c: Object.fromEntries(Object.entries(START_DECK).filter(([id]) => C[id].t !== 'l')), welcome: 0, f: 300, st: 0, pe: 0, pl: 0, free: 0,
   decks: [{ n: START_NAME, cards: { ...START_DECK }, hero: 'abent' }], lad: 0, packs: 0, d: '', dq: [], dbw: 0, dpw: 0, dfw: false });
 function init(acc) {
   if (!acc.kd) acc.kd = fresh();
@@ -30,6 +30,7 @@ function init(acc) {
     delete k.heroPick;
     for (const d of k.decks || []) if (d.hero && !k.heroes[d.hero]) d.hero = 'abent';
   }
+  if ((acc.kd.v || 0) < 10) { const k = acc.kd; k.v = 10; k.pe = (k.pe || 0) * 5; k.pl = (k.pl || 0) * 5; } // Glücksschutz zählt jetzt Karten (bisher Packs à 5)
   const k = acc.kd, d = day();
   if (k.d !== d) { // neuer Tag: neue Aufgaben
     let h = 0; for (const ch of d + (acc.name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -86,10 +87,14 @@ function openPack(acc, th, type) {
   const rank = { g: 0, s: 1, e: 2, l: 3 }, need = rank[P.sure];
   if (!rs.some(r => rank[r] >= need)) rs[P.size - 1] = P.sure;
   if (P.sure2 && rs.filter(r => rank[r] >= need).length < 2) rs[P.size - 2] = P.sure;
-  const forceL = k.pl + 1 >= PACK.pityL && !rs.includes('l'), forceE = k.pe + 1 >= PACK.pityE && !rs.some(r => r === 'e' || r === 'l');
-  if (forceL) rs[0] = 'l'; else if (forceE) rs[0] = Math.random() < 0.2 ? 'l' : 'e';
-  k.pe = rs.some(r => r === 'e' || r === 'l') ? 0 : k.pe + 1;
-  k.pl = rs.includes('l') ? 0 : k.pl + 1;
+  let forceL = false, forceE = false; // Glücksschutz Karte für Karte: spätestens die 50. Karte selten, die 150. mythisch
+  for (let i = 0; i < rs.length; i++) {
+    k.pe++; k.pl++;
+    if (k.pl >= PACK.pityL && rs[i] !== 'l') { rs[i] = 'l'; forceL = true; }
+    else if (k.pe >= PACK.pityE && rs[i] !== 'e' && rs[i] !== 'l') { rs[i] = Math.random() < 0.2 ? 'l' : 'e'; forceE = true; }
+    if (rs[i] === 'e' || rs[i] === 'l') k.pe = 0;
+    if (rs[i] === 'l') k.pl = 0;
+  }
   rs.sort((a, b) => rank[a] - rank[b]); // die besten zum Schluss aufdecken
   const cards = addCards(k, th, rs, 0);
   k.packs++;
