@@ -202,6 +202,34 @@ function botMove(s, lv) {
   for (const x of scored) { const v = x.v + (L.noise ? (Math.random() * 2 - 1) * L.noise : 0); if (v > bv) { bv = v; best = x.m; } }
   return best;
 }
+// Coach (Spieler-Idee v94): alle Züge der Stellung bewerten (ohne Zufall), beste zuerst. v = Hundertstel-Bauern aus Sicht der Seite am Zug.
+// Läuft im Browser (Web Worker), nicht auf dem Server. Zeit- und Knotengrenze, Ergebnis der letzten fertigen Tiefe.
+function analyze(s, depth = 3, ms = 1500) {
+  const ms0 = allMoves(s).filter(m => !m.pr || m.pr === 'Q' || m.pr === 'N');
+  const ctx = { nodes: 0, max: 600000, until: Date.now() + ms };
+  let scored = ms0.map(m => ({ m, v: 0 })), done = 0;
+  for (let d = 1; d <= depth; d++) {
+    try {
+      const res = [];
+      for (const { m } of scored.slice().sort((a, b) => b.v - a.v)) res.push({ m, v: -search(apply(s, m, m.pr), d - 1, -MATE * 2, MATE * 2, 1, ctx) });
+      scored = res; done = d;
+    } catch (e) { if (e !== ctx) throw e; break; }
+  }
+  return { list: scored.sort((a, b) => b.v - a.v), depth: done };
+}
+// Zug in deutscher Kurzschreibweise (z. B. Sf3, Lxe5, exd5, O-O, e8=D)
+const DE = { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'S', P: '' };
+function san(s, m) {
+  const p = s.board[m.f]; if (!p) return '?';
+  if (m.castle) return m.castle === 'K' ? 'O-O' : 'O-O-O';
+  const cap = isCap(s, m), t = p[1];
+  let out = DE[t];
+  if (t === 'P') { if (cap) out = FILES[m.f & 7]; }
+  else { const twins = legal(s).filter(x => x.t === m.t && x.f !== m.f && s.board[x.f] === p); if (twins.length) out += twins.some(x => (x.f & 7) === (m.f & 7)) ? 8 - (m.f >> 3) : FILES[m.f & 7]; }
+  out += (cap ? 'x' : '') + sqName(m.t) + (m.promo ? '=' + DE[m.pr || 'Q'] : '');
+  const n = apply(s, m, m.pr || 'Q'); if (inCheck(n, n.turn)) out += legal(n).length ? '+' : '#';
+  return out;
+}
 // Matt in n erzwingbar? Liefert die Züge, die das schaffen (any = beim ersten Treffer aufhören)
 function mateMoves(s, n, any) {
   const out = [];
@@ -440,9 +468,10 @@ module.exports = {
       bot: s.bot ? { col: s.bot.col, lv: s.bot.lv } : null, puz: s.puz ? { ...s.puz } : null, think: !!(s.bot && r.status === 'playing' && s.turn === s.bot.col),
       tc: s.tc || 'none', tcName: TC[s.tc || 'none'].n,
       clock: s.clock ? { w: Math.max(0, s.clock.w - (r.status === 'playing' && s.turn === 'w' ? Date.now() - s.clock.at : 0)), b: Math.max(0, s.clock.b - (r.status === 'playing' && s.turn === 'b' ? Date.now() - s.clock.at : 0)), run: r.status === 'playing' ? s.turn : null } : null,
+      gen: s.gen, fen: s.bot && !s.puz ? toFen(s) : null, // Stellung nur in Bot-Partien (für den Coach im Browser)
       elo: API && API.rating && !s.bot ? { w: eloOf(s.w), b: eloOf(s.b) } : null, eloRes: s.elo || null, unrated: s.unrated || null,
     };
   },
   TC,
-  _test: { legal, apply, START, inCheck, botMove, mateMoves, fromFen, toFen, allMoves, evalW, PUZZLES },
+  _test: { legal, apply, START, inCheck, botMove, mateMoves, fromFen, toFen, allMoves, evalW, PUZZLES, analyze, san, MATE, PIECE },
 };

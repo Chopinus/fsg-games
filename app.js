@@ -378,7 +378,7 @@ function chessSoloHTML(lv) {
   if (!isHost()) return '';
   const solved = store.get('fsg.schach.puz') === String(chPuzDay());
   return `<div class="ch-solo"><p class="note" style="margin:14px 0 6px">Gegen den Schachbot spielen:</p>
-    <div class="row" style="justify-content:center;flex-wrap:wrap;gap:6px">${CH_LV.map((n, i) => `<button class="btn ${lv === i + 1 ? '' : 'ghost'} small" data-chbot="${i + 1}">${n}</button>`).join('')}</div>
+    <div class="row" style="justify-content:center;flex-wrap:wrap;gap:6px">${CH_LV.map((n, i) => `<button class="btn ${lv === i + 1 ? '' : 'ghost'} small" data-chbot="${i + 1}">${n}</button>`).join('')}</div>${window.SchachUI && SchachUI.coachToggle ? SchachUI.coachToggle() : ''}
     <div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost small" data-chpuz="1">🧩 Rätsel des Tages${solved ? ' ✓ gelöst' : ''}</button></div></div>`;
 }
 function againHTML(label) {
@@ -553,7 +553,7 @@ function renderChess(st, v) {
   const eloRes = v.eloRes ? `<p class="note">📈 Elo: ${['w', 'b'].map(c => `${esc(cName(c))} ${v.eloRes[c].old} → <b>${v.eloRes[c].new}</b> (${v.eloRes[c].new >= v.eloRes[c].old ? '+' : ''}${v.eloRes[c].new - v.eloRes[c].old})`).join(' · ')}</p>` : v.unrated && room.status === 'ended' ? `<p class="note">${esc(v.unrated)}</p>` : '';
   st.innerHTML = `${bar(topCol)}<div class="chess ${ui.arrowMode ? 'armode' : ''}">${cells}${chArrowsSVG(flip)}</div>${bar(botCol)}
     <div class="row ch-tools"><button class="btn ${ui.arrowMode ? '' : 'ghost'} small" data-charrow="mode" title="Pfeile und Markierungen zeichnen (am PC auch mit Rechtsklick ziehen)">✏️ Pfeile ${ui.arrowMode ? 'an' : 'aus'}</button>${ui.arrows.length ? '<button class="btn ghost small" data-charrow="clear">🧽 Löschen</button>' : ''}</div>
-    <p class="status ${myTurn ? 'mine' : ''}">${status}</p><p class="log">${esc(v.log)}</p>${v.clock ? `<p class="note">⏱ ${esc(v.tcName)}</p>` : ''}${eloRes}
+    <p class="status ${myTurn ? 'mine' : ''}">${status}</p><p class="log">${esc(v.log)}</p>${window.SchachUI && SchachUI.coach ? SchachUI.coach(v) : ''}${v.clock ? `<p class="note">⏱ ${esc(v.tcName)}</p>` : ''}${eloRes}
     ${!v.mine ? '<p class="note">Du schaust bei dieser Partie zu.</p>' : ''}
     ${again}
     ${room.status === 'playing' && v.mine ? `<button class="btn ${ui.resign ? 'danger' : 'ghost'} small" data-chess="resign">${ui.resign ? 'Wirklich aufgeben? Tippen zum Bestätigen' : 'Aufgeben'}</button>` : ''}`;
@@ -563,12 +563,12 @@ function renderChess(st, v) {
 function chArrowsSVG(flip) {
   if (!ui.arrows.length) return '';
   const pos = sq => { const i = flip ? 63 - sq : sq; return [(i & 7) + 0.5, (i >> 3) + 0.5]; };
-  const parts = ui.arrows.map(([f, t]) => {
+  const parts = ui.arrows.map(([f, t, tip]) => { // tip = Coach-Tipp (grün)
     const [x1, y1] = pos(f), [x2, y2] = pos(t);
     if (f === t) return `<circle cx="${x1}" cy="${y1}" r="0.44" fill="none" stroke="#3fae5a" stroke-width="0.08" opacity=".85"/>`;
     const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
     const sx = x1 + ux * 0.25, sy = y1 + uy * 0.25, ex = x2 - ux * 0.35, ey = y2 - uy * 0.35, px = -uy * 0.24, py = ux * 0.24;
-    return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#ffa63d" stroke-width="0.17" stroke-linecap="round" opacity=".85"/><polygon points="${x2 - ux * 0.1},${y2 - uy * 0.1} ${ex + px},${ey + py} ${ex - px},${ey - py}" fill="#ffa63d" opacity=".85"/>`;
+    return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${tip ? '#3fd07a' : '#ffa63d'}" stroke-width="0.17" stroke-linecap="round" opacity=".85"/><polygon points="${x2 - ux * 0.1},${y2 - uy * 0.1} ${ex + px},${ey + py} ${ex - px},${ey - py}" fill="${tip ? '#3fd07a' : '#ffa63d'}" opacity=".85"/>`;
   }).join('');
   return `<svg class="ch-arrows" viewBox="0 0 8 8" aria-hidden="true">${parts}</svg>`;
 }
