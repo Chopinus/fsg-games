@@ -133,6 +133,7 @@ const STATIC = {
   '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
   '/mini.js': 'mini.js', '/ritter.js': 'ritter.js', '/spiele2.js': 'spiele2.js', '/welt.js': 'welt.js', '/casino_ui.js': 'casino_ui.js', '/insel.js': 'insel.js', '/ideen.js': 'ideen.js', '/dungeon.html': 'dungeon.html', '/freunde.js': 'freunde.js', '/wortle_ui.js': 'wortle_ui.js', '/siedler_ui.js': 'siedler_ui.js', '/spiele3.js': 'spiele3.js', '/spiele4.js': 'spiele4.js', '/raetsel_ui.js': 'raetsel_ui.js', '/turmwacht.js': 'turmwacht.js', '/hub_ui.js': 'hub_ui.js', '/spiele5.js': 'spiele5.js', '/duell_karten.js': 'duell_karten.js', '/kd_zentrale.js': 'kd_zentrale.js', '/tycoon_ui.js': 'tycoon_ui.js',
   '/minigolf_bahnen.js': 'minigolf_bahnen.js', '/minigolf_ui.js': 'minigolf_ui.js',
+  '/mini.js': 'mini.js', '/ritter.js': 'ritter.js', '/spiele2.js': 'spiele2.js', '/welt.js': 'welt.js', '/casino_ui.js': 'casino_ui.js', '/insel.js': 'insel.js', '/ideen.js': 'ideen.js', '/dungeon.html': 'dungeon.html', '/freunde.js': 'freunde.js', '/wortle_ui.js': 'wortle_ui.js', '/siedler_ui.js': 'siedler_ui.js', '/spiele3.js': 'spiele3.js', '/spiele4.js': 'spiele4.js', '/raetsel_ui.js': 'raetsel_ui.js', '/turmwacht.js': 'turmwacht.js', '/hub_ui.js': 'hub_ui.js', '/spiele5.js': 'spiele5.js', '/duell_karten.js': 'duell_karten.js', '/kd_zentrale.js': 'kd_zentrale.js', '/schach_ui.js': 'schach_ui.js',
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
@@ -425,6 +426,21 @@ function leaveRoom(r, pid) {
   pushRoom(r);
 }
 
+// Neuen Raum anlegen, c ist Gastgeber (auch für die Schach-Warteschlange)
+function makeRoom(game, c, name, m) {
+  const G = GAMES[game];
+  const r = {
+    id: rid(), game, name: name || `${G.title} mit ${c.name}`,
+    host: c.pid, players: [{ id: c.pid, name: c.name }], status: 'lobby', state: null,
+    created: Date.now(), updated: Date.now(), timer: null,
+  };
+  r.push = () => pushRoom(r);
+  r.cast = d => { const msg = JSON.stringify({ t: 'cast', d }); for (const x of clients) if (x.room === r.id && x.ws.readyState === 1) x.ws.send(msg); };
+  G.init?.(r, m || {});
+  rooms.set(r.id, r);
+  c.room = r.id;
+  return r;
+}
 function handle(c, m) {
   if (m.t === 'hello') {
     const key = String(m.key || '');
@@ -447,6 +463,8 @@ function handle(c, m) {
   }
   if (typeof m.t === 'string' && m.t.startsWith('achat')) { allChat(c, m); return; } // All-Chat im Hub
   if (typeof m.t === 'string' && m.t.startsWith('i_')) { ISL.handle(c, m); return; } // Inselreich
+  if (typeof m.t === 'string' && m.t.startsWith('chq')) { CHQ.handle(c, m); return; } // Schach-Warteschlange (v86)
+  if (m.t === 'create' || m.t === 'join') CHQ.drop(c); // wer einen Raum betritt, sucht nicht mehr
   if (m.t === 'name') {
     c.name = clean(m.name);
     const r = rooms.get(c.room);
@@ -459,17 +477,7 @@ function handle(c, m) {
     if (!G) return;
     if (!c.name) return send(c, { t: 'err', msg: 'Gib zuerst deinen Namen ein.' });
     if (rooms.size > 200) return send(c, { t: 'err', msg: 'Gerade sind zu viele Räume offen. Versuch es gleich noch mal.' });
-    const r = {
-      id: rid(), game: m.game, name: clean(m.name, 30) || `${G.title} mit ${c.name}`,
-      host: c.pid, players: [{ id: c.pid, name: c.name }], status: 'lobby', state: null,
-      created: Date.now(), updated: Date.now(), timer: null,
-    };
-    r.push = () => pushRoom(r);
-    r.cast = d => { const msg = JSON.stringify({ t: 'cast', d }); for (const x of clients) if (x.room === r.id && x.ws.readyState === 1) x.ws.send(msg); };
-    G.init?.(r, m);
-    rooms.set(r.id, r);
-    c.room = r.id;
-    pushRoom(r);
+    pushRoom(makeRoom(m.game, c, clean(m.name, 30), m));
     return;
   }
   if (m.t === 'join') {
@@ -569,6 +577,7 @@ function allChat(c, m) {
 }
 
 const ISL = require('./insel_srv.js')(send, konten); // Inselreich: offene Welt für alle
+const CHQ = require('./schach_queue.js')({ send, clients, makeRoom, rooms, games: GAMES, pushRoom, accOf: pid => ACC_OF.get(pid) || null, rating: k => (konten && konten.chessApi ? konten.chessApi.rating(k) : null) }); // Schach-Warteschlange (v86)
 
 wss.on('connection', (ws, req) => {
   { const dm = DEV_RE.exec((req && req.headers.cookie) || ''); ws._fsgDev = dm ? dm[1].slice(0, 6) : String((req && req.headers['x-forwarded-for']) || '').split(',')[0].trim(); }
@@ -583,7 +592,7 @@ wss.on('connection', (ws, req) => {
   });
   ws.on('close', () => {
     clients.delete(c); if (c.acc) pingFriends(c.acc);
-    ISL.drop(c);
+    ISL.drop(c); CHQ.drop(c, true);
     const r = rooms.get(c.room);
     if (r) pushRoom(r);
   });

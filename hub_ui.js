@@ -185,7 +185,7 @@
     const pills = `<span class="pill t-${x.c}">${TAG[x.c]}</span>`;
     const fv = FAV.includes(x.k);
     return `<div class="hx-t ${x.big && cat !== 'alle' ? 'big' : ''} ${fv ? 'isfav' : ''}" data-hxt="${x.k}" style="--g:${x.g};animation-delay:${Math.min(i, 14) * 0.035}s"><div class="art">${x.art}<button class="hx-fav ${fv ? 'on' : ''}" data-hxfav="${x.k}" title="${fv ? 'Aus den Favoriten nehmen' : 'Als Favorit oben anheften'}" aria-label="Favorit">${fv ? '★' : '☆'}</button></div>
-      <div class="bd"><b>${esc2(x.t)} ${pills}</b><span class="sub">${esc2(x.s)}</span><button class="btn small go" ${x.act}>${esc2(x.btn)}</button></div></div>`;
+      <div class="bd"><b>${esc2(x.t)} ${pills}</b><span class="sub">${esc2(x.s)}</span><button class="btn small go" ${x.act}>${esc2(x.btn)}</button>${x.k === 'schach' && window.SchachUI ? SchachUI.tileBtn() : ''}</div></div>`;
   }
   function renderTiles() {
     const el = q('#tiles'); if (!el) return; el.classList.add('hx');

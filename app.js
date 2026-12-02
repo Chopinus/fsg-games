@@ -79,6 +79,7 @@ function onMsg(m) {
   } else if (m.t === 'closed') { const wasWelt = room && room.game === 'welt'; room = null; roomId = null; store.set('fsg.room', null); render(); if (wasWelt && window.Welt && Welt.inMP()) Welt.roomGone(); }
   else if (m.t === 'err') toast(m.msg);
   else if (m.t === 'rchat') rcOnMsg(m);
+  else if (m.t === 'chq') { if (window.SchachUI) SchachUI.q(m); } // Schach-Warteschlange (schach_ui.js)
   else if (m.t === 'achat') { if (window.HubUI && HubUI.chat) HubUI.chat(m); }
   else if (m.t === 'hub_xp') window.dispatchEvent(new CustomEvent('fsg-hubxp', { detail: m }));
   else if (m.t === 'cast') { if (m.d && m.d.g === 'welt') { if (window.Welt) Welt.net(m.d); } else if (window.Spiele2) Spiele2.cast(m.d); }
@@ -546,7 +547,7 @@ function renderChess(st, v) {
   if (room.status === 'ended') {
     if (v.puz) again = isHost() ? (v.puz.solved ? '<p class="note">Morgen gibt es ein neues Rätsel.</p>' : '<button class="btn" data-chpuz="1">Rätsel nochmal versuchen</button>') + chessSoloHTML() : '';
     else if (v.bot) again = isHost() ? `<button class="btn" data-chbot="${v.bot.lv}">Nochmal (${CH_LV[v.bot.lv - 1]}, Farben tauschen)</button>${chessSoloHTML(v.bot.lv)}` : '';
-    else again = againHTML('Neue Partie (Farben tauschen)') + chessSoloHTML() + chessLobbyHTML();
+    else again = againHTML('Neue Partie (Farben tauschen)') + (window.SchachUI ? SchachUI.queueBtn() : '') + chessSoloHTML() + chessLobbyHTML();
     if ((v.bot || v.puz) && room.players.length >= 2) again += againHTML('Gegen einen Menschen spielen');
   }
   const eloRes = v.eloRes ? `<p class="note">📈 Elo: ${['w', 'b'].map(c => `${esc(cName(c))} ${v.eloRes[c].old} → <b>${v.eloRes[c].new}</b> (${v.eloRes[c].new >= v.eloRes[c].old ? '+' : ''}${v.eloRes[c].new - v.eloRes[c].old})`).join(' · ')}</p>` : v.unrated && room.status === 'ended' ? `<p class="note">${esc(v.unrated)}</p>` : '';
