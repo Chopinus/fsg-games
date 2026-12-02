@@ -27,7 +27,7 @@
   .hx-ring b{width:46px;height:46px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:400 20px var(--display);color:var(--accent)}
   .hx-lv .bar{height:8px;border-radius:99px;background:#2e2742;overflow:hidden;margin-top:6px}.hx-lv .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb547,#ff7a3d);border-radius:99px;transition:width 1s}
   .hx-lv small{color:var(--muted)}
-  .hx-q{display:flex;gap:6px}.hx-q i{width:10px;height:10px;border-radius:50%;background:#2e2742}.hx-q i.d{background:#3dff8a;box-shadow:0 0 6px #3dff8a}
+  .hx-q{display:flex;gap:6px}.hx-q i{width:10px;height:10px;border-radius:50%;background:#2e2742}.hx-q i.d{background:#3dff8a;box-shadow:0 0 6px #3dff8a}.hx-q.day{justify-content:flex-end;margin-top:4px}.hx-q.day i{width:8px;height:8px}.hx-q.day i.d{background:#ffcf3d;box-shadow:0 0 6px #ffcf3d}
   .hx-bar{position:sticky;top:0;z-index:5;margin:0 -16px;padding:10px 16px;background:linear-gradient(var(--bg) 70%,transparent);display:flex;flex-direction:column;gap:8px}
   .hx-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.hx-cats::-webkit-scrollbar{display:none}
   .hx-cats button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:99px;padding:9px 14px;font:800 14px var(--body);cursor:pointer;transition:all .2s}
@@ -249,20 +249,25 @@
     const p = Math.round((LV.into / LV.need) * 100);
     box.innerHTML = `<div class="hx-lv" data-hxquests><div class="hx-ring" style="--p:${p}"><b>${LV.lv}</b></div>
       <div><b>Level ${LV.lv} · ${esc2(LV.title)}</b><div class="bar"><i style="width:${p}%"></i></div><small>${LV.into} / ${LV.need} EP bis Level ${LV.lv + 1}</small></div>
-      <div style="text-align:right"><small>Wochen-Aufgaben</small><div class="hx-q">${LV.quests.map(x => `<i class="${x.done ? 'd' : ''}"></i>`).join('')}</div></div></div>`;
+      <div style="text-align:right"><small>Wochen-Aufgaben</small><div class="hx-q">${LV.quests.map(x => `<i class="${x.done ? 'd' : ''}"></i>`).join('')}</div>${LV.daily ? `<div class="hx-q day" title="Tages-Aufgaben"><small style="font-size:9px;line-height:8px">☀️</small>${LV.daily.map(x => `<i class="${x.done ? 'd' : ''}"></i>`).join('')}</div>` : ''}</div></div>`;
   }
   function panel() {
     if (!LV) return;
     const d = Math.floor(LV.weekLeft / 864e5), hh = Math.floor((LV.weekLeft % 864e5) / 36e5);
     const P = document.createElement('div'); P.className = 'hx-panel';
-    P.innerHTML = `<div class="hx-sheet"><div class="row" style="justify-content:space-between;align-items:center"><h2>📜 Wochen-Aufgaben</h2><button class="btn ghost small" data-hxx>✕</button></div>
+    const qHTML = x => `<div class="hx-quest ${x.done ? 'd' : ''}"><b>${x.done ? '✅ ' : ''}${esc2(x.t)}</b><span class="note">+${x.xp} EP</span><div class="bar"><i style="width:${Math.round((x.p / x.n) * 100)}%"></i></div><small class="note">${x.p} / ${x.n}</small></div>`;
+    // Spieler-Idee v93: Tages-Aufgaben mit Countdown bis Mitternacht
+    const dEnd = Date.now() + (LV.dayLeft || 0), cd = () => { const s = Math.max(0, Math.floor((dEnd - Date.now()) / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+    P.innerHTML = `<div class="hx-sheet"><div class="row" style="justify-content:space-between;align-items:center"><h2>${LV.daily ? '☀️ Tages-Aufgaben' : '📜 Wochen-Aufgaben'}</h2><button class="btn ghost small" data-hxx>✕</button></div>
+      ${LV.daily ? `<p class="note">Neue Tages-Aufgaben in <b data-hxcd>${cd()}</b> · Für alle gleich, um Mitternacht gibt es neue.</p>${LV.daily.map(qHTML).join('')}<h2>📜 Wochen-Aufgaben</h2>` : ''}
       <p class="note">Neue Aufgaben in ${d} T ${hh} Std. · Jede erledigte Aufgabe gibt Bonus-EP.</p>
-      ${LV.quests.map(x => `<div class="hx-quest ${x.done ? 'd' : ''}"><b>${x.done ? '✅ ' : ''}${esc2(x.t)}</b><span class="note">+${x.xp} EP</span><div class="bar"><i style="width:${Math.round((x.p / x.n) * 100)}%"></i></div><small class="note">${x.p} / ${x.n}</small></div>`).join('')}
+      ${LV.quests.map(qHTML).join('')}
       <h2>🎨 Namensfarbe</h2><p class="note">Wird in Runden und Lobbys neben deinem Level angezeigt.</p>
       <div class="hx-cols">${LV.colors.map(c => `<button data-hxcol="${c.id}" class="${LV.nc === c.id ? 'on' : ''}" ${LV.lv < c.lv ? 'disabled' : ''}><span class="hbn ${['gold', 'fire', 'rainbow', 'galaxy'].includes(c.css) ? 'nc-' + c.css : ''}" style="${c.css && !['gold', 'fire', 'rainbow', 'galaxy'].includes(c.css) ? 'color:' + c.css : ''}">${esc2(c.n)}</span>${LV.lv < c.lv ? ` · Lv ${c.lv}` : ''}</button>`).join('')}</div>
       <h2>🏅 Titel</h2><p class="note">${LV.titles.map(([l, n]) => `<span style="${LV.lv >= l ? 'color:var(--accent);font-weight:800' : ''}">Lv ${l} ${esc2(n)}</span>`).join(' · ')}</p>
       <p class="note">EP gibt es für jede Runde im Hub (Sieg = mehr), gelöste Tagesrätsel, Wörtle und Turmwacht.</p></div>`;
     document.body.appendChild(P);
+    const tick = setInterval(() => { const el = P.querySelector('[data-hxcd]'); if (!P.isConnected) { clearInterval(tick); return; } if (el) el.textContent = cd(); if (dEnd <= Date.now()) { clearInterval(tick); P.remove(); lvLoad(); } }, 1000);
     P.addEventListener('click', async e => {
       if (e.target === P || e.target.closest('[data-hxx]')) { P.remove(); return; }
       const c = e.target.closest('[data-hxcol]'); if (c && !c.disabled) { const r = await call('hub_color', { c: c.dataset.hxcol }); if (r.error) { toast(r.error); return; } LV = r; P.remove(); lvCard(); panel(); toast('Namensfarbe gespeichert – sie erscheint ab deiner nächsten Runde.'); }

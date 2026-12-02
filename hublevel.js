@@ -1,5 +1,5 @@
 // Hub-Level und Wochen-Aufgaben: Jedes Spiel gibt Erfahrung (EP) fürs Hub-Konto.
-// Gespeichert beim Konto in acc.hub = { xp, wk, q: {aufgabe: fortschritt}, done: [aufgaben], nc: namensfarbe, day, dxp }.
+// Gespeichert beim Konto in acc.hub = { xp, wk, q: {aufgabe: fortschritt}, done: [aufgaben], nc: namensfarbe, day, dxp, dd, dq, ddone }.
 const WEEK0 = Date.UTC(2026, 10, 16) - 3600e3; // Montag 16.11.2026, 0 Uhr deutscher Zeit
 const weekNo = (t = Date.now()) => Math.floor((t - WEEK0) / (7 * 864e5));
 const dayStr = (t = Date.now()) => new Date(t + 3600e3).toISOString().slice(0, 10);
@@ -58,11 +58,48 @@ function weekQuests(w = weekNo()) {
   while (base.length < 5) { const q = rest.splice(Math.floor(rnd() * rest.length), 1)[0]; if (!base.some(b => b.ev === q.ev)) base.push(q); }
   return base;
 }
+// Spieler-Idee v93: Tages-Aufgaben – jeden Tag (deutsche Zeit wie dayStr) 3 kleine Aufgaben, für alle gleich
+const DPOOL = [
+  { id: 'd_play2', ev: 'play', n: 2, xp: 60, t: 'Spiele 2 Runden im Hub' },
+  { id: 'd_play4', ev: 'play', n: 4, xp: 100, t: 'Spiele 4 Runden im Hub' },
+  { id: 'd_win1', ev: 'win', n: 1, xp: 70, t: 'Gewinne eine Runde' },
+  { id: 'd_win2', ev: 'win', n: 2, xp: 110, t: 'Gewinne 2 Runden' },
+  { id: 'd_wortle', ev: 'wortle', n: 1, xp: 80, t: 'Löse das Wörtle' },
+  { id: 'd_rx1', ev: 'raetsel', n: 1, xp: 60, t: 'Löse ein Tagesrätsel' },
+  { id: 'd_rx2', ev: 'raetsel', n: 2, xp: 100, t: 'Löse 2 Tagesrätsel' },
+  { id: 'd_sudoku', ev: 'raetsel:sudoku', n: 1, xp: 80, t: 'Löse das Tages-Sudoku' },
+  { id: 'd_nono', ev: 'raetsel:nono', n: 1, xp: 80, t: 'Löse das Nonogramm' },
+  { id: 'd_verb', ev: 'raetsel:verb', n: 1, xp: 80, t: 'Löse „Verbindungen“' },
+  { id: 'd_mathe', ev: 'raetsel:mathe', n: 1, xp: 60, t: 'Spiele Mathe-Blitz' },
+  { id: 'd_tief', ev: 'raetsel:tief', n: 1, xp: 70, t: 'Tauch ab beim Tieftauchen' },
+  { id: 'd_quiz', ev: 'play:quiz', n: 1, xp: 70, t: 'Spiele eine Runde Quiz-Duell' },
+  { id: 'd_vier', ev: 'play:vier', n: 1, xp: 60, t: 'Spiele eine Partie Vier gewinnt' },
+  { id: 'd_schach', ev: 'play:schach', n: 1, xp: 80, t: 'Spiele eine Partie Schach' },
+  { id: 'd_uno', ev: 'play:uno', n: 1, xp: 60, t: 'Spiele eine Runde Letzte Karte' },
+  { id: 'd_kniffel', ev: 'play:kniffel', n: 1, xp: 70, t: 'Spiele eine Runde Kniffel' },
+  { id: 'd_schiffe', ev: 'play:schiffe', n: 1, xp: 70, t: 'Spiele eine Runde Schiffe versenken' },
+  { id: 'd_tron', ev: 'play:lichtrad', n: 1, xp: 60, t: 'Fahre ein Lichtrad-Match' },
+  { id: 'd_arena', ev: 'play:arena', n: 1, xp: 60, t: 'Spiele eine Runde Kugel-Arena' },
+  { id: 'd_party', ev: 'play:party', n: 1, xp: 80, t: 'Spiele eine Minispiel-Party' },
+  { id: 'd_agenten', ev: 'play:agenten', n: 1, xp: 100, t: 'Spiele eine Runde Wortagenten' },
+  { id: 'd_werwolf', ev: 'play:werwolf', n: 1, xp: 120, t: 'Spiele eine Runde Werwolf' },
+  { id: 'd_td', ev: 'td', n: 1, xp: 70, t: 'Spiele eine Partie Turmwacht' },
+  { id: 'd_td10', ev: 'tdwave', n: 10, max: true, xp: 90, t: 'Erreiche Welle 10 in Turmwacht' },
+];
+const dayNo = (d = dayStr()) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
+const fam = ev => (ev.startsWith('raetsel') ? 'raetsel' : ev.startsWith('td') ? 'td' : ev); // nicht zweimal dieselbe Art an einem Tag
+function dayQuests(d = dayNo()) {
+  let a = ((d + 7919) * 2246822519) >>> 0; const rnd = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+  const base = [DPOOL[d % 4]], rest = DPOOL.slice(4);
+  while (base.length < 3) { const q = rest.splice(Math.floor(rnd() * rest.length), 1)[0]; if (!base.some(b => fam(b.ev) === fam(q.ev))) base.push(q); }
+  return base;
+}
 function hubOf(acc) {
   if (!acc.hub || typeof acc.hub !== 'object') acc.hub = { xp: 0 };
   const H = acc.hub, w = weekNo();
   if (H.wk !== w) { H.wk = w; H.q = {}; H.done = []; }
   if (H.day !== dayStr()) { H.day = dayStr(); H.dxp = 0; }
+  if (H.dd !== dayStr()) { H.dd = dayStr(); H.dq = {}; H.ddone = []; }
   return H;
 }
 // Ereignis verbuchen: gibt die gewonnenen EP zurück (inkl. erledigter Aufgaben)
@@ -81,6 +118,11 @@ function event(acc, ev, n = 1, markDirty) {
     H.q[q.id] = q.max ? Math.max(H.q[q.id] || 0, n) : (H.q[q.id] || 0) + n;
     if (H.q[q.id] >= q.n) { H.done.push(q.id); gain += q.xp; done.push(q); }
   }
+  for (const q of dayQuests()) { // Tages-Aufgaben: gleiche Ereignisse, eigener Fortschritt
+    if (q.ev !== ev || H.ddone.includes(q.id)) continue;
+    H.dq[q.id] = q.max ? Math.max(H.dq[q.id] || 0, n) : (H.dq[q.id] || 0) + n;
+    if (H.dq[q.id] >= q.n) { H.ddone.push(q.id); gain += q.xp; done.push({ ...q, t: '☀️ ' + q.t }); }
+  }
   const before = lvOf(H.xp || 0).lv;
   H.xp = (H.xp || 0) + gain;
   const after = lvOf(H.xp).lv;
@@ -92,7 +134,9 @@ function colorOf(acc) { const H = acc && acc.hub; if (!H || !H.nc) return ''; co
 function state(acc) {
   const H = hubOf(acc), L = lvOf(H.xp || 0), news = H.news && Date.now() - H.news.t < 864e5 ? H.news : null; H.news = null;
   const wEnd = WEEK0 + (weekNo() + 1) * 7 * 864e5;
-  return { xp: H.xp || 0, ...L, title: titleOf(L.lv), nc: H.nc || 'std', colors: COLORS, quests: weekQuests().map(q => ({ id: q.id, t: q.t, n: q.n, xp: q.xp, p: Math.min(q.n, H.q[q.id] || 0), done: H.done.includes(q.id) })), weekLeft: wEnd - Date.now(), news, titles: TITLES };
+  const dEnd = Date.parse(dayStr() + 'T00:00:00Z') - 3600e3 + 864e5; // nächste Mitternacht (deutsche Zeit wie dayStr)
+  return { xp: H.xp || 0, ...L, title: titleOf(L.lv), nc: H.nc || 'std', colors: COLORS, quests: weekQuests().map(q => ({ id: q.id, t: q.t, n: q.n, xp: q.xp, p: Math.min(q.n, H.q[q.id] || 0), done: H.done.includes(q.id) })), weekLeft: wEnd - Date.now(),
+    daily: dayQuests().map(q => ({ id: q.id, t: q.t, n: q.n, xp: q.xp, p: Math.min(q.n, H.dq[q.id] || 0), done: H.ddone.includes(q.id) })), dayLeft: dEnd - Date.now(), news, titles: TITLES };
 }
 function setColor(acc, id) { const H = hubOf(acc), c = COLORS.find(x => x.id === id); if (!c) return 'Diese Farbe gibt es nicht.'; if (lvOf(H.xp || 0).lv < c.lv) return `Diese Farbe gibt es ab Level ${c.lv}.`; H.nc = id; return null; }
-module.exports = { event, state, setColor, lvOf, colorOf, titleOf, weekQuests, COLORS };
+module.exports = { event, state, setColor, lvOf, colorOf, titleOf, weekQuests, dayQuests, COLORS };
