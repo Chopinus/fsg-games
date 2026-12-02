@@ -77,9 +77,33 @@
     const gm = (CZ && CZ.k) || 0, pay = () => gm;
     return `<p class="cz-note">✨ Du hast <b>${fmtN(gm)} Glanzmarken</b>. Im Shop zahlst du nur mit Glanzmarken – Jetons kann man hier nicht ausgeben.</p><p class="cz-note">📅 Jeden Montag startet das Casino neu: Deine Jetons werden 1:1 zu Glanzmarken, alle beginnen wieder mit 10.000.${CZ && CZ.wkEnd ? ` Nächster Neustart: ${new Date(CZ.wkEnd).toLocaleString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} Uhr.` : ''}</p>` + Object.entries(SHOP_ITEMS).map(([cat, C]) => `<div class="cz-sec">${C.t}</div><p class="cz-note">${C.d}</p>
       <div class="cz-shop">${C.items.map(([k, ic, n, pr]) => { const own = SH.own.includes(k) || !pr, on = SH.eq[cat] === k;
-        return `<div class="cz-item ${on ? 'on' : ''}"><span class="ic">${ic}</span><b>${n}</b><small>${pr ? fmtN(pr) + ' ✨' : 'gratis'}</small>
-          <div class="row">${on ? '<button class="cz-btn small" disabled>✓ Aktiv</button>' : own ? `<button class="cz-btn small" data-cz-eq="${cat}" data-k="${k}">Benutzen</button>` : `<button class="cz-btn small" data-cz-buy="${cat}" data-k="${k}" ${pay() >= pr ? '' : 'disabled'}>Kaufen</button>`}${cat === 'fx' || cat === 'sfx' ? `<button class="cz-btn small dark" data-cz-try="${cat}" data-k="${k}">▶</button>` : ''}</div></div>`; }).join('')}</div>`).join('');
+        return `<div class="cz-item ${on ? 'on' : ''}">${cat === 'felt' ? `<span class="ic czp-sw" style="background:${feltBg(k)}"></span>` : `<span class="ic">${ic}</span>`}<b>${n}</b><small>${pr ? fmtN(pr) + ' ✨' : 'gratis'}</small>
+          <div class="row">${on ? '<button class="cz-btn small" disabled>✓ Aktiv</button>' : own ? `<button class="cz-btn small" data-cz-eq="${cat}" data-k="${k}">Benutzen</button>` : `<button class="cz-btn small" data-cz-buy="${cat}" data-k="${k}" ${pay() >= pr ? '' : 'disabled'}>Kaufen</button>`}${cat === 'fx' || cat === 'sfx' ? `<button class="cz-btn small dark" data-cz-try="${cat}" data-k="${k}" title="Vorführen">▶</button>` : `<button class="cz-btn small dark" data-cz-look="${cat}" data-k="${k}" title="Anprobieren">👁</button>`}</div></div>`; }).join('')}</div>`).join('') + tryHTML();
   }
+  // Spieler-Idee v88: Vorschau im Shop – „👁 Anprobieren“ zeigt den Artikel so, wie er im Spiel aussieht, ohne zu kaufen
+  const LOOK = ['chb', 'chp', 'c4', 'kdf', 'kdr'];
+  let tryOn = null; // { cat, k } solange das Anprobier-Fenster offen ist
+  function feltBg(k) { const f = FELT[k] || FELT.gruen; return `${FELT_FX[k] ? FELT_FX[k] + ',' : ''}radial-gradient(120% 90% at 50% 30%,${FELT_HI[k] || '#1a8a58'} 0,${f[0]} 45%,${f[1]} 100%)`; }
+  function previewHTML(cat, k) {
+    const nm = esc(nick() || (konto() || {}).name || 'Du');
+    if (cat === 'felt') return `<div class="czp-felt" style="background:${feltBg(k)}"><i>A♠</i><i class="r">K♥</i><i class="r">Q♦</i></div>`;
+    if (cat === 'badge') return `<div class="czp-list"><div class="cz-rrow"><b>4.</b><span>🍀 Fuchs</span><em>48.200</em></div><div class="cz-rrow me"><b>5.</b><span>${BADGE[k] ? BADGE[k] + ' ' : ''}${nm} (du)</span><em>41.750</em></div><div class="cz-rrow"><b>6.</b><span>Ritter</span><em>39.000</em></div></div>`;
+    if (cat === 'chb' || cat === 'chp') { const P = ['bR', 'bQ', 'bK', 'bN', 'bP', 'bP', '', 'bP', '', 'wP', 'wB', '', 'wP', 'wQ', 'wK', 'wR'], G = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+      return `<div class="chess czp-chess">${P.map((p, i) => `<span class="sq ${(Math.floor(i / 4) + i) % 2 ? 'd' : 'l'}">${p ? `<span class="pc ${p[0] === 'w' ? 'pw' : 'pb'}">${G[p[1]]}&#xFE0E;</span>` : ''}</span>`).join('')}</div>`; }
+    if (cat === 'c4') return `<div class="c4 czp-c4">${[0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 1, 0, 1, 2, 2, 1].map(x => `<span class="${x ? 'p' + x : ''}"></span>`).join('')}</div>`;
+    if (cat === 'kdf') return `<div class="kd-table czp-kd">💎 Kristallduell</div>`;
+    if (cat === 'kdr') return `<div class="czp-kd" style="background:linear-gradient(180deg,#151026,#0d0a18)"><div class="kd-hand czp-hand">${['🐉', '🧙', '🦄'].map(a => `<div class="kd-card czp-card">${a}</div>`).join('')}</div></div>`;
+    return '';
+  }
+  function tryHTML() {
+    if (!tryOn) return ''; const { cat, k } = tryOn, C = SHOP_ITEMS[cat], it = C && C.items.find(x => x[0] === k); if (!it) return '';
+    const [, ic, n, pr] = it, own = SH.own.includes(k) || !pr, on = SH.eq[cat] === k, gm = (CZ && CZ.k) || 0;
+    const btn = on ? '<button class="cz-btn small" disabled>✓ Aktiv</button>' : own ? `<button class="cz-btn small" data-cz-eq="${cat}" data-k="${k}">Benutzen</button>` : `<button class="cz-btn small" data-cz-buy="${cat}" data-k="${k}" ${gm >= pr ? '' : 'disabled'}>Kaufen · ${fmtN(pr)} ✨</button>`;
+    return `<div class="cz-news" data-cz-tryx><div class="cz-news-box czp-box"><h3>👁 ${ic} ${esc(n)}</h3><p class="cz-note">${C.t} – so sieht es bei dir aus. Nur zum Anprobieren, gekauft wird nichts.</p>
+      <div class="czp-stage">${previewHTML(cat, k)}</div><div class="row" style="display:flex;gap:8px;flex-wrap:wrap">${btn}<button class="cz-btn small dark" data-cz="tryclose">Schließen</button></div></div></div>`;
+  }
+  function tryStart(cat, k) { tryOn = { cat, k }; if (LOOK.includes(cat)) { const H = document.documentElement; if (k && !k.endsWith('_std')) H.dataset[cat] = k; else delete H.dataset[cat]; } } // nur vorübergehend, wird nicht gespeichert
+  function tryEnd() { if (!tryOn) return; tryOn = null; hubLook(SH.eq); }
   // Sounds aus dem Browser (keine Dateien nötig)
   function tone(f, t0, dur, type = 'square', vol = 0.07, f2) { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.05); }
   function noise(t0, dur, vol = 0.12) { const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2) * (0.5 + 0.5 * Math.random()); const src = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; src.buffer = buf; g.gain.value = vol; src.connect(f); f.connect(g); g.connect(AC.destination); src.start(AC.currentTime + t0); }
@@ -271,6 +295,15 @@
   .cz-news{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
   .cz-news-box{max-width:460px;width:100%;max-height:90vh;overflow:auto;background:#1d1420;border:2px solid #c9a24a;border-radius:16px;padding:20px 22px;color:#f3e6c4;box-shadow:0 20px 50px rgba(0,0,0,.5)}
   .cz-news-box h3{margin:0 0 10px;color:#ffd977;font-size:22px}.cz-news-box p{margin:0 0 10px;line-height:1.45}
+  .czp-box{max-width:420px}.czp-stage{display:grid;place-items:center;padding:12px;border-radius:12px;background:rgba(0,0,0,.3);margin:6px 0 14px;min-height:150px}
+  .czp-felt{width:100%;height:150px;border-radius:80px/56px;border:7px solid #5a3a1a;box-shadow:inset 0 0 30px rgba(0,0,0,.45);display:flex;gap:8px;align-items:center;justify-content:center}
+  .czp-felt i{font-style:normal;width:44px;height:62px;border-radius:6px;background:#fffaf0;color:#15121c;display:grid;place-items:center;font-weight:800;font-size:17px;box-shadow:0 3px 8px rgba(0,0,0,.45)}.czp-felt i.r{color:#c0182a}
+  .czp-sw{display:block;width:52px;height:36px;border-radius:50%/45%;border:3px solid #5a3a1a}
+  .czp-list{width:100%}.czp-chess{width:200px!important;min-width:0!important;grid-template-columns:repeat(4,1fr)!important}.czp-chess .sq{font-size:34px!important}
+  .czp-c4{width:200px!important;grid-template-columns:repeat(4,1fr)!important}.czp-c4 span{aspect-ratio:1;border-radius:50%;background:var(--bg);display:block}
+  .czp-kd{width:100%;min-height:150px;display:grid;place-items:center;border-radius:16px;color:#e8dcff;font-weight:700;padding:10px}
+  .czp-hand{min-height:0!important;padding:8px!important;gap:14px;overflow:visible!important;justify-content:center!important}
+  .czp-card{--c1:#6a4ac8;--c2:#241048;--r:0deg;--y:0px;width:66px!important;height:94px!important;display:grid!important;place-items:center;font-size:32px;margin:0!important;transform:none!important;animation:none!important;cursor:default!important}
   .cz-news-gift{background:#2f4a22;border:1px solid #6fbf4a;border-radius:10px;padding:10px 12px;margin:4px 0 12px}
   .cz-news-box .cz-btn{width:100%;margin-top:6px}
   .cz-gift-box{max-width:320px;text-align:center}.cz-gift-ic{font-size:54px;line-height:1.1}.cz-gift-n{font-size:28px;font-weight:900;color:#ffd977;margin:4px 0 8px}
@@ -474,7 +507,7 @@
     if (!lobby) { lobby = document.createElement('div'); lobby.id = 'czLobby'; lobby.className = 'cz'; document.body.appendChild(lobby); lobby.addEventListener('click', onLobby); }
     lobby.hidden = false; const hub = q('#hub'); if (hub) hub.hidden = true; renderLobby();
   }
-  function closeLobby() { if (lobby) lobby.hidden = true; const hub = q('#hub'); if (hub && !room) hub.hidden = false; }
+  function closeLobby() { tryEnd(); if (lobby) lobby.hidden = true; const hub = q('#hub'); if (hub && !room) hub.hidden = false; }
   let lobbyTab = 'games';
   function renderLobby() {
     if (!lobby || lobby.hidden) return;
@@ -511,6 +544,8 @@
     try { localStorage.setItem('fsg.nick', nick()); } catch {} send({ t: 'name', name: nick() }); return true;
   }
   function onLobby(e) {
+    const lk = e.target.closest('[data-cz-look]'); if (lk) { tryStart(lk.dataset.czLook, lk.dataset.k); renderLobby(); return; }
+    if (tryOn && (e.target.matches('[data-cz-tryx]') || e.target.closest('[data-cz="tryclose"],[data-cz-buy],[data-cz-eq]'))) { tryEnd(); if (!e.target.closest('[data-cz-buy],[data-cz-eq]')) { renderLobby(); return; } }
     const by = e.target.closest('[data-cz-buy]'); if (by) { const cat = by.dataset.czBuy, k = by.dataset.k, it = SHOP_ITEMS[cat].items.find(x => x[0] === k); czCall('cz_buy', { cat, k }).then(r => { if (r.error) toast(r.error); else { snd('win'); toast(`🛍️ ${it ? it[2] : k} gekauft und aktiviert!`); if (cat === 'fx') winFx(k, 1.5); if (cat === 'sfx') winSound(k, false); } renderLobby(); }); return; }
     const eqb = e.target.closest('[data-cz-eq]'); if (eqb) { czCall('cz_eq', { cat: eqb.dataset.czEq, k: eqb.dataset.k }).then(r => { if (r.error) toast(r.error); renderLobby(); }); return; }
     const tr = e.target.closest('[data-cz-try]'); if (tr) { if (tr.dataset.czTry === 'fx') winFx(tr.dataset.k, 1.5); else winSound(tr.dataset.k, true); return; }
