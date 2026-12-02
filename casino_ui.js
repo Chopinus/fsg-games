@@ -31,7 +31,7 @@
       <button class="cz-btn" data-cz="infook">Alles klar</button></div></div>`;
   }
   function sendKonto() { const k = konto(); if (typeof send === 'function') send(k ? { t: 'konto', name: k.name, token: k.token } : { t: 'konto' }); }
-  try { addEventListener('fsg-konto', () => { sendKonto(); CZ = null; if (lobby && !lobby.hidden) { czGift(); renderLobby(); } }); } catch {}
+  try { addEventListener('fsg-konto', () => { sendKonto(); CZ = null; GI = null; if (lobby && !lobby.hidden) { czGift(); renderLobby(); } }); } catch {}
   // Spieler-Idee: Beim Automaten und Glücksrad zeigt die Anzeige den Gewinn erst, wenn die Animation fertig ist
   const WH = { until: 0, v: 0 };
   const shownW = () => (Date.now() < WH.until ? WH.v : wallet);
@@ -232,6 +232,23 @@
       newWork(); renderLobby();
     });
   }
+  // Spieler-Idee v87: Jetons an Freunde schenken – alle Grenzen prüft der Server (cz_geschenk.js)
+  let GI = null, giftWho = '', giftN = 1000, giftBusy = false;
+  const giftLoad = () => czCall('cz_gifts').then(r => { if (r && r.gifts) { GI = r.gifts; if (lobby && !lobby.hidden && lobbyTab === 'bank') renderLobby(); } });
+  function giftHTML() {
+    if (!konto()) return '';
+    if (!GI) { if (!giftLoad.on) { giftLoad.on = 1; giftLoad().finally(() => { giftLoad.on = 0; }); } return '<div class="cz-sec">🎁 Jetons schenken</div><p class="cz-note">Wird geladen …</p>'; }
+    const F = GI.friends || [], can = Math.min(GI.max, GI.outLeft, Math.max(0, wallet - GI.keep)); if (!F.includes(giftWho)) giftWho = F[0] || '';
+    const fd = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const why = GI.young ? `Schenken geht erst, wenn dein Konto 3 Tage alt ist (ab ${fd(GI.young)} Uhr).` : debt ? 'Mit Schulden bei der Bank kannst du nichts verschenken.' : !F.length ? 'Schenken geht nur an Freunde, die schon im Casino waren. Freunde findest du im Hub unter 👥.' : can < 100 ? (GI.outLeft < 100 ? 'Dein Tageslimit ist erreicht – morgen geht wieder etwas.' : `Dir müssen nach dem Geschenk noch ${fmtN(GI.keep)} Jetons bleiben.`) : '';
+    return `<div class="cz-sec">🎁 Jetons schenken</div>
+      <p class="cz-note">Schenke Freunden bis zu ${fmtN(GI.max)} Jetons auf einmal. Heute kannst du noch <b>${fmtN(GI.outLeft)}</b> verschenken und noch <b>${fmtN(GI.inLeft)}</b> geschenkt bekommen. Geschenke zählen nicht für die Wochen-Rangliste.</p>
+      ${why ? `<p class="cz-note" style="color:#ffb27a">${why}</p>` : `<div class="cz-gift-form"><select id="czGiftWho">${F.map(n => `<option ${n === giftWho ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <input id="czGiftN" type="number" inputmode="numeric" min="100" max="${can}" step="100" value="${Math.min(giftN, can)}">
+        ${[1000, 5000, 10000].filter(n => n <= can).map(n => `<button class="cz-btn small dark" data-cz-gn="${n}">${fmtN(n)}</button>`).join('')}
+        <button class="cz-btn small" data-cz-give ${giftBusy ? 'disabled' : ''}>🎁 Schenken</button></div>`}
+      ${GI.log && GI.log.length ? `<div class="cz-gift-log">${GI.log.map(e => `<div class="cz-rrow"><span>${e.out ? '➡️ an' : '⬅️ von'} ${esc(e.who)}</span><em style="color:${e.out ? '#ffb27a' : '#9be89b'}">${e.out ? '−' : '+'}${fmtN(e.n)}</em><small>${fd(e.t)}</small></div>`).join('')}</div>` : ''}`;
+  }
   function bankHTML() {
     const room = DEBT_MAX - debt;
     return `<div class="cz-bank"><div class="cz-bankrow"><div><small>DEINE JETONS</small><b>${fmtN(wallet)}</b></div><div><small>SCHULDEN BEI DER BANK</small><b class="${debt ? 'red' : ''}">${fmtN(debt)}</b></div><div><small>DIR GEHÖRT WIRKLICH</small><b>${fmtN(net())}</b></div></div>
@@ -243,7 +260,7 @@
       ${debt ? `<div class="cz-sec">⛏️ Schulden abarbeiten</div><p class="cz-note">Kein Geld zum Zurückzahlen? Dann arbeite für die Bank. Der Lohn ist mies und geht komplett an die Bank – aber jede Schicht macht deine Schulden kleiner.</p><p class="cz-note">🎮 Oder spiel einfach andere Spiele im Game Hub (Ritterlauf, Dungeon, Wörtle, Inselreich, Schach …): Für jede Minute, in der du aktiv spielst, zieht die Bank dir ${fmtN((CZ && CZ.rate) || 800)} Schulden ab.${CZ && CZ.pw ? ` Bisher so abgearbeitet: ${fmtN(CZ.pw)}.` : ''}</p>
       <div class="cz-shop">${Object.entries(JOBS).map(([k, J]) => `<div class="cz-item"><span class="ic">${J.i}</span><b>${J.n}</b><small>${J.d}</small><small><b>${J.pay}</b></small><div class="row"><button class="cz-btn small dark" data-cz-job="${k}">Schicht beginnen</button></div></div>`).join('')}</div>` : ''}
       ${debt ? `<div class="cz-toprow" style="justify-content:flex-start">${[1000, 5000].filter(n => n < debt).map(n => `<button class="cz-btn small dark" data-cz-pay="${n}" ${wallet >= n ? '' : 'disabled'}>${fmtN(n)} zurück</button>`).join('')}<button class="cz-btn small dark" data-cz-pay="all" ${wallet > 0 ? '' : 'disabled'}>${wallet >= debt ? `Alles zurück (${fmtN(debt)})` : `So viel wie geht (${fmtN(wallet)})`}</button></div>` : '<p class="cz-note">Du hast keine Schulden. 🎉</p>'}
-    </div>`;
+    ${giftHTML()}</div>`;
   }
   const today = () => new Date().toISOString().slice(0, 10);
 
@@ -319,6 +336,8 @@
   .cz-step{width:100%;border-radius:12px 12px 4px 4px;display:grid;place-items:center;font-family:Bungee,Figtree,sans-serif;font-size:22px;color:#2a1608;margin-top:4px}
   .cz-pod.p1 .cz-step{height:110px;background:linear-gradient(180deg,#ffe58a,#d9a52c)}.cz-pod.p2 .cz-step{height:80px;background:linear-gradient(180deg,#eef0f4,#a8adb8)}.cz-pod.p3 .cz-step{height:60px;background:linear-gradient(180deg,#f0b88a,#b0703a)}
   .cz-pod.empty .cz-step{opacity:.35}.cz-pod.me b{color:var(--gold)}
+  .cz-gift-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.cz-gift-form select,.cz-gift-form input{padding:8px 10px;border-radius:10px;border:1px solid rgba(232,196,106,.35);background:#1a1218;color:#fff;font:inherit;min-width:0}.cz-gift-form input{width:110px}
+  .cz-gift-log .cz-rrow small{color:#a89a80;font-size:11px;margin-left:8px}
   .cz-bank{max-width:640px}.cz-bankrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
   .cz-bankrow>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
   .cz-bankrow small{font-size:11px;letter-spacing:.5px;color:#cdbf9f}.cz-bankrow b{font-size:20px;color:var(--gold)}.cz-bankrow b.red{color:#ff8a7a}
@@ -551,7 +570,10 @@
     const tr = e.target.closest('[data-cz-try]'); if (tr) { if (tr.dataset.czTry === 'fx') winFx(tr.dataset.k, 1.5); else winSound(tr.dataset.k, true); return; }
     const jb = e.target.closest('[data-cz-job]'); if (jb) { W.job = jb.dataset.czJob; W.shift = 0; W.msg = BOSS[Math.floor(Math.random() * BOSS.length)]; newWork(); lobbyTab = 'work'; renderLobby(); return; }
     const wk = e.target.closest('[data-cz-w]'); if (wk) { workTap(wk); if (!W.job) { lobbyTab = 'bank'; renderLobby(); } return; }
-    const tb = e.target.closest('[data-cz-tab]'); if (tb) { lobbyTab = tb.dataset.czTab; renderLobby(); if (lobbyTab === 'board') czReport(true); return; }
+    const tb = e.target.closest('[data-cz-tab]'); if (tb) { lobbyTab = tb.dataset.czTab; renderLobby(); if (lobbyTab === 'board') czReport(true); if (lobbyTab === 'bank') giftLoad(); return; }
+    const gn = e.target.closest('[data-cz-gn]'); if (gn) { giftN = +gn.dataset.czGn; const i = q('#czGiftN'); if (i) i.value = giftN; return; }
+    if (e.target.closest('[data-cz-give]')) { const w = q('#czGiftWho'), i = q('#czGiftN'); giftWho = w ? w.value : ''; giftN = Math.floor(+(i && i.value) || 0); if (giftBusy) return; giftBusy = true;
+      czCall('cz_give', { who: giftWho, n: giftN }).then(r => { giftBusy = false; if (r.error) toast(r.error); else { if (r.gifts) GI = r.gifts; snd('win'); toast(r.msg || '🎁 Verschenkt!'); } renderLobby(); }); renderLobby(); return; }
     const bt = e.target.closest('[data-cz-bt]'); if (bt) { boardTab = bt.dataset.czBt; renderBoard(); return; }
     const ln = e.target.closest('[data-cz-loan]'); if (ln) { czCall('cz_loan', { n: +ln.dataset.czLoan }).then(r => { if (r.error) toast(r.error); else { snd('chip'); toast(`🏦 Geliehen – Schulden jetzt ${fmtN(debt)}`); } renderLobby(); }); return; }
     const py = e.target.closest('[data-cz-pay]'); if (py) { const n = py.dataset.czPay === 'all' ? Math.min(wallet, debt) : +py.dataset.czPay; czCall('cz_pay', { n }).then(r => { if (r.error) toast(r.error); else { snd('chip'); toast(debt ? `💸 Zurückgezahlt – noch ${fmtN(debt)} Schulden` : '🎉 Alle Schulden bezahlt!'); } renderLobby(); }); return; }

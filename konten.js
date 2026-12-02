@@ -621,7 +621,7 @@ function czSync(key, w) { // vom Tisch: aktueller Stand des Platzes
   const z = czAcc(key); if (!z) return;
   if (z.rs && Date.now() - z.rs < 5000) return; // gerade wöchentlich neu gestartet: alte Meldungen vom Tisch nicht übernehmen
   w = Math.max(0, Math.min(1e12, Math.floor(Number(w) || 0)));
-  if (z.w !== w) { z.w = w; z.m = Math.max(z.m || 0, w - (z.d || 0)); z.t = Date.now(); markDirty(); }
+  if (z.w !== w) { z.w = w; z.m = Math.max(z.m || 0, w - (z.d || 0) - CG.net(z)); z.t = Date.now(); markDirty(); }
 }
 // ---------- Alte Stände zurückholen (einmalig) ----------
 // Vor dem Umzug auf den Server lagen die Jetons im Gerät; die alte Rangliste (casino-rangliste.json) hat je Gerät Name und Stand gemeldet.
@@ -657,6 +657,7 @@ function czState(key, acc) {
   // einmalige Gutschriften – nicht während man am Tisch sitzt, sonst überschreibt der Platz sie
   let gift = 0, why = '', pops = []; acc.gifts = acc.gifts || []; // pops: Geschenke mit eigenem kleinen Fenster
   if (!czSeated.has(key)) {
+    if (z.gp && z.gp.length) { pops.push(...z.gp); z.gp = []; markDirty(); } // Geschenke von Freunden (Betrag ist schon gutgeschrieben)
     for (const g of CZ_GIFTS) if (g.k === key && !acc.gifts.includes(g.id)) { acc.gifts.push(g.id); z.w = Math.min(1e12, z.w + g.n); markDirty(); if (g.pop) pops.push({ n: g.n, msg: g.msg || '' }); else { gift += g.n; why = g.why; } }
     if (czOld && !acc.gifts.includes(CZ_REST_ID)) {
       acc.gifts.push(CZ_REST_ID); markDirty();
@@ -671,12 +672,17 @@ function czState(key, acc) {
 function czTop(key) {
   czWeeklyAll();
   const old = Math.max(czWeekStart(czWeek()), CZ_FORCE_TS), all = Object.entries(accounts).filter(([, a]) => a.cz && czAgeDays(a) >= CZ_BOARD_DAYS);
-  const live = all.filter(([, a]) => (a.cz.t || 0) > old).sort((a, b) => (b[1].cz.w - (b[1].cz.d || 0)) - (a[1].cz.w - (a[1].cz.d || 0)));
+  const rk = z => z.w - (z.d || 0) - CG.net(z); // Geschenke von Freunden zählen nicht für die Wochen-Rangliste
+  const live = all.filter(([, a]) => (a.cz.t || 0) > old).sort((a, b) => rk(b[1].cz) - rk(a[1].cz));
   const best = all.slice().sort((a, b) => (b[1].cz.m || 0) - (a[1].cz.m || 0));
   const pack = (list, f) => ({ top: list.slice(0, 50).map(([k, a]) => ({ n: a.name, c: f(a.cz), b: (a.cz.eq && a.cz.eq.badge) || '', me: k === key, adm: VS_ADMINS.includes(k) })), rank: key ? list.findIndex(([k]) => k === key) + 1 : 0, mine: key && accounts[key] && accounts[key].cz ? f(accounts[key].cz) : 0, players: list.length });
-  const cur = pack(live, z => Math.max(0, z.w - (z.d || 0))), ever = pack(best, z => z.m || 0);
+  const cur = pack(live, z => Math.max(0, rk(z))), ever = pack(best, z => z.m || 0);
   return { top: cur.top.slice(0, 20), rank: cur.rank, players: cur.players, cur, ever };
 }
+// Spieler-Idee v87: Jetons an Freunde schenken (Logik und Grenzen in cz_geschenk.js)
+const CG = require('./cz_geschenk.js');
+const CGX = { get accounts() { return accounts; }, czAcc, czDay, czSeated, czRelease: k => czRelease(k), areFriends, friendKeys, markDirty, keyOfName: n => keyOf(cleanName(n)),
+  note: (from, to, text) => { const pk = pairOf(from, to), list = chats[pk] = chats[pk] || [], t = Math.max(Date.now(), list.length ? list[list.length - 1].t + 1 : 0); list.push({ f: from, x: text, t }); if (list.length > KEEP) list.splice(0, list.length - KEEP); chatMark(); try { onChatHook(from, to); } catch {} } };
 function czAction(action, key, acc, body) {
   if (action === 'casino_top' || action === 'casino_report') return [200, czTop(acc ? key : '')];
   if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich im Hub an, um im Casino zu spielen.' }];
@@ -697,7 +703,9 @@ function czAction(action, key, acc, body) {
     z.w += back; z.m = Math.max(z.m || 0, z.w - (z.d || 0)); z.t = Date.now(); markDirty();
     return [200, { ...czState(key, acc), gift: (st.gift || 0) + back, why: `dein alter Stand auf diesem Gerät (${Math.min(CZ_REST_MAX, Math.floor(Number(e.c) || 0)).toLocaleString('de-DE')} Jetons, höchstens 50.000)` }];
   }
+  if (action === 'cz_gifts') return [200, CG.info(key, z, CGX)];
   if (czSeated.has(key) && action !== 'cz_eq' && !czRelease(key)) return [409, { error: 'Du sitzt noch an einem Tisch. Steh zuerst auf.' }];
+  if (action === 'cz_give') { const r = CG.give(key, acc, z, body, CGX); return r[0] === 200 ? [200, { ...czState(key, acc), ...r[1], ...CG.info(key, z, CGX) }] : r; }
   if (action === 'cz_bonus') { if (z.day === czDay()) return [409, { error: 'Den Tagesbonus gibt es morgen wieder.' }]; z.day = czDay(); z.w += 2000; return ok(); }
   if (action === 'cz_help') { if (z.w >= 100 || Date.now() - (z.help || 0) < 3600e3) return [409, { error: 'Starthilfe gibt es nur, wenn du fast nichts mehr hast – höchstens einmal pro Stunde.' }]; z.help = Date.now(); z.w += 1000; return ok(); }
   if (action === 'cz_loan') { const n = Math.min(Math.floor(Number(body.n) || 0), CZ_DEBT_MAX - (z.d || 0)); if (n <= 0) return [409, { error: 'Dein Kreditrahmen ist ausgeschöpft.' }]; z.d = (z.d || 0) + n; z.w += n; return ok(); }
