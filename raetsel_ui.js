@@ -143,17 +143,18 @@
     const head = `<div class="rx-top"><button class="btn ghost small" data-rx="back">‹ Spiele</button><h2>Tagesrätsel${S ? ` <small class="note">Nr. ${S.nr}</small>` : ''}</h2></div>
       <div class="rx-tabs" style="--n:${KINDS.length};--m:${Math.ceil(KINDS.length / 2)}">${KINDS.map(([k, e, n]) => `<button class="${tab === k ? 'on' : ''} ${S && S.mine[k].done ? 'ok' : ''}" data-rxt="${k}"><span>${e}</span>${n}</button>`).join('')}</div>`;
     if (!S) { page.innerHTML = head + '<div class="rx-card"><p class="note">Wird geladen …</p></div>'; return; }
+    if (tab === 'sudoku' && T.endless) { page.innerHTML = `${head}<div class="rx-card">${esHTML()}</div>`; return esAfter(); }
     const M = S.mine[tab];
     let body;
     if (M.done || (tab === 'verb' && M.failed)) body = doneHTML(M);
-    else if (!M.started) body = `<div class="rx-start"><div class="ico">${KINDS.find(k => k[0] === tab)[1]}</div><h2>${KINDS.find(k => k[0] === tab)[2]}</h2><p class="note">${INFO[tab]}</p><button class="btn" data-rx="start">${tab === 'mathe' ? '⚡ 60 Sekunden starten' : '▶ Starten – die Zeit läuft'}</button><small class="note">Ein Versuch pro Tag zählt für die Rangliste.</small>${tab === 'kasten' && M.yest ? `<small class="note">Lösung von gestern: <b>${M.yest.map(h).join(' – ')}</b></small>` : ''}</div>`;
+    else if (!M.started) body = `<div class="rx-start"><div class="ico">${KINDS.find(k => k[0] === tab)[1]}</div><h2>${KINDS.find(k => k[0] === tab)[2]}</h2><p class="note">${INFO[tab]}</p><button class="btn" data-rx="start">${tab === 'mathe' ? '⚡ 60 Sekunden starten' : '▶ Starten – die Zeit läuft'}</button><small class="note">Ein Versuch pro Tag zählt für die Rangliste.</small>${tab === 'kasten' && M.yest ? `<small class="note">Lösung von gestern: <b>${M.yest.map(h).join(' – ')}</b></small>` : ''}${tab === 'sudoku' ? ES_BTN : ''}</div>`;
     else body = playHTML(M);
     page.innerHTML = `${head}<div class="rx-card">${body}</div><div class="rx-card">${topHTML(tab)}</div>`;
     after(M);
   }
   function doneHTML(M) {
     if (tab === 'verb' && M.failed && !M.done) return `<div class="rx-done"><div class="big" style="color:#ff6b8b">Knapp daneben!</div><p class="note">Hier ist die Auflösung:</p></div>${(M.groups || []).map((g, i) => `<div class="vg c${i}"><b>${h(g.n)}</b><span>${g.w.map(h).join(', ')}</span></div>`).join('')}<p class="note" style="text-align:center">Morgen gibt es neue Verbindungen.</p>`;
-    let extra = '';
+    let extra = tab === 'sudoku' ? ES_BTN : '';
     if (tab === 'nono' && M.bits) extra = `<p class="note">Das Bild: <b>${h(M.name)}</b></p><div class="nn win" style="grid-template-columns:repeat(10,1fr);width:min(60%,240px)">${M.bits.map(b => `<div class="c ${b ? 'f' : ''}"></div>`).join('')}</div>`;
     if (tab === 'tief') return `<div class="rx-done"><div style="font-size:54px">🤿</div><div class="big">${(M.sc || 0) * 10} m tief</div><p class="note">${M.sc || 0} Punkte · Morgen gibt es neue Kategorien.</p></div>${tfList(M, true)}`;
     if (tab === 'memory') return `<div class="rx-done"><div style="font-size:54px">🃏</div><div class="big">${M.sc} Züge</div><p class="note">alle 18 Paare in ${fmt(M.ms)} · Morgen gibt es eine neue Kartenlage.</p></div>`;
@@ -331,9 +332,65 @@
     if (tab === 'nono') nnCheck(false);
     if (tab === 'memory') mmPaint();
   }
+  /* Endlos-Sudoku (Spieler-Idee v91): beliebig viele neue Sudokus, im Browser erzeugt – ohne Rangliste und ohne EP */
+  const sdG = () => (T.endless ? T.es : T.sd);
+  const ES_DIFF = { leicht: ['🙂 Leicht', 40], mittel: ['🤔 Mittel', 32], schwer: ['🔥 Schwer', 26] };
+  const ES_BTN = '<button class="btn ghost" data-es="open">♾️ Endlos-Sudoku</button><small class="note">Beliebig viele neue Sudokus zum Üben – ohne Rangliste und ohne EP.</small>';
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const esDiff = () => (ES_DIFF[lsGet('fsg.rx.endlosDiff', 'mittel')] ? lsGet('fsg.rx.endlosDiff', 'mittel') : 'mittel');
+  function sdOk(g, i, v) { const r = (i / 9) | 0, c = i % 9, br = r - (r % 3), bc = c - (c % 3); for (let k = 0; k < 9; k++) { if (g[r * 9 + k] === v || g[k * 9 + c] === v || g[(br + ((k / 3) | 0)) * 9 + bc + (k % 3)] === v) return false; } return true; }
+  const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function sdFill(g) { const i = g.indexOf(0); if (i < 0) return true; for (const v of shuf([1, 2, 3, 4, 5, 6, 7, 8, 9])) { if (sdOk(g, i, v)) { g[i] = v; if (sdFill(g)) return true; g[i] = 0; } } return false; }
+  function sdCount(g, lim = 2) { // wie viele Lösungen (höchstens lim) – sucht immer das Feld mit den wenigsten Möglichkeiten
+    let bi = -1, bc = null; for (let i = 0; i < 81; i++) { if (g[i]) continue; const c = []; for (let v = 1; v <= 9; v++) if (sdOk(g, i, v)) c.push(v); if (!c.length) return 0; if (!bc || c.length < bc.length) { bi = i; bc = c; if (c.length === 1) break; } }
+    if (bi < 0) return 1; let n = 0; for (const v of bc) { g[bi] = v; n += sdCount(g, lim - n); g[bi] = 0; if (n >= lim) break; } return n;
+  }
+  function sdMake(diff) { // gleiche Idee wie das Tages-Sudoku auf dem Server: volle Lösung, dann Zahlen entfernen, solange die Lösung eindeutig bleibt
+    const sol = Array(81).fill(0); sdFill(sol); const puz = sol.slice(), target = ES_DIFF[diff][1];
+    for (const i of shuf([...Array(81).keys()])) { if (puz.filter(Boolean).length <= target) break; const v = puz[i]; puz[i] = 0; if (sdCount(puz.slice()) !== 1) puz[i] = v; }
+    return { puz, sol };
+  }
+  function esSave() { const E = T.es; if (E) lsSet('fsg.rx.endlosCur', { diff: E.diff, puz: E.base, sol: E.sol, g: E.g, ms: Date.now() - E.t0, won: !!E.won }); }
+  function esOpen() {
+    T.endless = true;
+    if (!T.es) { const c = lsGet('fsg.rx.endlosCur', null); if (c && Array.isArray(c.puz) && c.puz.length === 81 && !c.won && ES_DIFF[c.diff]) T.es = { diff: c.diff, base: c.puz, sol: c.sol, g: c.g, sel: -1, wrong: new Set(), t0: Date.now() - (c.ms || 0) }; }
+    if (!T.es) return esNew(esDiff());
+    render();
+  }
+  function esNew(diff) {
+    if (T.es && !T.es.won && T.es.g.some((v, i) => v && !T.es.base[i]) && !confirm('Neues Sudoku anfangen? Dein aktuelles geht verloren.')) return;
+    lsSet('fsg.rx.endlosDiff', diff); T.endless = true;
+    page.querySelector('.rx-card').innerHTML = '<p class="note" style="text-align:center">Neues Sudoku wird erzeugt …</p>';
+    setTimeout(() => { const { puz, sol } = sdMake(diff); T.es = { diff, base: puz, sol, g: puz.slice(), sel: -1, wrong: new Set(), t0: Date.now() }; esSave(); render(); }, 30);
+  }
+  function esHTML() {
+    const E = T.es, cnt = lsGet('fsg.rx.endlos', {}), tot = Object.values(cnt).reduce((a, b) => a + (Number(b) || 0), 0);
+    if (!E) return '<p class="note">Wird erzeugt …</p>';
+    const tabs = `<div class="rx-mode">${Object.entries(ES_DIFF).map(([k, [n]]) => `<button class="${E.diff === k ? 'on' : ''}" data-esd="${k}">${n}</button>`).join('')}</div>`;
+    const stat = `<p class="note" style="text-align:center;margin:0">♾️ Endlos-Sudoku · gelöst: <b>${tot}</b>${tot ? ` (${Object.entries(ES_DIFF).map(([k, [n]]) => `${n.split(' ')[1]} ${cnt[k] || 0}`).join(' · ')})` : ''} · ohne Rangliste und EP</p>`;
+    const back = '<div class="row" style="justify-content:center;gap:8px"><button class="btn ghost small" data-es="close">‹ Zurück zum Tages-Sudoku</button><button class="btn ghost small" data-es="new">🔄 Neues Sudoku</button></div>';
+    if (E.won) return `${stat}<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${fmt(E.ms)}</div><p class="note">${ES_DIFF[E.diff][0]} gelöst!</p><button class="btn" data-es="new">♾️ Nächstes Sudoku</button></div>${tabs}${back}`;
+    return `${stat}${tabs}<div class="rx-time" data-rxclock></div><div class="sd" data-sd>${E.g.map((v, i) => `<button data-sdi="${i}" class="${E.base[i] ? 'g' : ''}">${v || ''}</button>`).join('')}</div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-sdn="${n}">${n}</button>`).join('')}<button data-sdn="0">⌫</button></div>
+      <div class="row" style="justify-content:center"><button class="btn ghost small" data-sdx="check">🔍 Fehler prüfen</button></div>${back}`;
+  }
+  function esAfter() {
+    clearInterval(tick); tick = null; const E = T.es; if (!E || E.won) return;
+    const clk = () => { const e = page && page.querySelector('[data-rxclock]'); if (e) e.textContent = '⏱ ' + fmt(Date.now() - E.t0); };
+    clk(); tick = setInterval(clk, 500); sdPaint();
+  }
+  function esChanged() {
+    const E = T.es; esSave(); if (!E.g.every(Boolean)) return;
+    if (E.g.every((v, i) => v === E.sol[i])) {
+      E.won = true; E.ms = Date.now() - E.t0; const cnt = lsGet('fsg.rx.endlos', {}); cnt[E.diff] = (Number(cnt[E.diff]) || 0) + 1; lsSet('fsg.rx.endlos', cnt); esSave();
+      const box = page.querySelector('[data-sd]'); if (box) box.classList.add('win'); setTimeout(render, 900);
+    } else { E.wrong = new Set(E.g.map((v, i) => (v !== E.sol[i] && !E.base[i] ? i : -1)).filter(i => i >= 0)); sdPaint(); say(`Noch nicht ganz – ${E.wrong.size} Feld${E.wrong.size === 1 ? '' : 'er'} rot markiert.`); }
+  }
+  function esCheck() { const E = T.es; if (!E) return; E.wrong = new Set(E.g.map((v, i) => (v && v !== E.sol[i] && !E.base[i] ? i : -1)).filter(i => i >= 0)); sdPaint(); say(E.wrong.size ? `${E.wrong.size} falsche Zahl${E.wrong.size === 1 ? '' : 'en'} rot markiert.` : 'Alles richtig bisher!'); }
   /* Sudoku */
   function sdPaint() {
-    const g = T.sd; if (!g) return; const box = page.querySelector('[data-sd]'); if (!box) return;
+    const g = sdG(); if (!g) return; const box = page.querySelector('[data-sd]'); if (!box) return;
     const sr = (g.sel / 9) | 0, sc = g.sel % 9, sv = g.g[g.sel];
     [...box.children].forEach((b, i) => {
       const r = (i / 9) | 0, c = i % 9, same = sv && g.g[i] === sv;
@@ -344,8 +401,9 @@
     });
   }
   async function sdSet(n) {
-    const g = T.sd; if (!g || g.sel < 0 || g.base[g.sel]) return;
+    const g = sdG(); if (!g || g.sel < 0 || g.base[g.sel]) return;
     g.g[g.sel] = n; if (g.wrong) g.wrong.delete(g.sel); sdPaint();
+    if (T.endless) return esChanged();
     if (g.g.every(Boolean)) { const r = await call('rx_submit', { kind: 'sudoku', g: g.g }); if (r.wrong) { sdMark(r); say(r.bad && r.bad.length ? `Noch nicht ganz – ${r.bad.length} Feld${r.bad.length === 1 ? '' : 'er'} rot markiert (+15 s).` : 'Noch nicht ganz – irgendwo stimmt etwas nicht.'); return; } if (r.done) { page.querySelector('[data-sd]').classList.add('win'); setTimeout(() => load(), 900); } }
   }
   // Falsche Zahlen (Abgleich mit der Lösung auf dem Server) rot markieren, Strafzeit in die Uhr übernehmen
@@ -398,10 +456,14 @@
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.rx === 'back') return close();
         if (b.dataset.rx === 'start') return start();
-        if (b.dataset.rxt) { tab = b.dataset.rxt; return render(); }
-        if (b.dataset.sdi) { T.sd.sel = Number(b.dataset.sdi); return sdPaint(); }
+        if (b.dataset.rxt) { if (b.dataset.rxt === 'sudoku' && tab === 'sudoku') T.endless = false; tab = b.dataset.rxt; return render(); }
+        if (b.dataset.sdi) { sdG().sel = Number(b.dataset.sdi); return sdPaint(); }
         if (b.dataset.sdn) return sdSet(Number(b.dataset.sdn));
-        if (b.dataset.sdx === 'check') return sdCheck();
+        if (b.dataset.sdx === 'check') return T.endless ? esCheck() : sdCheck();
+        if (b.dataset.es === 'open') return esOpen();
+        if (b.dataset.es === 'close') { T.endless = false; return render(); }
+        if (b.dataset.es === 'new') return esNew(T.es ? T.es.diff : esDiff());
+        if (b.dataset.esd) return esNew(b.dataset.esd);
         if (b.dataset.nnm) { T.nn.mode = Number(b.dataset.nnm); page.querySelectorAll('[data-nnm]').forEach(x => x.classList.toggle('on', x === b)); return; }
         if (b.dataset.vw) { const V = T.vb, w = b.dataset.vw; if (V.sel.includes(w)) V.sel = V.sel.filter(x => x !== w); else if (V.sel.length < 4) V.sel.push(w); return render(); }
         if (b.dataset.vbx === 'clear') { T.vb.sel = []; return render(); }
@@ -441,8 +503,9 @@
   function close() { clearInterval(tick); if (page) page.hidden = true; const hub = q('#hub'); if (hub) hub.hidden = false; }
   document.addEventListener('keydown', e => {
     if (!page || page.hidden || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
-    if (tab === 'sudoku' && T.sd) { if (/^[1-9]$/.test(e.key)) sdSet(Number(e.key)); else if (e.key === 'Backspace' || e.key === 'Delete') sdSet(0);
-      else if (e.key.startsWith('Arrow')) { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key]; T.sd.sel = Math.max(0, Math.min(80, (T.sd.sel < 0 ? 0 : T.sd.sel) + d)); sdPaint(); e.preventDefault(); } }
+    const sg = tab === 'sudoku' && sdG();
+    if (sg) { if (/^[1-9]$/.test(e.key)) sdSet(Number(e.key)); else if (e.key === 'Backspace' || e.key === 'Delete') sdSet(0);
+      else if (e.key.startsWith('Arrow')) { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key]; sg.sel = Math.max(0, Math.min(80, (sg.sel < 0 ? 0 : sg.sel) + d)); sdPaint(); e.preventDefault(); } }
     if (tab === 'mathe' && T.mb) { if (/^[0-9]$/.test(e.key)) mbKey(e.key); else if (e.key === 'Backspace') mbKey('back'); }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (tab === 'kasten' && T.kb && S && !S.mine.kasten.done) { if (/^[a-zA-Z]$/.test(e.key)) kbAdd(e.key.toUpperCase()); else if (e.key === 'Backspace') { kbBack(); e.preventDefault(); } else if (e.key === 'Enter' && T.kb.cur.length >= 3) kbSend({ w: T.kb.cur }); }
