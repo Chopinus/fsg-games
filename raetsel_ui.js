@@ -13,7 +13,7 @@
   const css = `
   #raetsel{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 40px;display:flex;flex-direction:column;gap:14px}
   .rx-top{display:flex;align-items:center;gap:10px}.rx-top h2{flex:1;margin:0}
-  .rx-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .rx-tabs{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px} @media (max-width:700px){.rx-tabs{grid-template-columns:repeat(var(--m),1fr)}}
   .rx-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:14px;padding:10px 4px;font:800 13px var(--body);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .15s}
   .rx-tabs button{min-width:0;overflow-wrap:anywhere;hyphens:auto} @media (max-width:520px){.rx-tabs button{font-size:11px;padding:8px 2px}} .rx-tabs button span{font-size:22px} .rx-tabs button.on{background:linear-gradient(160deg,#ffb547,#ff7a3d);color:#1b1400;border-color:transparent;transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,140,60,.35)}
   .rx-tabs button.ok::after{content:"✓";color:#3dff8a;font-size:12px}
@@ -71,9 +71,44 @@
   .tf-l{display:flex;flex-direction:column;gap:5px}.tf-l p{margin:0;display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg);font-size:14px}
   .tf-l p small{color:var(--muted);display:block}.tf-t0{color:#9fd3ff}.tf-t1{color:#3dff8a}.tf-t2{color:#ffb547}.tf-t3{color:#ff6bd6}
   .tf-depth{background:linear-gradient(180deg,#22c4ff 0%,#0b3a6e 60%,#050a1f 100%);height:10px;border-radius:99px}
+  /* Memory */
+  .mm{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:min(100%,440px);margin:0 auto}
+  .mm button{aspect-ratio:1;border:0;border-radius:10px;padding:0;background:linear-gradient(160deg,#6a4aa0,#2d1f4a);box-shadow:inset 0 0 0 2px #ffffff22;font-size:clamp(20px,6.5vw,32px);cursor:pointer;line-height:1}
+  .mm button::before{content:"?";color:#ffffff40;font:800 clamp(14px,4vw,20px) var(--body)} .mm button.up::before,.mm button.ok::before{content:none}
+  .mm button.up{background:#f3ead6;animation:mmflip .25s both} .mm button.ok{background:#1f5a3c;box-shadow:inset 0 0 0 2px #3dff8a88;cursor:default} .mm button.no{background:#ffd0d6;animation:rxshake .3s}
+  @keyframes mmflip{from{transform:scaleX(0)}to{transform:none}}
+  .mm-info{display:flex;justify-content:center;gap:18px;font-weight:800;color:var(--muted)}
+  /* Buchstabenkasten */
+  .kb-svg{width:min(100%,330px);margin:0 auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .kb-svg .sq{fill:var(--bg);stroke:var(--fg);stroke-width:3}
+  .kb-svg .dot{fill:var(--bg);stroke:var(--fg);stroke-width:2.5} .kb-svg .dot.u{fill:#ffb547;stroke:#ffb547} .kb-svg .dot.c{fill:#ff6bd6;stroke:#ff6bd6}
+  .kb-svg text{fill:var(--fg);font:800 22px var(--body);text-anchor:middle;dominant-baseline:central;cursor:pointer} .kb-svg text.u{fill:var(--muted)}
+  .kb-svg .hit{fill:transparent;cursor:pointer}
+  .kb-svg .ln{stroke:#ffb547;stroke-width:3;fill:none;stroke-linejoin:round;stroke-linecap:round;opacity:.75} .kb-svg .ln.c{stroke:#ff6bd6;stroke-dasharray:7 5;opacity:1}
+  .kb-cur{font:400 clamp(22px,6.5vw,36px) var(--display);word-break:break-all;text-align:center;letter-spacing:.08em;min-height:1.3em;color:#ff6bd6}
+  .kb-cur.no{animation:rxshake .3s}
+  .kb-words{text-align:center;font-weight:800;color:var(--muted);word-break:break-word}
+  /* Mini-Kreuzworträtsel */
+  .kw{display:grid;gap:3px;width:min(100%,360px);margin:0 auto;background:#cfc4e6;padding:3px;border-radius:10px}
+  .kw div{aspect-ratio:1;background:#f3ead6;color:#1b1400;position:relative;display:grid;place-items:center;font:800 clamp(22px,7vw,32px) var(--body);cursor:pointer;border-radius:3px;text-transform:uppercase}
+  .kw div.blk{background:#1b1630;cursor:default} .kw div.wd{background:#b9d6ff} .kw div.sel{background:#ffb547} .kw div.bad{color:#e0213a}
+  .kw div small{position:absolute;left:3px;top:1px;font:800 10px var(--body);color:#5a4f70}
+  .kw.win div:not(.blk){animation:rxwin .6s both}
+  .kw-clue{background:#2a3d6a;border-radius:12px;padding:10px 12px;font-weight:700;min-height:2.6em;display:flex;align-items:center;gap:8px}
+  .kw-clue b{color:#ffb547;white-space:nowrap}
+  .kw-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px} @media (max-width:520px){.kw-list{grid-template-columns:1fr}}
+  .kw-list p{margin:2px 0;padding:4px 6px;border-radius:8px;cursor:pointer} .kw-list p.on{background:#2a3d6a} .kw-list p.ok{color:var(--muted);text-decoration:line-through}
+  .kbd{display:flex;flex-direction:column;gap:5px;width:min(100%,460px);margin:0 auto}
+  .kbd div{display:flex;gap:4px;justify-content:center}
+  .kbd button{flex:1;max-width:42px;min-height:44px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:8px;font:800 16px var(--body);padding:0;cursor:pointer}
+  .kbd button.w{max-width:64px;flex:1.6}
+  .kbd button:active{background:var(--accent);color:#1b1400}
     `;
-  const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz'], ['tief', '🤿', 'Tieftauchen']];
+  const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz'], ['tief', '🤿', 'Tieftauchen'], ['memory', '🃏', 'Memory'], ['kasten', '🔤', 'Buchstaben-<wbr>kasten'], ['kreuz', '✏️', 'Kreuzwort']];
   const INFO = {
+    memory: 'Decke immer zwei Karten auf und finde die 18 Paare. Wer heute mit den wenigsten Zügen fertig wird, steht oben – bei Gleichstand zählt die Zeit. Alle bekommen dieselbe Kartenlage!',
+    kasten: 'Bilde Wörter (mind. 3 Buchstaben) aus den Buchstaben am Kasten. Zwei Buchstaben direkt nacheinander dürfen nicht von derselben Seite kommen, und jedes Wort beginnt mit dem letzten Buchstaben des vorigen. Benutze alle 12 Buchstaben – mit möglichst wenigen Wörtern! Buchstaben dürfen mehrfach vorkommen.',
+    kreuz: 'Ein kleines Kreuzworträtsel mit deutschen Hinweisen – waagrecht und senkrecht. Tippe ein Feld an (nochmal tippen wechselt die Richtung) und schreib los. Ä, Ö, Ü und ß kommen nicht vor. „Prüfen“ zeigt falsche Buchstaben (+10 s).',
     tief: 'Nenne zu 7 Kategorien je einen Begriff – aber einen möglichst UNBEKANNTEN! Bekannte Antworten bringen 10 Punkte (🦐 Plankton), seltene bis zu 100 (🦑 Tiefsee). Pro Kategorie hast du 30 Sekunden, jeder Punkt = 10 m Tiefe.',
     sudoku: 'Fülle das Feld so, dass in jeder Zeile, jeder Spalte und jedem 3×3-Kasten jede Zahl von 1 bis 9 genau einmal steht. Unsicher? „Fehler prüfen“ markiert falsche Zahlen (kostet 15 s).',
     nono: 'Die Zahlen sagen dir, wie viele Kästchen in einer Reihe hintereinander ausgefüllt sind. Daraus entsteht ein Bild!',
@@ -100,18 +135,18 @@
 
   function topHTML(kind) {
     const L = (S && S.top && S.top[kind]) || [];
-    const val = x => (kind === 'tief' ? `${(x.sc || 0) * 10} m` : kind === 'mathe' ? `${x.sc} richtig` : kind === 'verb' ? `${x.miss ? x.miss + ' Fehler · ' : ''}${fmt(x.ms)}` : fmt(x.ms));
+    const val = x => (kind === 'tief' ? `${(x.sc || 0) * 10} m` : kind === 'mathe' ? `${x.sc} richtig` : kind === 'memory' ? `${x.sc} Züge · ${fmt(x.ms)}` : kind === 'kasten' ? `${x.sc} Wörter · ${fmt(x.ms)}` : kind === 'verb' ? `${x.miss ? x.miss + ' Fehler · ' : ''}${fmt(x.ms)}` : fmt(x.ms));
     return `<b>🏆 Rangliste heute</b><div class="rx-top10">${L.length ? L.map((x, i) => `<p class="${x.name === me() ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${h(x.name)}</span><b>${val(x)}</b></p>`).join('') : '<p class="note" style="background:none">Noch niemand – sei die oder der Erste!</p>'}</div>`;
   }
   function render() {
     if (!page) return;
     const head = `<div class="rx-top"><button class="btn ghost small" data-rx="back">‹ Spiele</button><h2>Tagesrätsel${S ? ` <small class="note">Nr. ${S.nr}</small>` : ''}</h2></div>
-      <div class="rx-tabs">${KINDS.map(([k, e, n]) => `<button class="${tab === k ? 'on' : ''} ${S && S.mine[k].done ? 'ok' : ''}" data-rxt="${k}"><span>${e}</span>${n}</button>`).join('')}</div>`;
+      <div class="rx-tabs" style="--n:${KINDS.length};--m:${Math.ceil(KINDS.length / 2)}">${KINDS.map(([k, e, n]) => `<button class="${tab === k ? 'on' : ''} ${S && S.mine[k].done ? 'ok' : ''}" data-rxt="${k}"><span>${e}</span>${n}</button>`).join('')}</div>`;
     if (!S) { page.innerHTML = head + '<div class="rx-card"><p class="note">Wird geladen …</p></div>'; return; }
     const M = S.mine[tab];
     let body;
     if (M.done || (tab === 'verb' && M.failed)) body = doneHTML(M);
-    else if (!M.started) body = `<div class="rx-start"><div class="ico">${KINDS.find(k => k[0] === tab)[1]}</div><h2>${KINDS.find(k => k[0] === tab)[2]}</h2><p class="note">${INFO[tab]}</p><button class="btn" data-rx="start">${tab === 'mathe' ? '⚡ 60 Sekunden starten' : '▶ Starten – die Zeit läuft'}</button><small class="note">Ein Versuch pro Tag zählt für die Rangliste.</small></div>`;
+    else if (!M.started) body = `<div class="rx-start"><div class="ico">${KINDS.find(k => k[0] === tab)[1]}</div><h2>${KINDS.find(k => k[0] === tab)[2]}</h2><p class="note">${INFO[tab]}</p><button class="btn" data-rx="start">${tab === 'mathe' ? '⚡ 60 Sekunden starten' : '▶ Starten – die Zeit läuft'}</button><small class="note">Ein Versuch pro Tag zählt für die Rangliste.</small>${tab === 'kasten' && M.yest ? `<small class="note">Lösung von gestern: <b>${M.yest.map(h).join(' – ')}</b></small>` : ''}</div>`;
     else body = playHTML(M);
     page.innerHTML = `${head}<div class="rx-card">${body}</div><div class="rx-card">${topHTML(tab)}</div>`;
     after(M);
@@ -121,8 +156,11 @@
     let extra = '';
     if (tab === 'nono' && M.bits) extra = `<p class="note">Das Bild: <b>${h(M.name)}</b></p><div class="nn win" style="grid-template-columns:repeat(10,1fr);width:min(60%,240px)">${M.bits.map(b => `<div class="c ${b ? 'f' : ''}"></div>`).join('')}</div>`;
     if (tab === 'tief') return `<div class="rx-done"><div style="font-size:54px">🤿</div><div class="big">${(M.sc || 0) * 10} m tief</div><p class="note">${M.sc || 0} Punkte · Morgen gibt es neue Kategorien.</p></div>${tfList(M, true)}`;
+    if (tab === 'memory') return `<div class="rx-done"><div style="font-size:54px">🃏</div><div class="big">${M.sc} Züge</div><p class="note">alle 18 Paare in ${fmt(M.ms)} · Morgen gibt es eine neue Kartenlage.</p></div>`;
+    if (tab === 'kasten') return `<div class="rx-done"><div style="font-size:54px">🔤</div><div class="big">${M.sc} ${M.sc === 1 ? 'Wort' : 'Wörter'}</div><p class="note">in ${fmt(M.ms)}: <b>${(M.words || []).map(h).join(' – ')}</b></p>${M.sol ? `<p class="note">Unsere Lösung: <b>${M.sol.map(h).join(' – ')}</b></p>` : ''}${kbSVG(M, '')}<p class="note">Morgen gibt es einen neuen Kasten.</p></div>`;
+    if (tab === 'kreuz' && M.sol) extra = `<div class="kw win" style="grid-template-columns:repeat(${M.cols},1fr);width:min(70%,260px)">${[...M.sol].map((c, i) => (c === '#' ? '<div class="blk"></div>' : `<div>${M.num[i] ? `<small>${M.num[i]}</small>` : ''}${h(c)}</div>`)).join('')}</div>`;
     if (tab === 'verb' && M.groups) extra = M.groups.map((g, i) => `<div class="vg c${i}" style="width:100%"><b>${h(g.n)}</b><span>${g.w.map(h).join(', ')}</span></div>`).join('');
-    return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${tab === 'mathe' ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : tab === 'sudoku' && M.pen ? `gelöst (inkl. +${Math.round(M.pen / 1000)} s Strafzeit)!` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
+    return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${tab === 'mathe' ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : (tab === 'sudoku' || tab === 'kreuz') && M.pen ? `gelöst (inkl. +${Math.round(M.pen / 1000)} s Strafzeit)!` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
   }
   function playHTML(M) {
     if (tab === 'sudoku') {
@@ -161,7 +199,107 @@
       return `<div class="mb-bar"><i data-mbbar style="width:100%"></i></div><div class="mb-sc">✓ ${B.i} richtig</div><div class="mb-q" data-mbq>${P[0]} ${P[1]} ${P[2]}</div><div class="mb-in" data-mbin>${B.inp || '?'}</div>
         <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-mbn="${n}">${n}</button>`).join('')}<button data-mbn="back" style="grid-column:span 5">⌫ Löschen</button></div>`;
     }
+    if (tab === 'memory') {
+      T.mm = T.mm || { tmp: {}, busy: false };
+      return `<div class="rx-time" data-rxclock></div><div class="mm-info"><span data-mmz>Züge: ${M.moves}</span><span data-mmp>Paare: ${Object.keys(M.found).length / 2} / 18</span></div><div class="mm" data-mm>${[...Array(M.n)].map((_, i) => `<button data-mmi="${i}"></button>`).join('')}</div>`;
+    }
+    if (tab === 'kasten') {
+      const K = T.kb || (T.kb = { cur: '' }); kbFix(M);
+      return `<div class="rx-time" data-rxclock></div>${kbSVG(M, K.cur)}<div class="kb-cur" data-kbcur>${h(K.cur) || '&nbsp;'}</div>
+        <div class="kb-words">${M.words.length ? M.words.map(h).join(' – ') : 'Noch keine Wörter'} · ${kbLeft(M, K.cur)} Buchstaben fehlen</div>
+        <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn ghost small" data-kbx="back">⌫ Löschen</button><button class="btn small" data-kbx="go">↩ Eingabe</button></div>
+        <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn ghost small" data-kbx="undo" ${M.words.length ? '' : 'disabled'}>↶ Letztes Wort weg</button><button class="btn ghost small" data-kbx="reset" ${M.words.length ? '' : 'disabled'}>Neu beginnen</button></div>`;
+    }
+    if (tab === 'kreuz') {
+      const W = T.kw || (T.kw = { g: M.black.map(() => ''), sel: M.black.indexOf(0), dir: 'a', bad: new Set() });
+      const C = kwClue(M), on = new Set(C ? C.cells : []);
+      const grid = M.black.map((b, i) => (b ? '<div class="blk"></div>' : `<div data-kwi="${i}" class="${i === W.sel ? 'sel' : on.has(i) ? 'wd' : ''} ${W.bad.has(i) ? 'bad' : ''}">${M.num[i] ? `<small>${M.num[i]}</small>` : ''}${h(W.g[i])}</div>`)).join('');
+      const list = d => M.clues.filter(c => c.dir === d).map(c => `<p data-kwc="${c.n}${c.dir}" class="${C === c ? 'on' : ''} ${c.cells.every(i => W.g[i]) ? 'ok' : ''}"><b>${c.n}</b> ${h(c.c)} (${c.len})</p>`).join('');
+      const kb = ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'].map((r, j) => `<div>${[...r].map(ch => `<button data-kwk="${ch}">${ch}</button>`).join('')}${j === 2 ? '<button class="w" data-kwk="back">⌫</button>' : ''}</div>`).join('');
+      return `<div class="rx-time" data-rxclock></div><div class="kw-clue">${C ? `<b>${C.n} ${C.dir === 'a' ? 'waagrecht' : 'senkrecht'}</b><span>${h(C.c)}</span>` : ''}</div>
+        <div class="kw" style="grid-template-columns:repeat(${M.cols},1fr)">${grid}</div>
+        <div class="kbd">${kb}</div>
+        <div class="row" style="justify-content:center;gap:8px;align-items:center"><button class="btn ghost small" data-kwx="dir">⇄ Richtung</button><button class="btn ghost small" data-kwx="check">🔍 Prüfen (+10 s)</button>${M.pen ? `<small class="note">Strafzeit: +${Math.round(M.pen / 1000)} s</small>` : ''}</div>
+        <div class="kw-list"><div><b>Waagrecht</b>${list('a')}</div><div><b>Senkrecht</b>${list('d')}</div></div>`;
+    }
     return '';
+  }
+  /* Memory */
+  function mmPaint() {
+    const M = S.mine.memory, box = page.querySelector('[data-mm]'); if (!box || !T.mm) return;
+    [...box.children].forEach((b, i) => {
+      const f = M.found[i], o = M.open && M.open.i === i ? M.open.s : null, t = T.mm.tmp[i];
+      const s = f || o || t; b.textContent = s || ''; b.className = f ? 'ok' : t && T.mm.no ? 'up no' : s ? 'up' : '';
+    });
+    const z = page.querySelector('[data-mmz]'); if (z) z.textContent = `Züge: ${M.moves}`;
+    const p = page.querySelector('[data-mmp]'); if (p) p.textContent = `Paare: ${Object.keys(M.found).length / 2} / 18`;
+  }
+  async function mmFlip(i) {
+    const M = S.mine.memory, X = T.mm; if (!X || X.busy || M.found[i] || (M.open && M.open.i === i)) return;
+    if (Object.keys(X.tmp).length) { X.tmp = {}; X.no = false; clearTimeout(X.to); }
+    X.busy = true; X.tmp[i] = '…'; mmPaint();
+    const r = await call('rx_submit', { kind: 'memory', i }); X.busy = false; delete X.tmp[i];
+    if (r.error) { mmPaint(); return say(r.error); }
+    S.mine.memory = r;
+    if (r.pair && !r.match) { X.tmp = { [r.pair[0]]: r.pairS[0], [r.pair[1]]: r.pairS[1] }; X.no = true; X.to = setTimeout(() => { X.tmp = {}; X.no = false; mmPaint(); }, 900); }
+    mmPaint();
+    if (r.done) setTimeout(load, 900);
+  }
+  /* Buchstabenkasten */
+  const KB_POS = [[[90, 60], [150, 60], [210, 60]], [[240, 90], [240, 150], [240, 210]], [[210, 240], [150, 240], [90, 240]], [[60, 210], [60, 150], [60, 90]]];
+  const KB_OUT = [[0, -26], [26, 0], [0, 26], [-26, 0]];
+  function kbPos(M) { const P = {}; M.sides.forEach((s, si) => [...s].forEach((c, k) => { P[c] = { x: KB_POS[si][k][0], y: KB_POS[si][k][1], s: si, k }; })); return P; }
+  function kbSVG(M, cur) {
+    const P = kbPos(M), used = new Set((M.words.join('') + (cur || '')).split('')), line = (w, c) => (w.length > 1 ? `<polyline class="ln ${c}" points="${[...w].map(ch => `${P[ch].x},${P[ch].y}`).join(' ')}"/>` : '');
+    const last = cur ? cur[cur.length - 1] : '';
+    return `<svg class="kb-svg" viewBox="0 0 300 300" data-kb><rect class="sq" x="60" y="60" width="180" height="180" rx="4"/>${M.words.map(w => line(w, '')).join('')}${cur ? line(cur, 'c') : ''}
+      ${Object.entries(P).map(([ch, p]) => `<g data-kbl="${ch}"><circle class="hit" cx="${p.x + KB_OUT[p.s][0] / 2}" cy="${p.y + KB_OUT[p.s][1] / 2}" r="26"/><circle class="dot ${ch === last ? 'c' : used.has(ch) ? 'u' : ''}" cx="${p.x}" cy="${p.y}" r="8"/><text class="${used.has(ch) ? 'u' : ''}" x="${p.x + KB_OUT[p.s][0]}" y="${p.y + KB_OUT[p.s][1]}">${ch}</text></g>`).join('')}</svg>`;
+  }
+  const kbLeft = (M, cur) => { const u = new Set((M.words.join('') + (cur || '')).split('')); return M.sides.join('').split('').filter(c => !u.has(c)).length; };
+  function kbFix(M) { const K = T.kb, l = M.words[M.words.length - 1]; if (l && !K.cur) K.cur = l[l.length - 1]; if (!l && K.lock) K.cur = ''; K.lock = !!l; }
+  const kbUpd = () => render();
+  function kbAdd(ch) {
+    const M = S.mine.kasten, K = T.kb; if (!K || M.done) return; const P = kbPos(M); if (!P[ch]) return;
+    const last = K.cur[K.cur.length - 1];
+    if (last && P[last].s === P[ch].s) { const e = page.querySelector('[data-kbcur]'); if (e) { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); } return; }
+    if (K.cur.length < 18) K.cur += ch; kbUpd();
+  }
+  function kbBack() { const K = T.kb; if (!K) return; if (K.cur.length > (K.lock ? 1 : 0)) K.cur = K.cur.slice(0, -1); kbUpd(); }
+  async function kbSend(body) {
+    if (T.kbBusy) return; T.kbBusy = true;
+    const r = await call('rx_submit', { kind: 'kasten', ...body }); T.kbBusy = false;
+    if (r.error) return say(r.error);
+    if (r.reject) { say(r.reject); const e = page.querySelector('[data-kbcur]'); if (e) { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); } return; }
+    S.mine.kasten = r; T.kb.cur = ''; T.kb.lock = false;
+    if (r.done) { say(`Geschafft mit ${r.sc} Wort${r.sc === 1 ? '' : 'en'}!`); return load(); }
+    render();
+  }
+  /* Mini-Kreuzworträtsel */
+  function kwClue(M) { const W = T.kw; return M.clues.find(c => c.dir === W.dir && c.cells.includes(W.sel)) || M.clues.find(c => c.cells.includes(W.sel)); }
+  function kwSel(i) {
+    const M = S.mine.kreuz, W = T.kw; if (M.black[i]) return;
+    if (W.sel === i) W.dir = W.dir === 'a' ? 'd' : 'a'; else W.sel = i;
+    if (!M.clues.some(c => c.dir === W.dir && c.cells.includes(i))) W.dir = W.dir === 'a' ? 'd' : 'a';
+    render();
+  }
+  function kwKey(k) {
+    const M = S.mine.kreuz, W = T.kw; if (!W || W.sel < 0) return; const C = kwClue(M); if (!C) return; W.dir = C.dir;
+    const pos = C.cells.indexOf(W.sel);
+    if (k === 'back') { if (W.g[W.sel]) W.g[W.sel] = ''; else if (pos > 0) { W.sel = C.cells[pos - 1]; W.g[W.sel] = ''; } W.bad.delete(W.sel); return render(); }
+    W.g[W.sel] = k; W.bad.delete(W.sel);
+    if (pos < C.cells.length - 1) W.sel = C.cells[pos + 1];
+    else { const i = M.clues.indexOf(C), nx = M.clues.slice(i + 1).concat(M.clues.slice(0, i + 1)).find(c => c.cells.some(j => !W.g[j])); if (nx) { W.dir = nx.dir; W.sel = nx.cells.find(j => !W.g[j]); } }
+    render();
+    if (M.black.every((b, i) => b || W.g[i]) && W.full !== W.g.join(',')) { W.full = W.g.join(','); kwCheck(true); }
+  }
+  async function kwCheck(auto) {
+    const M = S.mine.kreuz, W = T.kw; if (!W) return;
+    if (!auto && !W.g.some(Boolean)) return say('Trag zuerst ein paar Buchstaben ein.');
+    const r = await call('rx_submit', { kind: 'kreuz', g: W.g.map((c, i) => (M.black[i] ? '#' : c || ' ')).join('') }); if (r.error) return say(r.error);
+    if (r.done) { S.mine.kreuz = r; const g = page.querySelector('.kw'); if (g) g.classList.add('win'); setTimeout(load, 900); return; }
+    W.bad = new Set(r.bad || []); S.mine.kreuz = { ...S.mine.kreuz, pen: r.pen, el: r.el };
+    say(W.bad.size ? `${W.bad.size} falsche${W.bad.size === 1 ? 'r Buchstabe' : ' Buchstaben'} rot markiert (+10 s).` : auto ? 'Noch nicht ganz richtig (+10 s).' : 'Alles richtig bisher! (+10 s)');
+    render();
   }
   function tfList(M, done) {
     if (!M.ans || !M.ans.length) return '';
@@ -180,7 +318,7 @@
   function after(M) {
     clearInterval(tick); tick = null;
     if (!M.started || M.done || M.failed) return;
-    const t0 = Date.now() - (M.el || 0);
+    const ck = tab + ':' + M.el; if (!T.clk || T.clk.k !== ck) T.clk = { k: ck, t0: Date.now() - (M.el || 0) }; const t0 = T.clk.t0; // Uhr springt beim Neuzeichnen nicht zurück
     if (tab === 'mathe') { tick = setInterval(mbTick, 100); return; }
     if (tab === 'tief') {
       const end = Date.now() + (M.left || 0), inp = page.querySelector('[data-tfin]'); if (inp) inp.focus();
@@ -191,6 +329,7 @@
     clk(); tick = setInterval(clk, 500);
     if (tab === 'sudoku') sdPaint();
     if (tab === 'nono') nnCheck(false);
+    if (tab === 'memory') mmPaint();
   }
   /* Sudoku */
   function sdPaint() {
@@ -249,7 +388,7 @@
   }
   async function start() {
     const r = await call('rx_start', { kind: tab }); if (r.error) { say(r.error); return; }
-    S.mine[tab] = r; delete T[{ sudoku: 'sd', nono: 'nn', verb: 'vb', mathe: 'mb', tief: 'tf' }[tab]]; render();
+    S.mine[tab] = r; delete T[{ sudoku: 'sd', nono: 'nn', verb: 'vb', mathe: 'mb', tief: 'tf', memory: 'mm', kasten: 'kb', kreuz: 'kw' }[tab]]; render();
   }
   function open(kind) {
     if (!page) {
@@ -276,6 +415,19 @@
         }
         if (b.dataset.mbn) return mbKey(b.dataset.mbn);
         if (b.dataset.tfx === 'skip') return tfSend({ skip: 1 });
+        if (b.dataset.mmi) return mmFlip(Number(b.dataset.mmi));
+        if (b.dataset.kbx === 'back') return kbBack();
+        if (b.dataset.kbx === 'go') { const K = T.kb; if (!K || K.cur.length < 3) return say('Mindestens 3 Buchstaben.'); return kbSend({ w: K.cur }); }
+        if (b.dataset.kbx === 'undo') return kbSend({ undo: 1 });
+        if (b.dataset.kbx === 'reset') { if (confirm('Alle Wörter löschen und neu beginnen? (Die Zeit läuft weiter.)')) kbSend({ reset: 1 }); return; }
+        if (b.dataset.kwk) return kwKey(b.dataset.kwk);
+        if (b.dataset.kwx === 'dir') { T.kw.dir = T.kw.dir === 'a' ? 'd' : 'a'; if (!S.mine.kreuz.clues.some(c => c.dir === T.kw.dir && c.cells.includes(T.kw.sel))) T.kw.dir = T.kw.dir === 'a' ? 'd' : 'a'; return render(); }
+        if (b.dataset.kwx === 'check') return kwCheck(false);
+      });
+      page.addEventListener('click', e => {
+        const l = e.target.closest('[data-kbl]'); if (l) return kbAdd(l.dataset.kbl);
+        const c = e.target.closest('[data-kwi]'); if (c) return kwSel(Number(c.dataset.kwi));
+        const p = e.target.closest('[data-kwc]'); if (p && T.kw) { const C = S.mine.kreuz.clues.find(x => x.n + x.dir === p.dataset.kwc); if (C) { T.kw.dir = C.dir; T.kw.sel = C.cells.find(j => !T.kw.g[j]) ?? C.cells[0]; render(); } }
       });
       page.addEventListener('submit', e => { const f = e.target.closest('[data-tf]'); if (!f) return; e.preventDefault(); const v = f.querySelector('input').value.trim(); if (v) tfSend({ a: v }); });
       page.addEventListener('pointerdown', e => { const c = e.target.closest('[data-nni]'); if (!c || !T.nn) return; e.preventDefault(); const i = Number(c.dataset.nni), cur = T.nn.g[i]; nnDrag = cur === T.nn.mode ? 0 : T.nn.mode; nnPaint(i, nnDrag); });
@@ -292,6 +444,13 @@
     if (tab === 'sudoku' && T.sd) { if (/^[1-9]$/.test(e.key)) sdSet(Number(e.key)); else if (e.key === 'Backspace' || e.key === 'Delete') sdSet(0);
       else if (e.key.startsWith('Arrow')) { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key]; T.sd.sel = Math.max(0, Math.min(80, (T.sd.sel < 0 ? 0 : T.sd.sel) + d)); sdPaint(); e.preventDefault(); } }
     if (tab === 'mathe' && T.mb) { if (/^[0-9]$/.test(e.key)) mbKey(e.key); else if (e.key === 'Backspace') mbKey('back'); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (tab === 'kasten' && T.kb && S && !S.mine.kasten.done) { if (/^[a-zA-Z]$/.test(e.key)) kbAdd(e.key.toUpperCase()); else if (e.key === 'Backspace') { kbBack(); e.preventDefault(); } else if (e.key === 'Enter' && T.kb.cur.length >= 3) kbSend({ w: T.kb.cur }); }
+    if (tab === 'kreuz' && T.kw && S && !S.mine.kreuz.done) {
+      if (/^[a-zA-Z]$/.test(e.key)) kwKey(e.key.toUpperCase()); else if (e.key === 'Backspace') { kwKey('back'); e.preventDefault(); }
+      else if (e.key === ' ' || e.key === 'Tab') { T.kw.dir = T.kw.dir === 'a' ? 'd' : 'a'; if (!S.mine.kreuz.clues.some(c => c.dir === T.kw.dir && c.cells.includes(T.kw.sel))) T.kw.dir = T.kw.dir === 'a' ? 'd' : 'a'; render(); e.preventDefault(); }
+      else if (e.key.startsWith('Arrow')) { const M = S.mine.kreuz, d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -M.cols, ArrowDown: M.cols }[e.key]; let i = T.kw.sel; do { i += d; } while (i >= 0 && i < M.black.length && M.black[i] && !(Math.abs(d) === 1 && Math.floor(i / M.cols) !== Math.floor(T.kw.sel / M.cols))); if (i >= 0 && i < M.black.length && !M.black[i] && !(Math.abs(d) === 1 && Math.floor(i / M.cols) !== Math.floor(T.kw.sel / M.cols))) { T.kw.sel = i; T.kw.dir = Math.abs(d) === 1 ? 'a' : 'd'; if (!M.clues.some(c => c.dir === T.kw.dir && c.cells.includes(i))) T.kw.dir = T.kw.dir === 'a' ? 'd' : 'a'; render(); } e.preventDefault(); }
+    }
   });
   document.addEventListener('click', e => { const b = e.target.closest('[data-rx-open]'); if (b) open(b.dataset.rxOpen || null); });
   window.Raetsel = { open, isOpen: () => !!(page && !page.hidden) };

@@ -1,0 +1,43 @@
+// Mini-Kreuzworträtsel (Spieler-Idee v90): handgeschriebener Vorrat, jeden Tag das nächste.
+// Gitter: 5 Zeilen mit „/“ getrennt, # = schwarzes Feld. Ä/Ö/Ü/ß kommen nicht vor. Zu jedem Wort (waagrecht und senkrecht) ein Hinweis.
+// Geprüft mit einem Skript: alle Wörter im Gitter haben einen Hinweis, kein Hinweis bleibt übrig, alle Wörter stehen im Wörterbuch.
+const KW = [
+  ['STAMM/T#N#A/IMKER/R#E#K/NARBE', { STAMM: 'Dicker Teil eines Baumes zwischen Wurzel und Krone', IMKER: 'Er hält Bienen und erntet Honig', NARBE: 'Bleibt nach einer verheilten Wunde zurück', STIRN: 'Teil des Gesichts über den Augen', ANKER: 'Hält ein Schiff an seinem Platz', MARKE: 'Klebt als Brief-… auf dem Umschlag' }],
+  ['##SEE/#BUCH/EICHE/GEHT#/ORT##', { SEE: 'Stehendes Gewässer, z. B. der Boden…', BUCH: 'Hat Seiten und einen Einband', EICHE: 'Laubbaum mit gelappten Blättern, sein Holz gibt Weinfässer', GEHT: '„Wie … es dir?“', ORT: 'Stelle, Platz – auch ein kleines Dorf', EGO: 'Lateinisch für „ich“', BIER: 'Getränk aus Hopfen und Malz', SUCHT: 'Abhängigkeit, z. B. von Zucker oder Spielen', ECHT: 'Nicht gefälscht', EHE: 'Bund fürs Leben' }],
+  ['PFEIL/L#L#U/AFFEN/T#E#T/TANTE', { PFEIL: 'Wird mit dem Bogen abgeschossen', AFFEN: 'Schimpansen und Gorillas sind …', TANTE: 'Schwester von Mutter oder Vater', PLATT: 'Ein Reifen ohne Luft ist …', ELFEN: 'Kleine Zauberwesen aus Sagen (Mehrzahl)', LUNTE: 'Zündschnur – wer etwas ahnt, „riecht“ sie' }],
+  ['LEBEN/O#L#A/TRAUM/T#S#E/OZEAN', { LEBEN: 'Gegenteil von Tod', TRAUM: 'Bilder und Geschichten im Schlaf', OZEAN: 'Weltmeer, z. B. der Atlantik', LOTTO: 'Glücksspiel „6 aus 49“', BLASE: 'Seifen-… schillert und platzt', NAMEN: 'Anna und Paul sind Vor-…' }],
+  ['GROLL/E#R#I/HAGEL/E#E#I/NELKE', { GROLL: 'Lang anhaltender, stiller Ärger', HAGEL: 'Eiskörner fallen vom Himmel', NELKE: 'Blume – und als Gewürz in Lebkuchen', GEHEN: 'Sich zu Fuß fortbewegen', ORGEL: 'Großes Instrument mit Pfeifen in der Kirche', LILIE: 'Weiße Blume, Wappenblume Frankreichs' }],
+  ['KOPIE/I#E#I/WARUM/I#L#E/SPEER', { KOPIE: 'Abschrift, Nachbildung', WARUM: 'Fragewort nach dem Grund', SPEER: 'Wurfgerät in der Leichtathletik', KIWIS: 'Grüne, pelzige Früchte (Mehrzahl)', PERLE: 'Wächst in einer Muschel heran', EIMER: 'Gefäß mit Henkel zum Wassertragen' }],
+  ['##KUH/#SOFA/ATMET/HIER#/ALT##', { KUH: 'Gibt Milch und macht „muh“', SOFA: 'Gepolstertes Möbel für mehrere Personen', ATMET: 'Er … tief ein und aus', HIER: 'Gegenteil von dort', ALT: 'Gegenteil von jung', AHA: 'Ausruf, wenn man etwas verstanden hat', STIL: 'Art und Weise, z. B. beim Kleiden', KOMET: 'Himmelskörper mit leuchtendem Schweif', UFER: 'Rand eines Flusses oder Sees', HAT: 'Sie … einen Hund (besitzt)' }],
+  ['SANFT/O#A#I/GEBEN/A#E#T/ROLLE', { SANFT: 'Ganz behutsam und zart', GEBEN: 'Gegenteil von nehmen', ROLLE: 'Figur, die ein Schauspieler spielt', SOGAR: '„Er hat … gewonnen!“ (verstärkend)', NABEL: 'Kleine Mulde mitten auf dem Bauch', TINTE: 'Schreibflüssigkeit im Füller' }],
+  ['MARKE/I#U#L/KAMPF/R#P#E/OFFEN', { MARKE: 'VW oder BMW ist eine Auto-…', KAMPF: 'Ringen um den Sieg', OFFEN: 'Gegenteil von geschlossen', MIKRO: 'Kurzwort für das Gerät, in das man auf der Bühne singt', RUMPF: 'Körper ohne Kopf, Arme und Beine – auch beim Schiff', ELFEN: 'Zarte Naturgeister im Märchenwald (Mehrzahl)' }],
+  ['RINDE/O#I#R/BLEIB/B#R#S/EBENE', { RINDE: 'Äußere Schicht eines Baumstamms', BLEIB: '„Geh nicht weg, … hier!“', EBENE: 'Flaches Land ohne Berge', ROBBE: 'Meerestier mit Flossen, z. B. der Seehund', NIERE: 'Organ, das das Blut reinigt', ERBSE: 'Kleines, rundes, grünes Gemüse' }],
+  ['BANJO/O#A#S/SETZT/S#U#E/EHREN', { BANJO: 'Zupfinstrument aus der Country-Musik', SETZT: 'Er … sich auf den Stuhl', EHREN: 'Würdigen, Anerkennung zeigen', BOSSE: 'Chefs (umgangssprachlich, Mehrzahl)', NATUR: 'Wälder, Wiesen, Tiere und Pflanzen', OSTEN: 'Himmelsrichtung, in der die Sonne aufgeht' }],
+  ['RIESE/A#I#N/DICHT/I#H#E/OZEAN', { RIESE: 'Gegenteil von Zwerg', DICHT: 'Ohne Löcher, undurchlässig', OZEAN: 'Pazifik oder Atlantik', RADIO: 'Gerät für Musik und Nachrichten', EICHE: 'Kräftiger Laubbaum, wird viele hundert Jahre alt', ENTEN: 'Schwimmvögel, die „quak“ machen' }],
+  ['KAUFT/A#H#U/MORAL/E#E#P/LUNTE', { KAUFT: 'Sie … im Laden ein', MORAL: 'Lehre am Ende einer Fabel', LUNTE: 'Zündschnur an einer alten Kanone', KAMEL: 'Wüstentier mit zwei Höckern', UHREN: 'Sie zeigen die Zeit an (Mehrzahl)', TULPE: 'Frühlingsblume, berühmt aus Holland' }],
+  ['##ROT/#NAHE/SONNE/ECKE#/EHE##', { ROT: 'Farbe der Liebe und der Ampel ganz oben', NAHE: 'Nicht weit weg', SONNE: 'Stern, um den die Erde kreist', ECKE: 'Hier treffen zwei Wände aufeinander', EHE: 'Wird beim Standesamt geschlossen', SEE: 'Gewässer, z. B. Chiem-… oder Tegern-…', NOCH: '„Ich will … ein Stück!“', RANKE: 'Kletternder Trieb, z. B. beim Efeu', OHNE: 'Gegenteil von mit', TEE: 'Heißgetränk aus Blättern' }],
+  ['WEIDE/O#N#B/MASKE/I#E#N/TOLLE', { WEIDE: 'Wiese für Kühe – und ein Baum am Bach', MASKE: 'Verdeckt das Gesicht im Fasching', TOLLE: 'Hochgekämmte Stirnlocke wie bei Elvis', WOMIT: '„… schreibst du?“ – „Mit dem Stift.“', INSEL: 'Land, rundherum von Wasser umgeben', EBENE: 'Flaches Land, z. B. die Po-…' }],
+  ['PFERD/U#I#E/MALEN/P#E#K/EINST', { PFERD: 'Reittier, das wiehert', MALEN: 'Mit Pinsel und Farbe ein Bild …', EINST: 'Früher, vor langer Zeit', PUMPE: 'Damit kommt Luft in den Fahrradreifen', EILEN: 'Hasten, sich sputen', DENKT: 'Sie … nach (überlegt)' }],
+  ['PAPPE/O#R#I/STEIN/S#I#I/ESSIG', { PAPPE: 'Dicker, steifer Karton', STEIN: 'Hartes Stück Fels', ESSIG: 'Saure Flüssigkeit für die Salatsoße', POSSE: 'Derbes, lustiges Theaterstück', PREIS: 'Was etwas kostet', EINIG: 'Gleicher Meinung: sich … sein' }],
+  ['##ALT/#FRAU/ARMUT/BEET#/TUN##', { ALT: 'Gegenteil von neu', FRAU: 'Erwachsene weibliche Person', ARMUT: 'Gegenteil von Reichtum', BEET: 'Hier wachsen im Garten Blumen oder Gemüse', TUN: 'Machen, erledigen', ABT: 'Vorsteher eines Klosters', FREU: '„Ich … mich auf die Ferien!“', ARMEN: 'Jemanden mit offenen … empfangen', LAUT: 'Gegenteil von leise', TUT: '„Das … mir leid!“' }],
+  ['PUMPE/R#I#I/INNEN/N#Z#I/ZWERG', { PUMPE: 'Gerät, das Wasser nach oben befördert', INNEN: 'Gegenteil von außen', ZWERG: 'Kleine Märchengestalt bei Schneewittchen', PRINZ: 'Sohn eines Königs', MINZE: 'Kraut mit frischem Geschmack, z. B. für Tee', EINIG: 'Wir sind uns … (derselben Meinung)' }],
+  ['SEIFE/T#N#R/AHNEN/D#E#S/TANZT', { SEIFE: 'Damit wäscht man sich die Hände', AHNEN: 'Vorfahren – oder: etwas vermuten', TANZT: 'Sie … Walzer', STADT: 'Größer als ein Dorf', INNEN: 'Nicht draußen, sondern …', ERNST: 'Gegenteil von lustig – auch ein Vorname' }],
+  ['PIRAT/U#E#I/SEINE/T#H#R/EBENE', { PIRAT: 'Seeräuber mit Augenklappe', SEINE: 'Fluss, der durch Paris fließt', EBENE: 'Weites, flaches Land', PUSTE: '„Mir geht die … aus“ (Atem)', REIHE: 'Hintereinander: in Reih und Glied, in einer …', TIERE: 'Hund, Katze und Maus sind …' }],
+  ['SKALA/O#L#R/GRAMM/A#R#E/RAMPE', { SKALA: 'Einteilung mit Strichen auf einem Messgerät', GRAMM: 'Maßeinheit für das Gewicht', RAMPE: 'Schräge Auffahrt, z. B. für Rollstühle', SOGAR: '„Es hat … geschneit!“ (verstärkend)', ALARM: 'Warnsignal bei Gefahr', ARMEE: 'Heer, Streitkräfte eines Landes' }],
+  ['VOGEL/O#N#I/KNABE/A#D#B/LIEST', { VOGEL: 'Tier mit Federn und Schnabel', KNABE: 'Altes Wort für Junge', LIEST: 'Sie … ein Buch', VOKAL: 'A, E, I, O oder U', GNADE: 'Milde, Nachsicht, Verzeihung', LIEBT: 'Er … sie (hat sie sehr gern)' }],
+  ['BERGE/A#E#N/SPIND/A#C#E/RUHEN', { BERGE: 'Die Alpen bestehen aus vielen …', SPIND: 'Schmaler Schrank in der Umkleide', RUHEN: 'Still liegen und sich erholen', BASAR: 'Orientalischer Markt', REICH: 'Gegenteil von arm', ENDEN: 'Aufhören, zu Ende gehen' }],
+];
+// Wörter mit Nummern aus dem Gitter ablesen (waagrecht a, senkrecht d)
+function parse(grid) {
+  const R = grid.split('/'), N = R.length, M = R[0].length, at = (r, c) => (r >= 0 && c >= 0 && r < N && c < M ? R[r][c] : '#');
+  const words = [], num = {}; let n = 0;
+  for (let r = 0; r < N; r++) for (let c = 0; c < M; c++) {
+    if (at(r, c) === '#') continue;
+    const a = at(r, c - 1) === '#' && at(r, c + 1) !== '#', d = at(r - 1, c) === '#' && at(r + 1, c) !== '#';
+    if (!a && !d) continue; n++; num[r * M + c] = n;
+    if (a) { let w = '', cells = []; for (let k = c; at(r, k) !== '#'; k++) { w += at(r, k); cells.push(r * M + k); } words.push({ n, dir: 'a', w, cells }); }
+    if (d) { let w = '', cells = []; for (let k = r; at(k, c) !== '#'; k++) { w += at(k, c); cells.push(k * M + c); } words.push({ n, dir: 'd', w, cells }); }
+  }
+  return { rows: N, cols: M, words, num };
+}
+module.exports = { KW, parse };

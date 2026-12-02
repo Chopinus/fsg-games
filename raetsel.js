@@ -82,18 +82,46 @@ const TS = require('./tiefsee.js');
 const TIEF_MS = 30000, TIEF_N = 7;
 function tief(d) { return memo('t' + d, () => shuffle([...TS.CATS.keys()], rng(d * 101 + 3)).slice(0, TIEF_N)); }
 
-const KINDS = { sudoku: 'Sudoku', nono: 'Nonogramm', verb: 'Verbindungen', mathe: 'Mathe-Blitz', tief: 'Tieftauchen' };
+/* ---------- Memory (Spieler-Idee v90): 18 Paare, Kartenlage aus dem Tages-Startwert – der Server deckt auf ---------- */
+const MEM_SYM = ['🍎', '🍌', '🍇', '🍓', '🍒', '🍍', '🥝', '🍉', '🥕', '🌽', '🍄', '🌵', '🌻', '🌈', '⭐', '🌙', '☀️', '❄️', '🔥', '💧', '⚽', '🏀', '🎸', '🎲', '🎈', '🎁', '👑', '💎', '🔑', '⚓', '🚀', '🚲', '🐶', '🐱', '🦊', '🐸', '🐼', '🦉', '🐙', '🦋'];
+const MEM_N = 36;
+function memory(d) { return memo('m' + d, () => { const R = rng(d * 4099 + 77), s = shuffle(MEM_SYM, R).slice(0, MEM_N / 2); return shuffle([...s, ...s], R); }); }
+/* ---------- Buchstabenkasten (Spieler-Idee v90, Prinzip wie „Letter Boxed“): 12 Buchstaben, 3 je Seite ---------- */
+let KD = null; // Wörterbuch erst bei Bedarf laden (groß)
+const kdata = () => { if (!KD) { const K = require('./kasten_woerter.js'); KD = { W: new Set(K.W.split(' ')), P: K.P.split('|').map(x => x.split(' ')) }; } return KD; };
+function kasten(d) {
+  return memo('k' + d, () => {
+    const { P } = kdata(), [sides, a, b] = P[((d % P.length) + P.length) % P.length], R = rng(d * 6151 + 5);
+    return { sides: shuffle(sides.split('/'), R).map(s => shuffle([...s], R).join('').toUpperCase()), sol: [a, b] };
+  });
+}
+const KD_MAX = 25; // höchstens so viele Wörter
+function kastenCheck(d, words, w) {
+  const K = kasten(d), side = {}; K.sides.forEach((s, i) => [...s].forEach(c => { side[c] = i; }));
+  if (w.length < 3) return 'Mindestens 3 Buchstaben.';
+  for (let i = 0; i < w.length; i++) { if (side[w[i]] == null) return `„${w[i]}“ ist nicht im Kasten.`; if (i && side[w[i]] === side[w[i - 1]]) return 'Zwei Buchstaben nacheinander von derselben Seite gehen nicht.'; }
+  const last = words[words.length - 1]; if (last && w[0] !== last[last.length - 1]) return `Das Wort muss mit „${last[last.length - 1]}“ beginnen.`;
+  if (!kdata().W.has(w.toLowerCase())) return `„${w}“ kenne ich nicht.`;
+  return null;
+}
+/* ---------- Mini-Kreuzworträtsel (Spieler-Idee v90): handgeschriebener Vorrat, rotierend ---------- */
+const KWD = require('./kreuzwort.js');
+const KW_PEN = 10000; // Strafzeit pro falscher Prüfung
+function kreuz(d) { return memo('w' + d, () => { const [g, clues] = KWD.KW[((d % KWD.KW.length) + KWD.KW.length) % KWD.KW.length], P = KWD.parse(g); return { sol: g.replace(/\//g, ''), rows: P.rows, cols: P.cols, num: P.num, clues: P.words.map(w => ({ n: w.n, dir: w.dir, len: w.w.length, c: clues[w.w], cells: w.cells })) }; }); }
+
+const KINDS = { sudoku: 'Sudoku', nono: 'Nonogramm', verb: 'Verbindungen', mathe: 'Mathe-Blitz', tief: 'Tieftauchen', memory: 'Memory', kasten: 'Buchstabenkasten', kreuz: 'Mini-Kreuzworträtsel' };
 function rxOf(acc) { const d = dayStr(); if (!acc.rx || acc.rx.d !== d) acc.rx = { d, k: {} }; return acc.rx; }
 let topC = null, topT = 0;
 function tops(accounts, isTester) {
   if (topC && Date.now() - topT < 5000) return topC;
-  const d = dayStr(), T = { sudoku: [], nono: [], verb: [], mathe: [], tief: [] };
+  const d = dayStr(), T = Object.fromEntries(Object.keys(KINDS).map(k => [k, []]));
   for (const [k, a] of Object.entries(accounts)) {
     const X = a && a.rx; if (!X || X.d !== d || isTester(k)) continue;
     for (const kind of Object.keys(T)) { const e = X.k[kind]; if (e && e.done && e.rank !== false) T[kind].push({ name: a.name, ms: e.ms || 0, sc: e.sc || 0, miss: e.miss || 0 }); }
   }
   T.sudoku.sort((a, b) => a.ms - b.ms); T.nono.sort((a, b) => a.ms - b.ms);
   T.verb.sort((a, b) => a.miss - b.miss || a.ms - b.ms); T.mathe.sort((a, b) => b.sc - a.sc || a.ms - b.ms); T.tief.sort((a, b) => b.sc - a.sc || a.ms - b.ms);
+  T.memory.sort((a, b) => a.sc - b.sc || a.ms - b.ms); T.kasten.sort((a, b) => a.sc - b.sc || a.ms - b.ms); T.kreuz.sort((a, b) => a.ms - b.ms);
   for (const k of Object.keys(T)) T[k] = T[k].slice(0, 15);
   topC = T; topT = Date.now(); return T;
 }
@@ -110,6 +138,9 @@ function pub(kind, e, d) {
     if (e && e.t0 && !e.done && ans.length < TIEF_N) { out.q = TS.CATS[Q[ans.length]].q; out.left = Math.max(0, (e.pt || e.t0) + TIEF_MS - Date.now()); out.dur = TIEF_MS; }
     if (out.done) out.ans.forEach((a, j) => { a.ex = TS.examples(Q[j]); });
   }
+  if (kind === 'memory') { const L = memory(d), f = (e && e.found) || []; out.n = MEM_N; out.moves = (e && e.moves) || 0; out.found = Object.fromEntries(f.map(i => [i, L[i]])); out.open = e && e.open != null ? { i: e.open, s: L[e.open] } : null; }
+  if (kind === 'kasten') { const K = kasten(d); out.sides = K.sides; out.words = (e && e.words) || []; if (out.done) out.sol = K.sol.map(w => w.toUpperCase()); const y = kasten(d - 1); out.yest = y.sol.map(w => w.toUpperCase()); }
+  if (kind === 'kreuz') { const K = kreuz(d); out.rows = K.rows; out.cols = K.cols; out.black = [...K.sol].map(c => (c === '#' ? 1 : 0)); out.num = K.num; out.clues = K.clues; if (out.done) out.sol = K.sol; }
   return out;
 }
 // Fertig: Ereignis für Hub-Level melden (Callback aus konten.js)
@@ -171,6 +202,34 @@ function action(act, key, acc, body, accounts, markDirty, isTester, onSolve) {
     if (!hit) return [200, { ...pub(kind, e, d), reject: true }];
     e.ans.push({ a: hit.name, t: hit.tier }); next();
     return [200, { ...pub(kind, e, d), hit: { a: hit.name, t: hit.tier } }];
+  }
+  if (kind === 'memory') {
+    const L = memory(d), i = Number(body.i); e.found = e.found || []; e.moves = e.moves || 0;
+    if (!Number.isInteger(i) || i < 0 || i >= MEM_N || e.found.includes(i) || e.open === i) return [400, { error: 'Diese Karte geht nicht.' }];
+    if (e.open == null) { e.open = i; markDirty(); return [200, { ...pub(kind, e, d), flip: { i, s: L[i] } }]; }
+    const j = e.open, match = L[i] === L[j]; e.open = null; e.moves++;
+    if (match) e.found.push(j, i);
+    e.sc = e.moves; if (e.found.length >= MEM_N) solved(); else markDirty();
+    return [200, { ...pub(kind, e, d), flip: { i, s: L[i] }, pair: [j, i], pairS: [L[j], L[i]], match }];
+  }
+  if (kind === 'kasten') {
+    e.words = e.words || [];
+    if (body.undo) { e.words.pop(); markDirty(); return [200, pub(kind, e, d)]; }
+    if (body.reset) { e.words = []; markDirty(); return [200, pub(kind, e, d)]; }
+    if (e.words.length >= KD_MAX) return [200, { ...pub(kind, e, d), reject: `Höchstens ${KD_MAX} Wörter – lösch ein paar und versuch es kürzer.` }];
+    const w = String(body.w || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 20), err = kastenCheck(d, e.words, w);
+    if (err) return [200, { ...pub(kind, e, d), reject: err }];
+    e.words.push(w); e.sc = e.words.length;
+    const used = new Set(e.words.join('')); if (kasten(d).sides.join('').split('').every(c => used.has(c))) solved(); else markDirty();
+    return [200, { ...pub(kind, e, d), ok: w }];
+  }
+  if (kind === 'kreuz') {
+    const K = kreuz(d), g = String(body.g || '').toUpperCase().slice(0, K.sol.length);
+    if (g.length !== K.sol.length) return [400, { error: 'Ungültiges Gitter.' }];
+    const bad = []; for (let i = 0; i < K.sol.length; i++) if (K.sol[i] !== '#' && g[i] !== K.sol[i]) bad.push(i);
+    if (!bad.length) { solved(); return [200, pub(kind, e, d)]; }
+    e.pen = (e.pen || 0) + KW_PEN; markDirty();
+    return [200, { ...pub(kind, e, d), wrong: true, bad: bad.filter(i => g[i] && g[i] !== ' ') }];
   }
   if (kind === 'mathe') {
     const ans = Array.isArray(body.a) ? body.a.slice(0, 80).map(n => Number(n)) : [];
