@@ -29,6 +29,7 @@ const GAMES = {
   arena: require('./arena.js'),
   turnier: require('./turnier.js'),
   duell: require('./duell.js'),
+  tycoon: require('./tycoon.js'), // Stadtbaron (Spieler-Idee v89)
 };
 // Umzug: Ist auf diesem Render-Dienst die Umgebungsvariable MOVED_TO gesetzt (z. B. https://onegame.onrender.com),
 // zeigt jede Seite nur noch den Umzugs-Hinweis. Spielstände werden dann hier weder geladen noch gespeichert,
@@ -129,7 +130,7 @@ const IDLE_MS = 30 * 60 * 1000; // Räume ohne verbundene Spieler verschwinden n
 
 const STATIC = {
   '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
-  '/mini.js': 'mini.js', '/ritter.js': 'ritter.js', '/spiele2.js': 'spiele2.js', '/welt.js': 'welt.js', '/casino_ui.js': 'casino_ui.js', '/insel.js': 'insel.js', '/ideen.js': 'ideen.js', '/dungeon.html': 'dungeon.html', '/freunde.js': 'freunde.js', '/wortle_ui.js': 'wortle_ui.js', '/siedler_ui.js': 'siedler_ui.js', '/spiele3.js': 'spiele3.js', '/spiele4.js': 'spiele4.js', '/raetsel_ui.js': 'raetsel_ui.js', '/turmwacht.js': 'turmwacht.js', '/hub_ui.js': 'hub_ui.js', '/spiele5.js': 'spiele5.js', '/duell_karten.js': 'duell_karten.js', '/kd_zentrale.js': 'kd_zentrale.js',
+  '/mini.js': 'mini.js', '/ritter.js': 'ritter.js', '/spiele2.js': 'spiele2.js', '/welt.js': 'welt.js', '/casino_ui.js': 'casino_ui.js', '/insel.js': 'insel.js', '/ideen.js': 'ideen.js', '/dungeon.html': 'dungeon.html', '/freunde.js': 'freunde.js', '/wortle_ui.js': 'wortle_ui.js', '/siedler_ui.js': 'siedler_ui.js', '/spiele3.js': 'spiele3.js', '/spiele4.js': 'spiele4.js', '/raetsel_ui.js': 'raetsel_ui.js', '/turmwacht.js': 'turmwacht.js', '/hub_ui.js': 'hub_ui.js', '/spiele5.js': 'spiele5.js', '/duell_karten.js': 'duell_karten.js', '/kd_zentrale.js': 'kd_zentrale.js', '/tycoon_ui.js': 'tycoon_ui.js',
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 

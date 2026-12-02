@@ -45,6 +45,8 @@ const GAMES = [
     art: '<span class="kd-art"><i>🐉</i><i>🐋</i><i>🧛</i></span>' },
   { key: 'turnier', title: 'Vier-gewinnt-Turnier', sub: 'K.-o.-Turnier mit Turnierbaum – wer wird Champion? · 3–12 Spieler', neu: 1,
     art: '<span class="tu-art">🏆</span>' },
+  { key: 'tycoon', title: 'Stadtbaron', sub: 'Straßen kaufen, Miete kassieren, Häuser und Paläste bauen – wer bleibt nicht pleite? · 2–6 Spieler oder mit Bots', neu: 1,
+    art: '<svg width="96" height="56" viewBox="0 0 96 56" aria-hidden="true"><rect x="4" y="6" width="44" height="44" rx="4" fill="#f6ecd4" stroke="#4a3a26" stroke-width="2"/><rect x="12" y="14" width="28" height="28" fill="#2f6d5c"/><rect x="4" y="6" width="9" height="8" fill="#e5484d"/><rect x="39" y="6" width="9" height="8" fill="#2b54b8"/><rect x="4" y="42" width="9" height="8" fill="#f2d01a"/><rect x="39" y="42" width="9" height="8" fill="#27a06a"/><path d="M58 30l10-9 10 9v16H58z" fill="#2fb35a" stroke="#0b3a19" stroke-width="2"/><path d="M74 26l8-7 8 7v20H74z" fill="#d8342c" stroke="#5a0e0b" stroke-width="2"/><circle cx="26" cy="28" r="6" fill="#ffd27a"/></svg>' },
 ];
 const gameOf = k => GAMES.find(g => g.key === k) || (k === 'casino' ? { title: 'Casino' } : k === 'welt' ? { title: 'Würfelwelt' } : { title: k });
 

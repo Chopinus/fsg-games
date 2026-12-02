@@ -139,7 +139,7 @@
   const CATS = [['alle', '📚 Alle'], ['brett', '🎲 Brett & Karten'], ['party', '🎉 Party & Raten'], ['action', '⚡ Action & Glück'], ['taeglich', '🧩 Täglich'], ['welten', '🌍 Welten & Solo']];
   const TAG = { brett: 'Brett & Karten', party: 'Party', action: 'Action', taeglich: 'Täglich', welten: 'Solo' };
   const CAT_OF = {
-    uno: 'brett', schach: 'brett', vier: 'brett', maedn: 'brett', kniffel: 'brett', siedler: 'brett', schiffe: 'brett', turnier: 'brett', duell: 'brett',
+    uno: 'brett', schach: 'brett', vier: 'brett', maedn: 'brett', kniffel: 'brett', siedler: 'brett', schiffe: 'brett', turnier: 'brett', duell: 'brett', tycoon: 'brett',
     quiz: 'party', werwolf: 'party', agenten: 'party', maler: 'party', slf: 'party', spion: 'party', party: 'party',
     lichtrad: 'action', arena: 'action', casino: 'action',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich',
@@ -162,6 +162,7 @@
       { ...room('werwolf'), g: 'linear-gradient(160deg,#1c2a6a,#0a0d24)', cats: ['freunde', 'party', 'top'] },
       { ...room('arena'), g: 'radial-gradient(circle at 30% 30%,#1a2060,#05060f)', cats: ['freunde', 'party', 'top'] },
       { ...room('lichtrad'), g: 'linear-gradient(135deg,#06081a,#141a3a)', cats: ['freunde', 'party', 'top'] },
+      { ...room('tycoon'), g: 'linear-gradient(135deg,#2f6d5c,#10261f)', cats: ['freunde', 'top'] }, // Stadtbaron (Spieler-Idee v89)
       { ...room('agenten'), g: 'linear-gradient(135deg,#6a2030,#1f3a6a)', cats: ['freunde', 'party'] },
       { ...room('schiffe'), g: 'linear-gradient(180deg,#0f3d6e,#08223f)', cats: ['freunde', 'top'] },
       { ...room('turnier'), g: 'linear-gradient(135deg,#6a4a00,#2a1d00)', cats: ['freunde', 'party'] },
