@@ -6,6 +6,7 @@ const dayStr = (t = Date.now()) => new Date(t + 3600e3).toISOString().slice(0, 1
 const DAY_CAP = 1500; // höchstens so viele EP pro Tag aus Runden-Spielen (gegen Farmen)
 // Erfahrung pro Ereignis
 const XP = { play: 25, win: 40, wortle: 60, raetsel: 50, td: 40, insel: 0 };
+const XP_EXTRA = { 'raetsel:mwoche': 100 }; // Mathe-Wochenprüfung (einmal pro Woche): 50 + 100 = 150 EP
 // Stufen: Level l braucht 120 + 40·(l-1) EP für den nächsten Aufstieg
 const need = l => 120 + 40 * (l - 1);
 function lvOf(xp) { let l = 1, x = xp; while (x >= need(l) && l < 99) { x -= need(l); l++; } return { lv: l, into: x, need: need(l) }; }
@@ -112,6 +113,7 @@ function event(acc, ev, n = 1, markDirty) {
     if (base === 'play' || base === 'win') { g = Math.min(g, Math.max(0, DAY_CAP - (H.dxp || 0))); H.dxp = (H.dxp || 0) + g; }
     gain += g;
   }
+  if (XP_EXTRA[ev]) gain += XP_EXTRA[ev];
   const done = [];
   for (const q of weekQuests()) {
     if (q.ev !== ev || H.done.includes(q.id)) continue;

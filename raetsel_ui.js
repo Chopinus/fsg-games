@@ -104,8 +104,9 @@
   .kbd button.w{max-width:64px;flex:1.6}
   .kbd button:active{background:var(--accent);color:#1b1400}
     `;
-  const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz'], ['tief', '🤿', 'Tieftauchen'], ['memory', '🃏', 'Memory'], ['kasten', '🔤', 'Buchstaben-<wbr>kasten'], ['kreuz', '✏️', 'Kreuzwort']];
+  const KINDS = [['sudoku', '🔢', 'Sudoku'], ['nono', '🖼️', 'Nonogramm'], ['verb', '🧩', 'Verbindungen'], ['mathe', '⚡', 'Mathe-Blitz'], ['tief', '🤿', 'Tieftauchen'], ['mwoche', '🏋️', 'Wochen-<wbr>Mathe'], ['memory', '🃏', 'Memory'], ['kasten', '🔤', 'Buch&shy;staben&shy;kasten'], ['kreuz', '✏️', 'Kreuzwort']];
   const INFO = {
+    mwoche: 'Die Mathe-Wochenprüfung: 90 Sekunden mit schwereren Aufgaben – größere Zahlen und viel Mal und Geteilt. Nur ein Versuch pro Woche (Montag bis Sonntag), dafür gibt es 150 EP und eine eigene Wochen-Rangliste.',
     memory: 'Decke immer zwei Karten auf und finde die 18 Paare. Wer heute mit den wenigsten Zügen fertig wird, steht oben – bei Gleichstand zählt die Zeit. Alle bekommen dieselbe Kartenlage!',
     kasten: 'Bilde Wörter (mind. 3 Buchstaben) aus den Buchstaben am Kasten. Zwei Buchstaben direkt nacheinander dürfen nicht von derselben Seite kommen, und jedes Wort beginnt mit dem letzten Buchstaben des vorigen. Benutze alle 12 Buchstaben – mit möglichst wenigen Wörtern! Buchstaben dürfen mehrfach vorkommen.',
     kreuz: 'Ein kleines Kreuzworträtsel mit deutschen Hinweisen – waagrecht und senkrecht. Tippe ein Feld an (nochmal tippen wechselt die Richtung) und schreib los. Ä, Ö, Ü und ß kommen nicht vor. „Prüfen“ zeigt falsche Buchstaben (+10 s).',
@@ -116,6 +117,7 @@
     mathe: '60 Sekunden Kopfrechnen – so viele Aufgaben wie möglich. Die richtige Zahl tippen, schon kommt die nächste.',
   };
   let page = null, S = null, tab = 'sudoku', T = {}, tick = null;
+  const weekLeft = ms => { const hh = Math.max(0, Math.round((ms || 0) / 36e5)); return hh >= 48 ? `${Math.round(hh / 24)} Tagen` : `${hh} Stunden`; };
   const fmt = ms => { const s = Math.floor((ms || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const me = () => (konto() || {}).name;
 
@@ -133,10 +135,23 @@
     return out;
   }
 
+  function matheHard(seed, n = 80) { // gleiche Aufgaben wie auf dem Server (Wochenprüfung)
+    const R = rng(seed), out = [];
+    for (let i = 0; i < n; i++) {
+      const lv = Math.min(4, Math.floor(i / 5)), x = R(), ri = (a, b) => a + Math.floor(R() * (b - a + 1)); let a, b, op, res;
+      if (x < 0.2) { a = ri(20 + lv * 30, 99 + lv * 100); b = ri(20, 99 + lv * 60); op = '+'; res = a + b; }
+      else if (x < 0.4) { a = ri(50 + lv * 40, 150 + lv * 120); b = ri(15, a - 5); op = '−'; res = a - b; }
+      else if (x < 0.7) { a = ri(6, 12 + lv * 3); b = ri(6, 9 + lv * 2); op = '×'; res = a * b; }
+      else { b = ri(3, 9 + lv * 2); res = ri(6, 12 + lv * 3); a = b * res; op = ':'; }
+      out.push([a, op, b, res]);
+    }
+    return out;
+  }
+  const isMB = k => k === 'mathe' || k === 'mwoche', mbK = () => (tab === 'mwoche' ? 'mw' : 'mb');
   function topHTML(kind) {
     const L = (S && S.top && S.top[kind]) || [];
-    const val = x => (kind === 'tief' ? `${(x.sc || 0) * 10} m` : kind === 'mathe' ? `${x.sc} richtig` : kind === 'memory' ? `${x.sc} Züge · ${fmt(x.ms)}` : kind === 'kasten' ? `${x.sc} Wörter · ${fmt(x.ms)}` : kind === 'verb' ? `${x.miss ? x.miss + ' Fehler · ' : ''}${fmt(x.ms)}` : fmt(x.ms));
-    return `<b>🏆 Rangliste heute</b><div class="rx-top10">${L.length ? L.map((x, i) => `<p class="${x.name === me() ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${h(x.name)}</span><b>${val(x)}</b></p>`).join('') : '<p class="note" style="background:none">Noch niemand – sei die oder der Erste!</p>'}</div>`;
+    const val = x => (kind === 'tief' ? `${(x.sc || 0) * 10} m` : isMB(kind) ? `${x.sc} richtig` : kind === 'memory' ? `${x.sc} Züge · ${fmt(x.ms)}` : kind === 'kasten' ? `${x.sc} Wörter · ${fmt(x.ms)}` : kind === 'verb' ? `${x.miss ? x.miss + ' Fehler · ' : ''}${fmt(x.ms)}` : fmt(x.ms));
+    return `<b>🏆 Rangliste ${kind === 'mwoche' ? 'diese Woche' : 'heute'}</b><div class="rx-top10">${L.length ? L.map((x, i) => `<p class="${x.name === me() ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${h(x.name)}</span><b>${val(x)}</b></p>`).join('') : '<p class="note" style="background:none">Noch niemand – sei die oder der Erste!</p>'}</div>`;
   }
   function render() {
     if (!page) return;
@@ -147,7 +162,7 @@
     const M = S.mine[tab];
     let body;
     if (M.done || (tab === 'verb' && M.failed)) body = doneHTML(M);
-    else if (!M.started) body = `<div class="rx-start"><div class="ico">${KINDS.find(k => k[0] === tab)[1]}</div><h2>${KINDS.find(k => k[0] === tab)[2]}</h2><p class="note">${INFO[tab]}</p><button class="btn" data-rx="start">${tab === 'mathe' ? '⚡ 60 Sekunden starten' : '▶ Starten – die Zeit läuft'}</button><small class="note">Ein Versuch pro Tag zählt für die Rangliste.</small>${tab === 'kasten' && M.yest ? `<small class="note">Lösung von gestern: <b>${M.yest.map(h).join(' – ')}</b></small>` : ''}${tab === 'sudoku' ? ES_BTN : ''}</div>`;
+    else if (!M.started) body = `<div class="rx-start"><div class="ico">${KINDS.find(k => k[0] === tab)[1]}</div><h2>${KINDS.find(k => k[0] === tab)[2]}</h2><p class="note">${INFO[tab]}</p><button class="btn" data-rx="start">${tab === 'mathe' ? '⚡ 60 Sekunden starten' : tab === 'mwoche' ? '🏋️ 90 Sekunden starten' : '▶ Starten – die Zeit läuft'}</button><small class="note">${tab === 'mwoche' ? `Ein Versuch pro Woche · die nächste Prüfung kommt in ${weekLeft(M.weekLeft)}` : 'Ein Versuch pro Tag zählt für die Rangliste.'}</small>${tab === 'kasten' && M.yest ? `<small class="note">Lösung von gestern: <b>${M.yest.map(h).join(' – ')}</b></small>` : ''}${tab === 'sudoku' ? ES_BTN : ''}</div>`;
     else body = playHTML(M);
     page.innerHTML = `${head}<div class="rx-card">${body}</div><div class="rx-card">${topHTML(tab)}</div>`;
     after(M);
@@ -161,7 +176,8 @@
     if (tab === 'kasten') return `<div class="rx-done"><div style="font-size:54px">🔤</div><div class="big">${M.sc} ${M.sc === 1 ? 'Wort' : 'Wörter'}</div><p class="note">in ${fmt(M.ms)}: <b>${(M.words || []).map(h).join(' – ')}</b></p>${M.sol ? `<p class="note">Unsere Lösung: <b>${M.sol.map(h).join(' – ')}</b></p>` : ''}${kbSVG(M, '')}<p class="note">Morgen gibt es einen neuen Kasten.</p></div>`;
     if (tab === 'kreuz' && M.sol) extra = `<div class="kw win" style="grid-template-columns:repeat(${M.cols},1fr);width:min(70%,260px)">${[...M.sol].map((c, i) => (c === '#' ? '<div class="blk"></div>' : `<div>${M.num[i] ? `<small>${M.num[i]}</small>` : ''}${h(c)}</div>`)).join('')}</div>`;
     if (tab === 'verb' && M.groups) extra = M.groups.map((g, i) => `<div class="vg c${i}" style="width:100%"><b>${h(g.n)}</b><span>${g.w.map(h).join(', ')}</span></div>`).join('');
-    return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${tab === 'mathe' ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : (tab === 'sudoku' || tab === 'kreuz') && M.pen ? `gelöst (inkl. +${Math.round(M.pen / 1000)} s Strafzeit)!` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
+    if (tab === 'mwoche') return `<div class="rx-done"><div style="font-size:54px">🏋️</div><div class="big">${M.sc} richtig!</div><p class="note">in 90 Sekunden · Die nächste Wochenprüfung gibt es in ${weekLeft(M.weekLeft)}.</p></div>`;
+    return `<div class="rx-done"><div style="font-size:54px">🎉</div><div class="big">${isMB(tab) ? `${M.sc} richtig!` : fmt(M.ms)}</div><p class="note">${tab === 'mathe' ? 'in 60 Sekunden' : tab === 'verb' ? `gelöst mit ${M.miss || 0} Fehler${M.miss === 1 ? '' : 'n'}` : (tab === 'sudoku' || tab === 'kreuz') && M.pen ? `gelöst (inkl. +${Math.round(M.pen / 1000)} s Strafzeit)!` : 'gelöst!'} · Morgen gibt es ein neues Rätsel.</p>${extra}</div>`;
   }
   function playHTML(M) {
     if (tab === 'sudoku') {
@@ -194,8 +210,8 @@
         <form class="tf-f" data-tf autocomplete="off"><input data-tfin maxlength="60" placeholder="Deine seltene Antwort …" enterkeyhint="go" autocapitalize="sentences"><button class="btn" type="submit">🤿</button></form>
         <div class="row" style="justify-content:center"><button class="btn ghost small" data-tfx="skip">Weiß nichts – überspringen</button></div>${tfList(M, false)}`;
     }
-    if (tab === 'mathe') {
-      const B = T.mb || (T.mb = { P: mathe(M.seed), i: 0, inp: '', ans: [], t0: Date.now() - (M.dur - (M.left || 0)) });
+    if (isMB(tab)) {
+      const B = T[mbK()] || (T[mbK()] = { P: tab === 'mwoche' ? matheHard(M.seed) : mathe(M.seed), dur: M.dur, i: 0, inp: '', ans: [], t0: Date.now() - (M.dur - (M.left || 0)) });
       const P = B.P[B.i];
       return `<div class="mb-bar"><i data-mbbar style="width:100%"></i></div><div class="mb-sc">✓ ${B.i} richtig</div><div class="mb-q" data-mbq>${P[0]} ${P[1]} ${P[2]}</div><div class="mb-in" data-mbin>${B.inp || '?'}</div>
         <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-mbn="${n}">${n}</button>`).join('')}<button data-mbn="back" style="grid-column:span 5">⌫ Löschen</button></div>`;
@@ -320,7 +336,7 @@
     clearInterval(tick); tick = null;
     if (!M.started || M.done || M.failed) return;
     const ck = tab + ':' + M.el; if (!T.clk || T.clk.k !== ck) T.clk = { k: ck, t0: Date.now() - (M.el || 0) }; const t0 = T.clk.t0; // Uhr springt beim Neuzeichnen nicht zurück
-    if (tab === 'mathe') { tick = setInterval(mbTick, 100); return; }
+    if (isMB(tab)) { tick = setInterval(mbTick, 100); return; }
     if (tab === 'tief') {
       const end = Date.now() + (M.left || 0), inp = page.querySelector('[data-tfin]'); if (inp) inp.focus();
       tick = setInterval(() => { const left = end - Date.now(), bar = page.querySelector('[data-tfbar]'); if (bar) bar.style.width = Math.max(0, left / (M.dur || 30000) * 100) + '%'; if (left <= 0 && !T.tfBusy) { clearInterval(tick); tfSend({ skip: 1 }); } }, 100);
@@ -429,12 +445,14 @@
   }
   /* Mathe-Blitz */
   function mbTick() {
-    const B = T.mb; if (!B) return; const left = Math.max(0, 60000 - (Date.now() - B.t0));
-    const bar = page.querySelector('[data-mbbar]'); if (bar) bar.style.width = (left / 600) + '%';
-    if (left <= 0 && !B.sent) { B.sent = true; clearInterval(tick); call('rx_submit', { kind: 'mathe', a: B.ans }).then(() => load()); }
+    const B = T[mbK()]; if (!B) return; const dur = B.dur || 60000, left = Math.max(0, dur - (Date.now() - B.t0));
+    const bar = page.querySelector('[data-mbbar]'); if (bar) bar.style.width = (left / dur * 100) + '%';
+    if (left <= 0 && !B.sent) { B.sent = true; clearInterval(tick); call('rx_submit', { kind: tab, a: B.ans }).then(() => load()); }
   }
+  // Läuft eine Mathe-Runde in einem anderen Reiter ab, wird sie trotzdem pünktlich abgegeben
+  setInterval(() => { for (const [k, kind] of [['mb', 'mathe'], ['mw', 'mwoche']]) { const B = T[k]; if (!B || B.sent || kind === tab || Date.now() - B.t0 < (B.dur || 60000)) continue; B.sent = true; call('rx_submit', { kind, a: B.ans }).then(() => load()); } }, 1000);
   function mbKey(n) {
-    const B = T.mb; if (!B || B.sent) return;
+    const B = T[mbK()]; if (!B || B.sent) return;
     if (n === 'back') B.inp = B.inp.slice(0, -1); else if (B.inp.length < 5) B.inp += n;
     const P = B.P[B.i], el = page.querySelector('[data-mbin]');
     if (Number(B.inp) === P[3]) { B.ans.push(P[3]); B.i++; B.inp = ''; if (el) { el.textContent = '✓'; el.classList.add('ok'); } setTimeout(() => { if (!page.querySelector('[data-mbq]')) return; const Q = B.P[B.i]; const q2 = page.querySelector('[data-mbq]'); q2.textContent = `${Q[0]} ${Q[1]} ${Q[2]}`; q2.style.animation = 'none'; void q2.offsetWidth; q2.style.animation = ''; const i2 = page.querySelector('[data-mbin]'); i2.classList.remove('ok'); i2.textContent = '?'; page.querySelector('.mb-sc').textContent = `✓ ${B.i} richtig`; }, 120); }
@@ -446,7 +464,7 @@
   }
   async function start() {
     const r = await call('rx_start', { kind: tab }); if (r.error) { say(r.error); return; }
-    S.mine[tab] = r; delete T[{ sudoku: 'sd', nono: 'nn', verb: 'vb', mathe: 'mb', tief: 'tf', memory: 'mm', kasten: 'kb', kreuz: 'kw' }[tab]]; render();
+    S.mine[tab] = r; delete T[{ sudoku: 'sd', nono: 'nn', verb: 'vb', mathe: 'mb', mwoche: 'mw', tief: 'tf', memory: 'mm', kasten: 'kb', kreuz: 'kw' }[tab]]; render();
   }
   function open(kind) {
     if (!page) {
@@ -506,7 +524,7 @@
     const sg = tab === 'sudoku' && sdG();
     if (sg) { if (/^[1-9]$/.test(e.key)) sdSet(Number(e.key)); else if (e.key === 'Backspace' || e.key === 'Delete') sdSet(0);
       else if (e.key.startsWith('Arrow')) { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key]; sg.sel = Math.max(0, Math.min(80, (sg.sel < 0 ? 0 : sg.sel) + d)); sdPaint(); e.preventDefault(); } }
-    if (tab === 'mathe' && T.mb) { if (/^[0-9]$/.test(e.key)) mbKey(e.key); else if (e.key === 'Backspace') mbKey('back'); }
+    if (isMB(tab) && T[mbK()]) { if (/^[0-9]$/.test(e.key)) mbKey(e.key); else if (e.key === 'Backspace') mbKey('back'); }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (tab === 'kasten' && T.kb && S && !S.mine.kasten.done) { if (/^[a-zA-Z]$/.test(e.key)) kbAdd(e.key.toUpperCase()); else if (e.key === 'Backspace') { kbBack(); e.preventDefault(); } else if (e.key === 'Enter' && T.kb.cur.length >= 3) kbSend({ w: T.kb.cur }); }
     if (tab === 'kreuz' && T.kw && S && !S.mine.kreuz.done) {

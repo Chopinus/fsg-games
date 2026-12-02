@@ -77,6 +77,24 @@ function mathe(seed, n = 80) {
   return out;
 }
 const MATHE_MS = 60000;
+/* ---------- Mathe-Wochenprüfung (Spieler-Idee v95): einmal pro Woche, schwerer, 90 Sekunden, mehr EP ---------- */
+// Woche wie in hublevel.js: Montag 0 Uhr bis Sonntag 24 Uhr deutscher Zeit. Gespeichert in acc.rxw = { w: woche, k: { mwoche: {...} } } (acc.rx wird täglich geleert).
+const WEEK0 = Date.UTC(2026, 10, 16) - 3600e3;
+const weekNo = (t = Date.now()) => Math.floor((t - WEEK0) / (7 * 864e5));
+const MW_MS = 90000;
+function matheHard(seed, n = 80) {
+  const R = rng(seed), out = [];
+  for (let i = 0; i < n; i++) {
+    const lv = Math.min(4, Math.floor(i / 5)), x = R(), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+    let a, b, op, res;
+    if (x < 0.2) { a = ri(20 + lv * 30, 99 + lv * 100); b = ri(20, 99 + lv * 60); op = '+'; res = a + b; }
+    else if (x < 0.4) { a = ri(50 + lv * 40, 150 + lv * 120); b = ri(15, a - 5); op = '−'; res = a - b; }
+    else if (x < 0.7) { a = ri(6, 12 + lv * 3); b = ri(6, 9 + lv * 2); op = '×'; res = a * b; }
+    else { b = ri(3, 9 + lv * 2); res = ri(6, 12 + lv * 3); a = b * res; op = ':'; }
+    out.push([a, op, b, res]);
+  }
+  return out;
+}
 /* ---------- Tieftauchen (Spieler-Idee v74, nach „Krillion“): 7 Kategorien, je 30 s, möglichst seltene Antwort ---------- */
 const TS = require('./tiefsee.js');
 const TIEF_MS = 30000, TIEF_N = 7;
@@ -109,8 +127,9 @@ const KWD = require('./kreuzwort.js');
 const KW_PEN = 10000; // Strafzeit pro falscher Prüfung
 function kreuz(d) { return memo('w' + d, () => { const [g, clues] = KWD.KW[((d % KWD.KW.length) + KWD.KW.length) % KWD.KW.length], P = KWD.parse(g); return { sol: g.replace(/\//g, ''), rows: P.rows, cols: P.cols, num: P.num, clues: P.words.map(w => ({ n: w.n, dir: w.dir, len: w.w.length, c: clues[w.w], cells: w.cells })) }; }); }
 
-const KINDS = { sudoku: 'Sudoku', nono: 'Nonogramm', verb: 'Verbindungen', mathe: 'Mathe-Blitz', tief: 'Tieftauchen', memory: 'Memory', kasten: 'Buchstabenkasten', kreuz: 'Mini-Kreuzworträtsel' };
+const KINDS = { sudoku: 'Sudoku', nono: 'Nonogramm', verb: 'Verbindungen', mathe: 'Mathe-Blitz', tief: 'Tieftauchen', mwoche: 'Mathe-Wochenprüfung', memory: 'Memory', kasten: 'Buchstabenkasten', kreuz: 'Mini-Kreuzworträtsel' };
 function rxOf(acc) { const d = dayStr(); if (!acc.rx || acc.rx.d !== d) acc.rx = { d, k: {} }; return acc.rx; }
+function rxwOf(acc) { const w = weekNo(); if (!acc.rxw || acc.rxw.w !== w) acc.rxw = { w, k: {} }; return acc.rxw; }
 let topC = null, topT = 0;
 function tops(accounts, isTester) {
   if (topC && Date.now() - topT < 5000) return topC;
@@ -119,6 +138,9 @@ function tops(accounts, isTester) {
     const X = a && a.rx; if (!X || X.d !== d || isTester(k)) continue;
     for (const kind of Object.keys(T)) { const e = X.k[kind]; if (e && e.done && e.rank !== false) T[kind].push({ name: a.name, ms: e.ms || 0, sc: e.sc || 0, miss: e.miss || 0 }); }
   }
+  const w = weekNo(); // Wochen-Rangliste
+  for (const [k, a] of Object.entries(accounts)) { const e = a && a.rxw && a.rxw.w === w && a.rxw.k.mwoche; if (e && e.done && !isTester(k)) T.mwoche.push({ name: a.name, ms: e.ms || 0, sc: e.sc || 0, miss: 0 }); }
+  T.mwoche.sort((a, b) => b.sc - a.sc || a.ms - b.ms);
   T.sudoku.sort((a, b) => a.ms - b.ms); T.nono.sort((a, b) => a.ms - b.ms);
   T.verb.sort((a, b) => a.miss - b.miss || a.ms - b.ms); T.mathe.sort((a, b) => b.sc - a.sc || a.ms - b.ms); T.tief.sort((a, b) => b.sc - a.sc || a.ms - b.ms);
   T.memory.sort((a, b) => a.sc - b.sc || a.ms - b.ms); T.kasten.sort((a, b) => a.sc - b.sc || a.ms - b.ms); T.kreuz.sort((a, b) => a.ms - b.ms);
@@ -130,6 +152,7 @@ function pub(kind, e, d) {
   if (kind === 'sudoku') out.puz = sudoku(d).puz;
   if (kind === 'nono') { const N = nono(d); out.rows = N.rows; out.cols = N.cols; if (out.done) { out.name = N.name; out.bits = N.bits; } }
   if (kind === 'verb') { const V = verb(d); out.words = V.words; out.found = ((e && e.found) || []).map(i => V.groups[i]); out.missLeft = 4 - ((e && e.miss) || 0); if (out.done || out.missLeft <= 0) out.groups = V.groups; out.failed = !!(e && e.failed); }
+  if (kind === 'mwoche') { out.seed = e && e.seed; out.left = e && e.t0 && !e.done ? Math.max(0, e.t0 + MW_MS - Date.now()) : null; out.dur = MW_MS; out.nr = weekNo() + 1; out.weekLeft = WEEK0 + (weekNo() + 1) * 7 * 864e5 - Date.now(); }
   if (kind === 'mathe') { out.seed = e && e.seed; out.left = e && e.t0 && !e.done ? Math.max(0, e.t0 + MATHE_MS - Date.now()) : null; out.dur = MATHE_MS; }
   if (kind === 'tief') {
     const Q = tief(d), ans = (e && e.ans) || [];
@@ -145,12 +168,12 @@ function pub(kind, e, d) {
 }
 // Fertig: Ereignis für Hub-Level melden (Callback aus konten.js)
 function action(act, key, acc, body, accounts, markDirty, isTester, onSolve) {
-  const d = dayNo(), X = rxOf(acc);
-  if (act === 'rx_state') return [200, { nr: d + 1, mine: Object.fromEntries(Object.keys(KINDS).map(k => [k, pub(k, X.k[k], d)])), top: tops(accounts, isTester), kinds: KINDS }];
+  const d = dayNo(), XD = rxOf(acc), XW = rxwOf(acc), XOf = k => (k === 'mwoche' ? XW : XD);
+  if (act === 'rx_state') return [200, { nr: d + 1, mine: Object.fromEntries(Object.keys(KINDS).map(k => [k, pub(k, XOf(k).k[k], d)])), top: tops(accounts, isTester), kinds: KINDS }];
   const kind = String(body.kind || ''); if (!KINDS[kind]) return [400, { error: 'Unbekanntes Rätsel.' }];
-  const e = X.k[kind] || (X.k[kind] = {});
+  const X = XOf(kind), e = X.k[kind] || (X.k[kind] = {});
   if (act === 'rx_start') {
-    if (!e.t0) { e.t0 = Date.now(); if (kind === 'tief') { e.pt = e.t0; e.ans = []; } if (kind === 'mathe') e.seed = (d * 1000003 + Math.floor(Math.random() * 1e6)) >>> 0; markDirty(); }
+    if (!e.t0) { e.t0 = Date.now(); if (kind === 'tief') { e.pt = e.t0; e.ans = []; } if (kind === 'mathe' || kind === 'mwoche') e.seed = (d * 1000003 + Math.floor(Math.random() * 1e6)) >>> 0; markDirty(); }
     return [200, pub(kind, e, d)];
   }
   // Sudoku: Eingaben gegen die echte Lösung prüfen – kostet 15 s Strafzeit (fair für die Rangliste)
@@ -237,5 +260,10 @@ function action(act, key, acc, body, accounts, markDirty, isTester, onSolve) {
     const P = mathe(e.seed); let sc = 0; for (let i = 0; i < ans.length; i++) { if (ans[i] === P[i][3]) sc++; else break; }
     e.sc = Date.now() - e.t0 > MATHE_MS + 8000 ? 0 : sc; solved(); e.ms = Math.min(e.ms, MATHE_MS); return [200, pub(kind, e, d)];
   }
+  if (kind === 'mwoche') { // wie Mathe-Blitz: Startwert beim Start, Prüfung beim Abgeben, zu späte Abgabe = 0
+    const ans = Array.isArray(body.a) ? body.a.slice(0, 80).map(n => Number(n)) : [];
+    const P = matheHard(e.seed); let sc = 0; for (let i = 0; i < ans.length; i++) { if (ans[i] === P[i][3]) sc++; else break; }
+    e.sc = Date.now() - e.t0 > MW_MS + 8000 ? 0 : sc; solved(); e.ms = Math.min(e.ms, MW_MS); return [200, pub(kind, e, d)];
+  }
 }
-module.exports = { action, mathe, KINDS };
+module.exports = { action, mathe, matheHard, KINDS };

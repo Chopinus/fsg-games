@@ -144,7 +144,7 @@
     lichtrad: 'action', arena: 'action', minigolf: 'action', casino: 'action',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich',
     lichtrad: 'action', arena: 'action', casino: 'action',
-    wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich', memory: 'taeglich', kasten: 'taeglich', kreuz: 'taeglich',
+    wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich', memory: 'taeglich', kasten: 'taeglich', kreuz: 'taeglich', mwoche: 'taeglich',
     ritter: 'welten', turmwacht: 'welten', dungeon: 'welten', insel: 'welten', welt: 'welten',
   };
   const G = k => (typeof GAMES !== 'undefined' ? GAMES.find(g => g.key === k) : null);
@@ -162,6 +162,7 @@
       { k: 'memory', t: 'Tages-Memory', s: '18 Paare, für alle dieselbe Kartenlage – wer findet heute alle mit den wenigsten Zügen?', art: '<span class="rx-art">' + ['🍎', '', '🦊', '', '🍎', '', '🦊', '', ''].map(x => `<i class="${x ? 'f' : ''}">${x}</i>`).join('') + '</span>', act: 'data-rx-open="memory"', btn: 'Aufdecken', day: 1, neu: 1, g: 'linear-gradient(135deg,#4a2a7a,#1c1236)', cats: ['taeglich'] },
       { k: 'kasten', t: 'Buchstabenkasten', s: '12 Buchstaben um einen Kasten: Verkette Wörter, bis alle Buchstaben benutzt sind – mit möglichst wenigen Wörtern.', art: '<span style="display:grid;place-items:center;width:64px;height:64px;border:3px solid #fff;border-radius:6px;font:800 22px var(--body);color:#ffb547;box-shadow:0 0 18px rgba(255,181,71,.5)">ABC</span>', act: 'data-rx-open="kasten"', btn: 'Rätseln', day: 1, neu: 1, g: 'linear-gradient(135deg,#7a2a4a,#2a0f1c)', cats: ['taeglich'] },
       { k: 'kreuz', t: 'Mini-Kreuzworträtsel', s: 'Ein kleines Kreuzworträtsel mit deutschen Hinweisen – jeden Tag ein neues. Wer ist am schnellsten?', art: '<span class="rx-art">' + ['K', 'U', 'H', '', '', 'A', 'T', '', 'L'].map(x => `<i style="${x ? 'background:#fff;color:#1b1400' : 'background:#1b1630'}">${x}</i>`).join('') + '</span>', act: 'data-rx-open="kreuz"', btn: 'Rätseln', day: 1, neu: 1, g: 'linear-gradient(135deg,#2a4a7a,#0f1c36)', cats: ['taeglich'] },
+      { k: 'mwoche', t: 'Mathe-Wochenprüfung', s: 'Einmal pro Woche: 90 Sekunden schwere Rechenaufgaben – eigene Wochen-Rangliste und 150 EP.', art: '<span style="font:400 34px var(--display);color:#ff8a3d;text-shadow:0 0 18px rgba(255,138,61,.6)">17×13</span>', act: 'data-rx-open="mwoche"', btn: 'Antreten', neu: 1, g: 'linear-gradient(135deg,#7a2a00,#2a0e00)', cats: ['taeglich'] },
       { k: 'verb', t: 'Verbindungen', s: '16 Wörter, 4 geheime Gruppen. Finde die Gemeinsamkeiten!', art: '<span class="rx-art" style="grid-template-columns:repeat(4,20px)">' + ['#f9df6d', '#a0c35a', '#b0c4ef', '#ba81c5'].map(c => `<i style="background:${c}"></i>`.repeat(2)).join('') + '</span>', act: 'data-rx-open="verb"', btn: 'Los', day: 1, neu: 1, g: 'linear-gradient(135deg,#5a3d8a,#241840)', cats: ['taeglich'] },
       { ...room('quiz'), g: 'linear-gradient(135deg,#3b2a8a,#1a1440)', cats: ['freunde', 'party', 'top'], big: 1 },
       { ...room('werwolf'), g: 'linear-gradient(160deg,#1c2a6a,#0a0d24)', cats: ['freunde', 'party', 'top'] },
