@@ -143,7 +143,6 @@
     quiz: 'party', werwolf: 'party', agenten: 'party', maler: 'party', slf: 'party', spion: 'party', party: 'party',
     lichtrad: 'action', arena: 'action', minigolf: 'action', casino: 'action',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich',
-    lichtrad: 'action', arena: 'action', casino: 'action',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich', memory: 'taeglich', kasten: 'taeglich', kreuz: 'taeglich', mwoche: 'taeglich',
     ritter: 'welten', turmwacht: 'welten', dungeon: 'welten', insel: 'welten', welt: 'welten',
   };

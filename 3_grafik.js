@@ -307,6 +307,50 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 120, title: 'Spieler-Idee: Mathe-Wochenprüfung', date: '02.12.2026', items: [
+      '🏋️ Einmal pro Woche: 90 Sekunden schwere Rechenaufgaben mit eigener Wochen-Rangliste und 150 EP – der tägliche Mathe-Blitz bleibt wie gewohnt.',
+    ] },
+    { id: 119, title: 'Spieler-Idee: Schach-Coach', date: '02.12.2026', items: [
+      '🎓 Neuer Coach gegen den Schachbot: Er bewertet jeden deiner Züge, und „💡 Tipp“ zeigt den besten Zug als grünen Pfeil.',
+      '📊 Am Ende gibt es eine Auswertung mit Genauigkeit in %. Gegen echte Gegner ist der Coach aus.',
+    ] },
+    { id: 118, title: 'Spieler-Idee: Tägliche Aufgaben im Hub', date: '02.12.2026', items: [
+      '☀️ Zusätzlich zu den Wochen-Aufgaben gibt es jeden Tag 3 Tages-Aufgaben mit Bonus-EP und Countdown bis Mitternacht.',
+    ] },
+    { id: 117, title: 'Spieler-Idee: Minigolf', date: '02.12.2026', items: [
+      '⛳ Neues Spiel Minigolf: 9 Bahnen mit Windmühle, Wassergraben, Teleporter, Schrägen, Sand und Flipper-Pilzen.',
+      '👥 Alle spielen dieselbe Bahn gleichzeitig mit eigenem Ball – 1–8 Spieler, auch allein.',
+      '🎯 Zielen wie mit einer Schleuder: ziehen, Stärke ablesen, loslassen. Punktetafel nach jeder Bahn, es gewinnt, wer die wenigsten Schläge hat.',
+    ] },
+    { id: 116, title: 'Spieler-Idee: Endlos-Sudoku', date: '02.12.2026', items: [
+      '♾️ Im Sudoku-Reiter gibt es jetzt beliebig viele neue Sudokus in leicht, mittel oder schwer zum Üben (ohne Rangliste und EP).',
+    ] },
+    { id: 115, title: 'Spieler-Idee: Neue Tagesrätsel', date: '02.12.2026', items: [
+      '🃏 Tages-Memory: 18 Paare, für alle dieselbe Kartenlage – Rangliste nach Zügen.',
+      '🔤 Buchstabenkasten: Verkette Wörter aus 12 Buchstaben am Kasten und benutze alle mit möglichst wenigen Wörtern.',
+      '✏️ Mini-Kreuzworträtsel mit deutschen Hinweisen – jeden Tag ein neues.',
+    ] },
+    { id: 114, title: 'Spieler-Idee: Neues Brettspiel „Stadtbaron“', date: '02.12.2026', items: [
+      '🏙️ Straßen kaufen, Miete kassieren, Häuser und Paläste bauen – 2–6 Spieler auf einem eigenen Fantasie-Stadtbrett.',
+      '🤖 Allein oder zu zweit? Der Gastgeber füllt mit bis zu 5 Bots auf. Wahlweise mit Zeit- oder Rundenlimit, dann gewinnt das größte Vermögen.',
+      '🤝 Handeln: Tausche Grundstücke und Taler mit Mitspielern und Bots. Wer nicht reagiert, wird nach 30 Sekunden automatisch weitergespielt.',
+    ] },
+    { id: 113, title: 'Spieler-Idee: Vorschau im Casino-Shop', date: '02.12.2026', items: [
+      '👁 Jeden Kosmetik-Artikel kannst du vor dem Kauf anprobieren: Tisch, Abzeichen, Schachbrett und -figuren, Vier gewinnt und Kristallduell.',
+      '🎨 Tischfarben zeigen im Shop zusätzlich ein kleines Farbfeld.',
+    ] },
+    { id: 112, title: 'Spieler-Idee: Jetons an Freunde schenken', date: '02.12.2026', items: [
+      '🎁 Im Bank-Reiter des Casinos kannst du Freunden Jetons schenken – 100 bis 10.000 pro Geschenk, höchstens 20.000 pro Tag gesendet und empfangen.',
+      '🛡️ Schutz vor Missbrauch: nur an Freunde, nicht am Tisch, Konto mindestens 3 Tage alt, und Geschenke zählen nicht für die Rangliste.',
+    ] },
+    { id: 111, title: 'Spieler-Idee: Schach-Warteschlange', date: '02.12.2026', items: [
+      '⚡ Mit „Gegner suchen“ auf der Schach-Kachel wählst du nur die Bedenkzeit – sobald jemand passt, startet die Partie automatisch mit zufälligen Farben.',
+      '👥 Du siehst, wie viele gerade suchen. Gepaart wird zuerst mit ähnlicher Elo, nach 20 Sekunden mit jedem.',
+    ] },
+    { id: 110, title: 'Spieler-Idee: Tieftauchen erkennt mehr Antworten', date: '02.12.2026', items: [
+      '🤿 Über 1.400 zusätzliche Antworten, z. B. Bankkaufmann/Bankkauffrau als Beruf sowie Spülbecken, Wasser und Wasserhahn im Badezimmer.',
+      '🔤 Toleranter bei Wortformen: Mehrzahl, weibliche Formen, ae/oe/ue/ss und „der/die/das“ werden erkannt – Unsinn geht trotzdem nicht durch.',
+    ] },
     { id: 109, title: 'Spieler-Idee: 20 neue Erfolge', date: '29.11.2026', items: [
       '🏅 Statt 29 gibt es jetzt 49 Erfolge – neue Langzeitziele für Stufe 250/300, den Weltenfresser, Aufstiege, Turm-Etagen 50/100, Runen der Stufe X und XV, Meisterschaft, Begleiter und mehr.',
       '💪 Jeder neue Erfolg gibt dauerhaft +1 % Schaden und Leben (die bisherigen bleiben bei +3 %).',
