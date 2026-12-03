@@ -26,6 +26,8 @@ const oldSeason = d => !d || (Number(d.season) || 0) < SEASON;
 const testData = d => !!(d && d.tst);
 
 const PW_RESETS = [
+  // open: altes Passwort ungültig, beim nächsten Einloggen wird das eingegebene Passwort das neue
+  { id: 'pw-2026-12-03-captainisrael', k: 'captain israel', open: true },
   { id: 'pw-2026-11-11-bombrix', k: 'bombrix', salt: '4fbfbe07638ec681af1112f2d95fa9e9', hash: 'dc392f4a9088507bba68c8c0f12914799e5733ebd03b01bf13140b39dbde7c4a' },
 ];
 let accounts = {};   // key (Name klein) -> { name, salt, hash, tokens: [sha256], data, updated }
@@ -60,7 +62,7 @@ async function load() {
   if (reset || Object.values(accounts).some(a => a.season === SEASON)) markDirty();
   if (reset) console.log(`Neue Saison ${SEASON}: ${reset} Spielstände zurückgesetzt`);
   // Einmalige Passwort-Rücksetzungen durch den Admin (nur Salt + Hash, kein Klartext). Alte Anmeldungen werden abgemeldet.
-  for (const r of PW_RESETS) { const a = accounts[r.k]; if (a && !(a.pwResets || []).includes(r.id)) { a.salt = r.salt; a.hash = r.hash; a.tokens = []; (a.pwResets = a.pwResets || []).push(r.id); markDirty(); console.log('Passwort zurückgesetzt: ' + a.name); } }
+  for (const r of PW_RESETS) { const a = accounts[r.k]; if (a && !(a.pwResets || []).includes(r.id)) { if (r.open) a.pwOpen = true; else { a.salt = r.salt; a.hash = r.hash; } a.tokens = []; (a.pwResets = a.pwResets || []).push(r.id); markDirty(); console.log('Passwort zurückgesetzt: ' + a.name); } }
   ready = true;
   console.log(`Spielstände: ${Object.keys(accounts).length} Konten, ${durable ? 'dauerhaft in ' + REPO : 'nur lokal (nicht dauerhaft)'}`);
 }
@@ -897,9 +899,13 @@ async function handle(action, body, ip) {
   }
   if (action === 'login') {
     if (blocked(ip)) return [429, { error: 'Zu viele falsche Versuche. Warte eine Minute.' }];
-    if (!acc || !checkPw(acc, body.pass || '')) { fail(ip); return [401, { error: 'Name oder Passwort stimmt nicht.' }]; }
+    let pwNew = false;
+    if (acc && acc.pwOpen) { // Passwort wurde vom Admin zurückgesetzt: das jetzt eingegebene wird das neue
+      if (String(body.pass || '').length < 4) return [400, { error: 'Dein Passwort wurde zurückgesetzt. Gib ein neues mit mindestens 4 Zeichen ein.' }];
+      acc.salt = crypto.randomBytes(16).toString('hex'); acc.hash = hashPw(String(body.pass), acc.salt); delete acc.pwOpen; pwNew = true;
+    } else if (!acc || !checkPw(acc, body.pass || '')) { fail(ip); return [401, { error: 'Name oder Passwort stimmt nicht.' }]; }
     const token = newToken(acc); markDirty();
-    return [200, { name: acc.name, token, data: acc.data, updated: acc.updated, durable, tester: isTester(key) }];
+    return [200, { pwNew, name: acc.name, token, data: acc.data, updated: acc.updated, durable, tester: isTester(key) }];
   }
   if (action === 'session') { // angemeldet bleiben: Konto aus dem Hub in einem Spiel übernehmen
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
