@@ -90,6 +90,18 @@
   .hx-quest{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
   .hx-quest.d{border-color:#27a06a;background:linear-gradient(90deg,rgba(39,160,106,.18),var(--surface))}
   .hx-quest .bar{grid-column:1/-1;height:8px;border-radius:99px;background:#2e2742;overflow:hidden}.hx-quest .bar i{display:block;height:100%;background:linear-gradient(90deg,#3dff8a,#22c4ff)}
+  .hx-tl{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:2px 9px;border-radius:99px;background:#3a2f12;border:1px solid #8a6a1f;color:#ffd75e;font:800 12px var(--body);cursor:pointer}
+  .hx-tl:hover{background:#4a3c15}
+  .hbav{margin-right:3px}
+  .hx-tabs{display:flex;flex-wrap:wrap;gap:6px}.hx-tabs button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 12px;font:800 13px var(--body);color:var(--fg);cursor:pointer}.hx-tabs button.on{background:var(--accent);color:#1b1726;border-color:var(--accent)}
+  .hx-shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .hx-it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:center}
+  .hx-it .e{font-size:30px;line-height:1.1}.hx-it b{font-size:13px}.hx-it.on{border-color:#3dff8a;box-shadow:0 0 0 1px #3dff8a inset}
+  .hx-it button{border:0;border-radius:99px;padding:5px 10px;font:800 12px var(--body);cursor:pointer;background:#ffb547;color:#2a1a00}
+  .hx-it button.own{background:#2e2742;color:var(--fg)}.hx-it button:disabled{opacity:.45;cursor:default}
+  .hx-tx{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:440px){.hx-tx{grid-template-columns:1fr}}
+  .hx-tx div{padding:12px;border-radius:14px;background:linear-gradient(135deg,#2a2140,#1f1930);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+  .hx-tx button{align-self:flex-start;border:0;border-radius:99px;padding:6px 12px;font:800 12px var(--body);cursor:pointer;background:#ffb547;color:#2a1a00}.hx-tx button:disabled{opacity:.45;cursor:default}
   .hx-cols{display:flex;flex-wrap:wrap;gap:6px}
   .hx-cols button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 12px;font:800 13px var(--body);color:var(--fg);cursor:pointer}
   .hx-cols button.on{outline:2px solid var(--accent)}.hx-cols button:disabled{opacity:.4}
@@ -313,7 +325,7 @@
     const box = q('[data-hxlv]'); if (!box || !LV) return;
     const p = Math.round((LV.into / LV.need) * 100);
     box.innerHTML = `<div class="hx-lv" data-hxquests><div class="hx-ring" style="--p:${p}"><b>${LV.lv}</b></div>
-      <div><b>Level ${LV.lv} · ${esc2(LV.title)}</b><div class="bar"><i style="width:${p}%"></i></div><small>${LV.into} / ${LV.need} EP bis Level ${LV.lv + 1}</small></div>
+      <div><b>Level ${LV.lv} · ${esc2(LV.ttl || LV.title)}</b><div class="bar"><i style="width:${p}%"></i></div><small>${LV.into} / ${LV.need} EP bis Level ${LV.lv + 1}</small><br><span class="hx-tl" data-hxshop title="Taler-Laden öffnen">💰 ${LV.tl || 0} Taler · Laden ›</span></div>
       <div style="text-align:right"><small>Wochen-Aufgaben</small><div class="hx-q">${LV.quests.map(x => `<i class="${x.done ? 'd' : ''}"></i>`).join('')}</div>${LV.daily ? `<div class="hx-q day" title="Tages-Aufgaben"><small style="font-size:9px;line-height:8px">☀️</small>${LV.daily.map(x => `<i class="${x.done ? 'd' : ''}"></i>`).join('')}</div>` : ''}</div></div>`;
   }
   function panel() {
@@ -327,6 +339,7 @@
       ${LV.daily ? `<p class="note">Neue Tages-Aufgaben in <b data-hxcd>${cd()}</b> · Für alle gleich, um Mitternacht gibt es neue.</p>${LV.daily.map(qHTML).join('')}<h2>📜 Wochen-Aufgaben</h2>` : ''}
       <p class="note">Neue Aufgaben in ${d} T ${hh} Std. · Jede erledigte Aufgabe gibt Bonus-EP.</p>
       ${LV.quests.map(qHTML).join('')}
+      <h2>💰 Hub-Taler: ${LV.tl || 0}</h2><p class="note">Jede erledigte Aufgabe bringt auch Taler (Tages-Aufgabe +${LV.tlr ? LV.tlr.daily : 10}, alle drei +${LV.tlr ? LV.tlr.dailyAll : 20} extra, Wochen-Aufgabe +${LV.tlr ? LV.tlr.weekly : 30}).</p><button class="btn small" data-hxshop style="align-self:flex-start">🛒 Zum Taler-Laden</button>
       <h2>🎨 Namensfarbe</h2><p class="note">Wird in Runden und Lobbys neben deinem Level angezeigt.</p>
       <div class="hx-cols">${LV.colors.map(c => `<button data-hxcol="${c.id}" class="${LV.nc === c.id ? 'on' : ''}" ${LV.lv < c.lv ? 'disabled' : ''}><span class="hbn ${['gold', 'fire', 'rainbow', 'galaxy'].includes(c.css) ? 'nc-' + c.css : ''}" style="${c.css && !['gold', 'fire', 'rainbow', 'galaxy'].includes(c.css) ? 'color:' + c.css : ''}">${esc2(c.n)}</span>${LV.lv < c.lv ? ` · Lv ${c.lv}` : ''}</button>`).join('')}</div>
       <h2>🏅 Titel</h2><p class="note">${LV.titles.map(([l, n]) => `<span style="${LV.lv >= l ? 'color:var(--accent);font-weight:800' : ''}">Lv ${l} ${esc2(n)}</span>`).join(' · ')}</p>
@@ -340,10 +353,39 @@
   }
   document.addEventListener('click', e => {
     const sh = e.target.closest('.hx-sec[data-hxc]'); if (sh) { const b = q(`.hx-cats [data-hxc="${sh.dataset.hxc}"]`); if (b) b.click(); }
+    if (e.target.closest('[data-hxshop]')) { const op = e.target.closest('.hx-panel'); if (op) op.remove(); shop(); return; }
     if (e.target.closest('[data-hxquests]')) panel();
     if (e.target.closest('[data-hxrooms]')) { const r = q('#rooms'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     if (e.target.closest('[data-hxacct]')) { const b = q('[data-acct="open"]'); if (b) { b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
   });
+  // Spieler-Ideen v78, v96, v97: Taler-Laden (Profilbilder, Titel, Minigolf) und Tausch in Casino-Jetons / Kristallduell-Funken
+  let shopTab = 'av';
+  function shop() {
+    if (!LV || !LV.shop) return;
+    const P = document.createElement('div'); P.className = 'hx-panel'; document.body.appendChild(P);
+    const T = LV.tlr || {}, render = () => {
+      const S = LV.shop, own = new Set(LV.own || []), eq = LV.eq || {}, cat = S[shopTab] ? shopTab : 'av';
+      const item = x => { const has = own.has(cat + ':' + x.id), on = has && eq[cat] === x.id;
+        return `<div class="hx-it ${on ? 'on' : ''}">${x.e ? `<span class="e">${x.e}</span>` : `<span class="e">🏅</span>`}<b>${esc2(x.n)}</b>
+          ${has ? `<button class="own" data-hxeq="${x.id}">${on ? '✓ Angelegt' : 'Anlegen'}</button>` : `<button data-hxbuy="${x.id}" ${LV.tl < x.p ? 'disabled' : ''}>${x.p} 💰 kaufen</button>`}</div>`; };
+      P.innerHTML = `<div class="hx-sheet"><div class="row" style="justify-content:space-between;align-items:center"><h2>🛒 Taler-Laden</h2><button class="btn ghost small" data-hxx>✕</button></div>
+        <div class="hx-quest"><b style="font-size:20px">💰 ${LV.tl} Taler</b><span class="note">insgesamt ${LV.tls || 0}</span>
+          <small class="note" style="grid-column:1/-1">So gibt es Taler: +${T.round} pro Runde im Hub (Sieg +${T.win}, höchstens ${T.roundCap} am Tag – heute ${LV.dtl || 0}), +${T.daily} pro Tages-Aufgabe, +${T.dailyAll} wenn alle drei erledigt sind, +${T.weekly} pro Wochen-Aufgabe und +${T.level} pro Level-Aufstieg.</small></div>
+        <h2>🔁 Tauschen</h2><div class="hx-tx">${Object.entries(LV.tausch || {}).map(([k, x]) => `<div><b>${x.e} ${esc2(x.t)}</b><span class="note">für ${x.p} Taler · heute noch ${Math.max(0, x.left)}×</span><button data-hxtx="${k}" ${x.left <= 0 || LV.tl < x.p ? 'disabled' : ''}>Tauschen</button></div>`).join('')}</div>
+        <div class="hx-tabs">${Object.entries(S).map(([k, c]) => `<button data-hxtab="${k}" class="${k === cat ? 'on' : ''}">${esc2(c.n)}</button>`).join('')}</div>
+        <p class="note">${esc2(S[cat].t)}${eq[cat] ? ` <button class="btn ghost small" data-hxeq="">Ablegen</button>` : ''}</p>
+        <div class="hx-shop">${S[cat].items.map(item).join('')}</div></div>`;
+    };
+    render();
+    const upd = (r, msg) => { if (r.error) { toast(r.error === 'login' ? 'Bitte melde dich an.' : r.error === 'net' ? 'Keine Verbindung.' : r.error); return; } LV = r; render(); lvCard(); if (msg) toast(msg); };
+    P.addEventListener('click', async e => {
+      if (e.target === P || e.target.closest('[data-hxx]')) { P.remove(); return; }
+      const tb = e.target.closest('[data-hxtab]'); if (tb) { shopTab = tb.dataset.hxtab; render(); return; }
+      const b = e.target.closest('[data-hxbuy]'); if (b && !b.disabled) { b.disabled = true; upd(await call('hub_buy', { cat: shopTab, id: b.dataset.hxbuy }), 'Gekauft und angelegt! 🎉'); return; }
+      const q2 = e.target.closest('[data-hxeq]'); if (q2) { const id = q2.dataset.hxeq, cur = (LV.eq || {})[shopTab]; upd(await call('hub_equip', { cat: shopTab, id: id === cur ? '' : id }), id && id !== cur ? 'Angelegt – sichtbar ab deiner nächsten Runde.' : 'Abgelegt.'); return; }
+      const tx = e.target.closest('[data-hxtx]'); if (tx && !tx.disabled) { tx.disabled = true; const r = await call('hub_tausch', { k: tx.dataset.hxtx }); upd(r, r.got ? `Getauscht: ${r.got} gutgeschrieben!` : ''); }
+    });
+  }
   function levelUp(lv) {
     const o = document.createElement('div'); o.className = 'hx-up';
     o.innerHTML = `<div><div style="font:400 26px var(--display);color:#fff">LEVEL UP!</div><div class="n">${lv}</div><div style="color:#fff;font-weight:800">${LV ? esc2(LV.title) : ''}</div><p class="note" style="color:#ddd">Tippen zum Schließen</p></div>`;
@@ -353,7 +395,8 @@
   window.addEventListener('fsg-hubxp', e => {
     const m = e.detail || {}; const t = document.createElement('div'); t.className = 'hx-xp'; t.textContent = `+${m.g} EP${m.win ? ' · Sieg! 🏆' : ''}`;
     document.body.appendChild(t); setTimeout(() => t.remove(), 2700);
-    const old = LV && LV.lv; setTimeout(async () => { const r = await call('hub_state'); if (r.error) return; LV = r; lvCard(); if (old && r.lv > old) levelUp(r.lv); }, 600);
+    const old = LV && LV.lv, oldTl = LV ? LV.tl || 0 : null; setTimeout(async () => { const r = await call('hub_state'); if (r.error) return; LV = r; lvCard(); if (old && r.lv > old) levelUp(r.lv);
+      if (oldTl != null && (r.tl || 0) > oldTl) { const t2 = document.createElement('div'); t2.className = 'hx-xp'; t2.style.bottom = '140px'; t2.textContent = `+${r.tl - oldTl} 💰 Taler`; document.body.appendChild(t2); setTimeout(() => t2.remove(), 2700); } }, 600);
   });
   window.addEventListener('fsg-konto', () => setTimeout(lvLoad, 300));
   // Zahlen im Kopf: offene Runden

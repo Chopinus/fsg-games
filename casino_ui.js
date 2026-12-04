@@ -544,7 +544,7 @@
       <div class="cz-ltabs">${[...(W.job ? [['work', '⛏️ Schicht']] : []), ['games', '🎰 Spiele'], ['shop', '🛍️ Shop'], ['bank', '🏦 Bank' + (debt ? ' · ' + short(debt) : '')], ['board', '🏆 Rangliste']].map(([k, t]) => `<button class="cz-btn small ${lobbyTab === k ? '' : 'dark'}" data-cz-tab="${k}">${t}</button>`).join('')}</div>
       ${lobbyTab === 'work' ? workHTML() : lobbyTab === 'shop' ? shopHTML() : lobbyTab === 'bank' ? bankHTML() : lobbyTab === 'board' ? '<div class="cz-sec">🏆 Rangliste</div><div id="czBoard"></div>' : `<div class="cz-toprow" style="justify-content:flex-start">
         ${CZ && CZ.lim ? `<span class="cz-note cz-lim">🔰 Neues Konto: Höchsteinsatz <b>${fmtN(CZ.lim)}</b> pro Runde${CZ.limNext ? ` · ab ${new Date(CZ.limNext).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} Uhr ${CZ.limNextN ? fmtN(CZ.limNextN) : 'unbegrenzt'}` : ''} – nach 24 Stunden unbegrenzt.</span>` : ''}
-        ${bonus ? '<button class="cz-btn small" data-cz="bonus">🎁 Tagesbonus: 2.000 Jetons</button>' : '<span class="cz-note">Tagesbonus abgeholt – morgen gibt es neuen.</span>'}
+        ${bonus ? '<button class="cz-btn small" data-cz="bonus">🎁 Tagesbonus: 2.000 Jetons</button>' : '<span class="cz-note">Tagesbonus abgeholt – morgen gibt es neuen.</span>'}<span class="cz-note">💰 Mehr Jetons: Hub-Taler aus Runden und Tages-Aufgaben im Taler-Laden des Hubs tauschen.</span>
         ${helpOk ? '<button class="cz-btn small dark" data-cz="help">Pleite? 1.000 Jetons Starthilfe</button>' : ''}
       </div>
       ${nick() ? '' : '<div class="cz-nick"><input id="czNick" maxlength="16" placeholder="Dein Name am Tisch"><button class="cz-btn small" data-cz="nick">Speichern</button></div>'}

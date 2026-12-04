@@ -1036,12 +1036,23 @@ async function handle(action, body, ip) {
     const pk = Object.keys(K.p); if (pk.length > 15) for (const k of pk.sort((a, b) => (K.p[a].t || 0) - (K.p[b].t || 0)).slice(0, pk.length - 15)) delete K.p[k];
     markDirty(); return [200, { done: K.done, p: K.p }];
   }
-  if (['hub_state', 'hub_color', 'hub_favs', 'rx_state', 'rx_start', 'rx_submit', 'rx_check', 'td_submit', 'td_top'].includes(action)) { // Hub-Level, Tagesrätsel, Turmwacht
+  if (['hub_state', 'hub_color', 'hub_favs', 'hub_buy', 'hub_equip', 'hub_tausch', 'rx_state', 'rx_start', 'rx_submit', 'rx_check', 'td_submit', 'td_top'].includes(action)) { // Hub-Level, Tagesrätsel, Turmwacht
     if (action === 'td_top') return [200, { top: tdTop() }];
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Melde dich im Game Hub an, um mitzumachen.' }];
     if (action === 'hub_state') { const st = HUB.state(acc); markDirty(); return [200, { ...st, favs: acc.favs || null }]; }
     if (action === 'hub_favs') { const f = Array.isArray(body.favs) ? [...new Set(body.favs.map(x => String(x).replace(/[^a-z0-9_]/gi, '').slice(0, 20)).filter(Boolean))].slice(0, 40) : []; acc.favs = f; markDirty(); return [200, { favs: f }]; } // Lieblingsspiele im Hub
     if (action === 'hub_color') { const e = HUB.setColor(acc, String(body.c || '')); if (e) return [400, { error: e }]; markDirty(); return [200, HUB.state(acc)]; }
+    // Spieler-Ideen v78, v96, v97: Taler-Laden und Tausch in Casino-Jetons / Kristallduell-Funken
+    if (action === 'hub_buy' || action === 'hub_equip') { const cat = String(body.cat || '').slice(0, 4), id = String(body.id || '').slice(0, 20); const e = action === 'hub_buy' ? HUB.buy(acc, cat, id) : HUB.equip(acc, cat, id); if (e) return [400, { error: e }]; markDirty(); return [200, HUB.state(acc)]; }
+    if (action === 'hub_tausch') {
+      const kind = String(body.k || ''), chk = HUB.tauschCheck(acc, kind); if (chk.error) return [409, { error: chk.error }];
+      if (kind === 'jet') { // Casino: nicht während man am Tisch sitzt (sonst überschreibt der Platz die Jetons)
+        if (czSeated.has(key) && !czRelease(key)) return [409, { error: 'Du sitzt noch an einem Casino-Tisch. Steh zuerst auf.' }];
+        const z = czAcc(key), n = chk.ok(); z.w += n; z.t = Date.now(); markDirty(); return [200, { ...HUB.state(acc), got: `${n.toLocaleString('de-DE')} Jetons` }];
+      }
+      if (kind === 'fun') { const k = KD.init(acc), n = chk.ok(); k.f += n; markDirty(); return [200, { ...HUB.state(acc), got: `${n} Funken` }]; }
+      return [400, { error: 'Diesen Tausch gibt es nicht.' }];
+    }
     if (action === 'td_submit') { // Turmwacht (läuft im Browser): beste Welle merken, Hub-EP
       const w = Math.max(0, Math.min(300, Number(body.wave) | 0)), sc = Math.max(0, Math.min(1e9, Number(body.score) | 0));
       const T = acc.td = acc.td || { best: 0, plays: 0, sc: 0 }; T.plays++; if (w > T.best || (w === T.best && sc > T.sc)) { T.best = w; T.sc = sc; T.at = Date.now(); } tdC = null; markDirty();
@@ -1097,7 +1108,8 @@ let tdC = null;
 function tdTop() { if (tdC) return tdC; const L = []; for (const [k, a] of Object.entries(accounts)) if (a && a.td && a.td.best && !isTester(k)) L.push({ name: a.name, w: a.td.best, sc: a.td.sc || 0 }); L.sort((a, b) => b.w - a.w || b.sc - a.sc); return (tdC = L.slice(0, 15)); }
 // Für server.js: Runde beendet → EP; Level und Namensfarbe für die Anzeige
 const hubEvent = (k, ev, n) => { const a = accounts[k]; return a ? HUB.event(a, ev, n, markDirty) : 0; };
-const hubBadge = k => { const a = accounts[k]; if (!a) return null; const L = HUB.lvOf((a.hub && a.hub.xp) || 0); return { lv: L.lv, nc: HUB.colorOf(a) }; };
+const hubBadge = k => { const a = accounts[k]; if (!a) return null; const L = HUB.lvOf((a.hub && a.hub.xp) || 0), o = HUB.look(a), b = { lv: L.lv, nc: HUB.colorOf(a) }; if (o.ave) b.av = o.ave; b.ti = o.ti || HUB.titleOf(L.lv); return b; };
+const hubLook = k => { const a = accounts[k]; return a ? HUB.look(a) : {}; }; // Minigolf: gekaufter Ball und Boden
 // Schach: Elo-Schnittstelle für den Spiel-Server (schach.js)
 const CHESS = makeChessElo(() => accounts, markDirty, isTester);
 const chessApi = { rating: k => CHESS.rating(k), result: (kW, kB, sc) => CHESS.result(kW, kB, sc) };
@@ -1107,4 +1119,4 @@ const kdApi = {
   levels: k => (accounts[k] ? KD.levels(accounts[k]) : {}),
   reward: (k, info) => { const a = accounts[k]; if (!a) return null; const r = KD.reward(a, info); markDirty(); return r; },
 };
-module.exports = { gsPlay, banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };
+module.exports = { hubLook, gsPlay, banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };

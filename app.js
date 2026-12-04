@@ -17,7 +17,7 @@ const GAMES = [
   { key: 'vier', title: 'Vier gewinnt', sub: '2 Spieler · weitere können zuschauen',
     art: '<span style="display:grid;grid-template-columns:repeat(4,16px);gap:3px;background:var(--cb);padding:5px;border-radius:6px">' +
       [0, 0, 0, 2, 0, 0, 2, 1, 0, 2, 1, 1, 2, 1, 1, 2].map(x => `<i style="width:16px;height:16px;border-radius:50%;background:${x === 1 ? 'var(--cr)' : x === 2 ? 'var(--cy)' : 'var(--bg)'}"></i>`).join('') + '</span>' },
-  { key: 'maler', title: 'Montagsmaler', sub: 'Einer zeichnet, alle raten · 2–12 Spieler',
+  { key: 'maler', title: 'Montagsmaler', sub: 'Einer zeichnet, alle raten – oder Stille Post wie Gartic Phone · 2–12 Spieler',
     art: '<svg width="96" height="56" viewBox="0 0 96 56" aria-hidden="true"><rect x="2" y="4" width="70" height="48" rx="6" fill="#fbf5e8"/><path d="M12 38c8-20 16-20 22-6s14 10 20-12" fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="40" r="5" fill="#3b7ad6"/><path d="M64 46l22-30 6 4-22 30-8 3z" fill="#ffb547" stroke="#2a1a00" stroke-width="2" stroke-linejoin="round"/></svg>' },
   { key: 'slf', title: 'Stadt-Land-Fluss', sub: 'Ein Buchstabe, sieben Kategorien, wer ist schneller? · 2–12 Spieler',
     art: ['S', 'L', 'F'].map((c, i) => `<span class="slf-tile" style="transform:rotate(${i * 7 - 7}deg)">${c}</span>`).join('') },
@@ -122,7 +122,7 @@ const admHTML = (name, adm) => (adm && SHOW_ADMIN_BADGE ? `<span class="adm-name
 window.admHTML = admHTML;
 // Hub-Level: Name in der freigeschalteten Farbe und kleines Level-Schild
 const hbHTML = (name, hb, adm) => { if (!hb) return admHTML(name, adm); const c = hb.nc || ''; const cls = ['gold', 'fire', 'rainbow', 'galaxy'].includes(c) ? ` nc-${c}` : ''; const st = c && !cls ? ` style="color:${c}"` : '';
-  return `<span class="hbn${cls}"${st}>${admHTML(name, adm)}</span><span class="hblv" title="Hub-Level ${hb.lv}">${hb.lv}</span>`; };
+  return `${hb.av ? `<span class="hbav">${esc(hb.av)}</span>` : ''}<span class="hbn${cls}"${st}>${admHTML(name, adm)}</span><span class="hblv" title="Hub-Level ${hb.lv}${hb.ti ? ' · ' + esc(hb.ti) : ''}">${hb.lv}</span>`; }; // Profilbild aus dem Taler-Laden (v96)
 window.hbHTML = hbHTML;
 let FSG_ADMINS = []; // Anzeigenamen der Admin-Konten (Ritterlauf zeigt Kontonamen)
 fetch('/api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(r => r.json()).then(j => { FSG_ADMINS = (j && j.admins) || []; renderAcct(); admScan(); }).catch(() => {});
@@ -201,7 +201,7 @@ function needNick() {
   store.set('fsg.nick', n); send({ t: 'name', name: n }); return true;
 }
 // Casino wird erst geladen, wenn es jemand braucht
-const CZ_V = 64; // bei jeder Casino-Änderung erhöhen, damit Geräte die neue Datei laden
+const CZ_V = 65; // bei jeder Casino-Änderung erhöhen, damit Geräte die neue Datei laden
 function loadCasino(cb) {
   if (window.Casino) { cb(); return; }
   if (loadCasino.busy) { loadCasino.q.push(cb); return; }
