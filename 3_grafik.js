@@ -307,6 +307,28 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 126, title: 'Spieler-Idee: Montagsmaler als Stille Post (wie Gartic Phone)', date: '04.12.2026', items: [
+      '📞 Neuer Modus im Montagsmaler: In der Lobby „Stille Post“ wählen.',
+      '✍️ Alle schreiben gleichzeitig einen Satz – dann wandern die Blätter weiter: malen, beschreiben, malen …',
+      '🎬 Am Ende deckt ihr die Ketten Schritt für Schritt gemeinsam auf und seht, was aus euren Sätzen geworden ist.',
+    ] },
+    { id: 125, title: 'Spieler-Idee: Minigolf in 3D mit 9 Welten', date: '04.12.2026', items: [
+      '🧊 Minigolf ist jetzt eine 3D-Welt: echte Banden, Mauern, Pilze, Windmühlen und Bälle mit Höhe und Schatten.',
+      '🌍 Jede Bahn hat ihre eigene Welt – Sommerwiese, Wüstenoase, Tulpenfeld, Dschungel, Weltraumstation, Schneegipfel, Neon-Arcade, Tempelruinen und Vulkankrater (mit Lava!).',
+      '🗺️ Wer lieber von oben spielt, schaltet oben rechts auf 2D um.',
+    ] },
+    { id: 124, title: 'Spieler-Idee: Minigolf-Bälle und -Böden im Taler-Laden', date: '04.12.2026', items: [
+      '⚽ 8 Bälle für Hub-Taler: Fußball, Smiley, Eiskugel, Goldball, Feuerball, Regenbogen, Discokugel und Galaxie – alle sehen deinen Ball.',
+      '🍭 6 Böden: Wüstensand, Eisfläche, Neon-Nacht, Zuckerwatte, Lavagestein und Weltall.',
+    ] },
+    { id: 123, title: 'Spieler-Idee: Hub-Taler und Taler-Laden', date: '04.12.2026', items: [
+      '💰 Neue Währung für den ganzen Hub: Taler gibt es für Runden, Tages- und Wochen-Aufgaben und Level-Aufstiege.',
+      '🛒 Im Taler-Laden (auf deiner Hub-Level-Karte) kaufst du Profilbilder und Titel – das Profilbild steht vor deinem Namen.',
+      '🎰 Taler lassen sich auch in Casino-Jetons tauschen (mit Tageslimit).',
+    ] },
+    { id: 122, title: 'Spieler-Idee: Kristallduell-Funken aus anderen Spielen', date: '04.12.2026', items: [
+      '🃏 Hub-Taler aus allen Spielen und den Tages-Aufgaben kannst du im Taler-Laden in Kristallduell-Funken tauschen (bis zu 3-mal am Tag).',
+    ] },
     { id: 121, title: 'Neu: Kreativ-Ecke mit Malen nach Zahlen, Pixel Art und Puzzle', date: '04.12.2026', items: [
       '🎨 Malen nach Zahlen: über 100 Landschaften in drei Schwierigkeiten – am Ende leuchtet das fertige Gemälde.',
       '🟪 Pixel Art: Tiere, Essen, Figuren, Dinge und Pixel-Landschaften Feld für Feld ausmalen, einfach mit dem Finger drüberwischen.',

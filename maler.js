@@ -1,6 +1,8 @@
 // Montagsmaler – einer zeichnet, alle anderen raten.
 // Striche gehen direkt (r.cast) an alle Geräte, der Server merkt sich das ganze Bild für Nachzügler.
 const SPEED = Number(process.env.FSG_SPEED) || 1; // nur für Tests
+const POST = require('./maler_post.js'); // Modus „Stille Post“ (Spieler-Idee v99)
+const isPost = r => !!(r.state && r.state.mode === 'post');
 const CHOOSE_MS = 12000, DRAW_MS = 80000, SHOW_MS = 7000;
 const MAX_POINTS = 15000;
 
@@ -74,8 +76,9 @@ const guessers = r => r.players.filter(p => p.id !== r.state.drawer && r.state.i
 
 module.exports = {
   title: 'Montagsmaler', min: 2, seats: 12,
-  start(r) {
+  start(r, m) {
     if (r.timer) clearTimeout(r.timer);
+    if (m && m.mode === 'post') return POST.start(r);
     const ids = shuffle(r.players.map(p => p.id));
     const per = ids.length <= 4 ? 3 : ids.length <= 7 ? 2 : 1;
     const queue = []; for (let k = 0; k < per; k++) queue.push(...ids);
@@ -84,13 +87,15 @@ module.exports = {
     r.status = 'playing';
     nextTurn(r);
   },
-  onJoin(r, pid) {
+  onJoin(r, pid, name) {
+    if (isPost(r)) return POST.onJoin(r, pid, name);
     const s = r.state;
     if (!s || r.status !== 'playing' || s.inGame.includes(pid)) return;
     s.inGame.push(pid); s.score[pid] = s.score[pid] || 0; s.queue.push(pid); s.total++;
     say(s, { sys: 1, text: `${nameOf(r, pid)} spielt mit.` });
   },
   onLeave(r, pid, name) {
+    if (isPost(r)) return POST.onLeave(r, pid, name);
     const s = r.state;
     if (!s || r.status !== 'playing') return;
     s.inGame = s.inGame.filter(x => x !== pid);
@@ -101,6 +106,7 @@ module.exports = {
     else if (s.phase === 'draw' && guessers(r).every(p => s.guessed[p.id])) endTurn(r, 'all');
   },
   act(r, pid, a) {
+    if (isPost(r)) return POST.act(r, pid, a);
     const s = r.state;
     if (!s || r.status !== 'playing') return;
     if (a.type === 'stop') { if (r.host !== pid) return; if (r.timer) clearTimeout(r.timer); r.timer = null; s.phase = 'end'; r.status = 'ended'; return; }
@@ -146,6 +152,7 @@ module.exports = {
   view(r, pid) {
     const s = r.state;
     if (!s) return null;
+    if (isPost(r)) return POST.view(r, pid);
     const drawing = pid === s.drawer;
     const knows = drawing || s.phase === 'reveal' || s.phase === 'end' || (s.guessed && s.guessed[pid] != null);
     const pattern = s.word ? [...s.word].map((ch, i) => (/[A-Za-zÄÖÜäöüß]/.test(ch) && !s.reveal.includes(i) ? '_' : ch)) : null;
