@@ -455,6 +455,7 @@ function handle(c, m) {
   if (handleFriendMsg(c, m)) return;
   if (m.t === 'konto') { // Hub-Konto für diese Verbindung (Casino-Jetons liegen beim Konto)
     const k = konten && konten.tokenKey && m.name && m.token ? konten.tokenKey(String(m.name).slice(0, 20), String(m.token).slice(0, 64)) : null;
+    const bn = k && konten.banOf && konten.banOf(m.name); if (bn) { konten.banDev(c.dev, bn); send(c, { t: 'ban', msg: konten.banText(bn), until: bn.until }); try { c.ws.close(); } catch {} return; }
     const oldAcc = c.acc; c.acc = k || null; if (k) ACC_OF.set(c.pid, k); else ACC_OF.delete(c.pid); if (m.where) c.where = clean(m.where, 24); if (oldAcc !== c.acc) { pingFriends(oldAcc); pingFriends(c.acc); }
     if (c.room && rooms.get(c.room)) pushRoom(rooms.get(c.room)); broadcastRooms(); // Admin-Schild sofort zeigen
     return;
@@ -579,7 +580,8 @@ const CHQ = require('./schach_queue.js')({ send, clients, makeRoom, rooms, games
 
 wss.on('connection', (ws, req) => {
   { const dm = DEV_RE.exec((req && req.headers.cookie) || ''); ws._fsgDev = dm ? dm[1].slice(0, 6) : String((req && req.headers['x-forwarded-for']) || '').split(',')[0].trim(); }
-  const c = { ws, pid: null, name: '', room: null, alive: true };
+  const c = { ws, pid: null, name: '', room: null, alive: true, dev: ((DEV_RE.exec((req && req.headers.cookie) || '') || [])[1]) || '' };
+  { const bn = konten && konten.banOfDev && konten.banOfDev(c.dev); if (bn) { try { ws.send(JSON.stringify({ t: 'ban', msg: konten.banText(bn), until: bn.until })); ws.close(); } catch {} return; } }
   clients.add(c);
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', buf => {

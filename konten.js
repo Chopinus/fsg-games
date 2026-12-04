@@ -25,6 +25,16 @@ const oldSeason = d => !d || (Number(d.season) || 0) < SEASON;
 // Test-Spielstände (mit Testwerkzeugen erspielt) dürfen nicht in normale Konten wandern
 const testData = d => !!(d && d.tst);
 
+// Zeitsperren durch den Admin: gelten ab dem ersten Serverstart mit diesem Eintrag für `min` Minuten (Konto + Gerät, nicht die IP – Schul-WLAN teilen sich viele)
+const TIMEOUTS = [
+  { id: 'to-2026-12-04-peter', k: 'peter', min: 30, why: 'respektloses Verhalten gegenüber dem Entwickler' },
+];
+const banDevs = new Map(); // Geräte-Kennung -> Sperre (nur im Speicher)
+const activeBan = b => (b && b.until > Date.now() ? b : null);
+const banText = b => `⛔ Du bist für ${b.min || 30} Minuten von der Seite gesperrt – Grund: ${b.why}. Noch ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))} Min.`;
+const banOf = name => { const a = accounts[keyOf(cleanName(name))]; return a ? activeBan(a.ban) : null; };
+const banOfDev = d => { if (!d) return null; const b = activeBan(banDevs.get(d)); if (!b) banDevs.delete(d); return b; };
+const banDev = (d, b) => { if (d && b) banDevs.set(d, b); };
 const PW_RESETS = [
   // open: altes Passwort ungültig, beim nächsten Einloggen wird das eingegebene Passwort das neue
   { id: 'pw-2026-12-03-captainisrael', k: 'captain israel', open: true },
@@ -62,6 +72,7 @@ async function load() {
   if (reset || Object.values(accounts).some(a => a.season === SEASON)) markDirty();
   if (reset) console.log(`Neue Saison ${SEASON}: ${reset} Spielstände zurückgesetzt`);
   // Einmalige Passwort-Rücksetzungen durch den Admin (nur Salt + Hash, kein Klartext). Alte Anmeldungen werden abgemeldet.
+  for (const t of TIMEOUTS) { const a = accounts[t.k]; if (a && !(a.timeouts || []).includes(t.id)) { a.ban = { until: Date.now() + t.min * 60000, min: t.min, why: t.why }; (a.timeouts = a.timeouts || []).push(t.id); markDirty(); console.log(`Zeitsperre ${t.min} Min.: ${a.name}`); } }
   for (const r of PW_RESETS) { const a = accounts[r.k]; if (a && !(a.pwResets || []).includes(r.id)) { if (r.open) a.pwOpen = true; else { a.salt = r.salt; a.hash = r.hash; } a.tokens = []; (a.pwResets = a.pwResets || []).push(r.id); markDirty(); console.log('Passwort zurückgesetzt: ' + a.name); } }
   ready = true;
   console.log(`Spielstände: ${Object.keys(accounts).length} Konten, ${durable ? 'dauerhaft in ' + REPO : 'nur lokal (nicht dauerhaft)'}`);
@@ -877,6 +888,7 @@ const fail = ip => fails.set(ip, [...recent(ip), Date.now()]);
 async function handle(action, body, ip) {
   if (!ready) return [503, { error: 'Der Speicher startet noch. Versuch es in ein paar Sekunden noch mal.' }];
   const name = cleanName(body.name), key = keyOf(name), acc = accounts[key];
+  { const b = (acc && activeBan(acc.ban)) || (action !== 'status' && banOfDev(body._dev)); if (b) { banDev(body._dev, b); return [403, { ban: b, error: banText(b) }]; } }
   if (action === 'status') return [200, { durable, error: lastError || null, testers: TESTERS.length, admins: VS_ADMINS.map(k => accounts[k] && accounts[k].name).filter(Boolean) }];
   if (action === 'create') {
     const lim = createLimit(ip); if (lim) return [429, { error: lim }];
@@ -1033,4 +1045,4 @@ const kdApi = {
   levels: k => (accounts[k] ? KD.levels(accounts[k]) : {}),
   reward: (k, info) => { const a = accounts[k]; if (!a) return null; const r = KD.reward(a, info); markDirty(); return r; },
 };
-module.exports = { kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };
+module.exports = { banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };

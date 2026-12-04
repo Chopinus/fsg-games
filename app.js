@@ -63,11 +63,18 @@ function connect() {
   const slow = setTimeout(() => { $('#conn').hidden = false; }, 1200);
   ws.onopen = () => { clearTimeout(slow); $('#conn').hidden = true; send({ t: 'hello', key, name: nick(), room: roomId }); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } onMsg(m); };
-  ws.onclose = () => { clearTimeout(slow); $('#conn').hidden = false; $('#conn').textContent = 'Verbindung unterbrochen – verbinde neu …'; setTimeout(connect, 1500); };
+  ws.onclose = () => { clearTimeout(slow); if (window.__fsgBan) return; $('#conn').hidden = false; $('#conn').textContent = 'Verbindung unterbrochen – verbinde neu …'; setTimeout(connect, 1500); };
 }
 function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 function act(a) { send({ t: 'act', a }); }
+function showBan(msg, until) { // Zeitsperre: Seite abdecken, nach Ablauf neu laden
+  window.__fsgBan = true; let o = document.getElementById('fsgBan');
+  if (!o) { o = document.createElement('div'); o.id = 'fsgBan'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,4,16,.96);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font:600 18px system-ui'; document.body.appendChild(o); }
+  o.innerHTML = `<div style="max-width:440px"><div style="font-size:64px">⛔</div><p style="line-height:1.5">${esc(String(msg).replace(/^⛔\s*/, ''))}</p></div>`;
+  if (until) setTimeout(() => location.reload(), Math.max(5000, until - Date.now() + 3000));
+}
 function onMsg(m) {
+  if (m.t === 'ban') { showBan(m.msg, m.until); return; }
   if (window.Freunde && Freunde.msg(m)) return; // Freunde: Status, Chat-Hinweise, Einladungen
   if (typeof m.t === 'string' && m.t.startsWith('i_')) { if (window.Insel) Insel.net(m); return; } // Inselreich
   if (m.t === 'hi') { pid = m.pid; if (konto) send({ t: 'konto', name: konto.name, token: konto.token, where: hubWhere() }); send({ t: 'achat_get' }); if (window.Insel && Insel.isOpen()) Insel.rejoin(); }
@@ -217,7 +224,7 @@ try { window.fsgLook(JSON.parse(store.get('fsg.look') || '{}')); } catch {}
 function lookLoad() { if (konto) kontoApi('cz_look', { name: konto.name, token: konto.token }).then(r => { if (r && r.eq) window.fsgLook(r.eq); }); }
 setTimeout(lookLoad, 1500);
 async function kontoApi(action, body) {
-  try { const r = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); return r.ok ? j : { ...j, error: j.error || 'Der Server antwortet gerade nicht.' }; }
+  try { const r = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (j.ban) showBan(j.error, j.ban.until); return r.ok ? j : { ...j, error: j.error || 'Der Server antwortet gerade nicht.' }; }
   catch { return { error: 'Keine Verbindung zum Server.' }; }
 }
 function renderAcct() {
