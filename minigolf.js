@@ -6,6 +6,8 @@ const HOLE_MS = 90000, SCORE_MS = 9000, TICK = 250;
 const COLORS = ['#ffffff', '#ff5a5f', '#ffd23f', '#3dd6ff', '#b07cff', '#ff9a3d', '#5dff8a', '#ff7ad9'];
 const stopT = r => { if (r.timer) { clearInterval(r.timer); r.timer = null; } };
 const live = (r, b) => r.players.some(p => p.id === b.id);
+let API = { look: () => ({}) }; // Spieler-Idee v97: gekaufter Ball (gb) und Boden (gf) aus dem Taler-Laden
+const lookOf = pid => { try { return API.look(pid) || {}; } catch { return {}; } };
 
 function startHole(r, i) {
   const s = r.state, h = B.HOLES[i], now = Date.now();
@@ -31,16 +33,17 @@ const total = b => b.card.reduce((a, x) => a + (x || 0), 0);
 
 module.exports = {
   title: 'Minigolf', min: 2, seats: 8,
+  setApi(a) { API = a || API; },
   solo: (r, m) => !!(m && m.solo),
   start(r) {
     stopT(r);
     const ps = r.players.slice(0, 8);
-    r.state = { balls: ps.map((p, i) => ({ id: p.id, name: p.name, col: COLORS[i], card: [] })) };
+    r.state = { balls: ps.map((p, i) => ({ id: p.id, name: p.name, col: COLORS[i], sk: lookOf(p.id).gb || '', card: [] })) };
     startHole(r, 0);
     r.status = 'playing';
     r.timer = setInterval(() => tick(r), TICK);
   },
-  onJoin(r, pid, name) { const b = r.state && r.state.balls.find(x => x.id === pid); if (b) b.name = name; },
+  onJoin(r, pid, name) { const b = r.state && r.state.balls.find(x => x.id === pid); if (b) { b.name = name; b.sk = lookOf(pid).gb || b.sk || ''; } },
   onLeave(r) { if (!r.players.length) stopT(r); },
   act(r, pid, a) {
     const s = r.state; if (!s) return 'quiet';
@@ -70,9 +73,9 @@ module.exports = {
   view(r, pid) {
     const s = r.state; if (!s) return null; const now = Date.now();
     return {
-      phase: s.phase, hole: s.hole, me: s.balls.findIndex(b => b.id === pid), el: Math.round((now - s.t0) * SPEED),
+      phase: s.phase, hole: s.hole, me: s.balls.findIndex(b => b.id === pid), fl: lookOf(pid).gf || '', el: Math.round((now - s.t0) * SPEED),
       left: s.phase === 'play' ? Math.max(0, s.end - now) : s.phase === 'score' ? Math.max(0, s.next - now) : null,
-      balls: s.balls.map(b => ({ n: b.name, c: b.col, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, s: b.st, in: b.in, done: b.done, b: Math.max(0, b.busy - now), card: b.card, tot: total(b), off: !live(r, b) })),
+      balls: s.balls.map(b => ({ n: b.name, c: b.col, sk: b.sk || '', x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, s: b.st, in: b.in, done: b.done, b: Math.max(0, b.busy - now), card: b.card, tot: total(b), off: !live(r, b) })),
     };
   },
 };
