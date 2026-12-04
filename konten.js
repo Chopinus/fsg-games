@@ -29,6 +29,7 @@ const testData = d => !!(d && d.tst);
 const TIMEOUTS = [
   { id: 'to-2026-12-04-peter', k: 'peter', min: 30, why: 'respektloses Verhalten gegenüber dem Entwickler' },
 ];
+const TIMEOUT_LIFTS = [{ id: 'lift-2026-12-04-peter', k: 'peter' }]; // vorzeitig aufgehobene Sperren
 const banDevs = new Map(); // Geräte-Kennung -> Sperre (nur im Speicher)
 const activeBan = b => (b && b.until > Date.now() ? b : null);
 const banText = b => `🪑 Ab in die stille Ecke! Noch ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))} Min. (Grund: ${b.why})`;
@@ -73,6 +74,7 @@ async function load() {
   if (reset) console.log(`Neue Saison ${SEASON}: ${reset} Spielstände zurückgesetzt`);
   // Einmalige Passwort-Rücksetzungen durch den Admin (nur Salt + Hash, kein Klartext). Alte Anmeldungen werden abgemeldet.
   for (const t of TIMEOUTS) { const a = accounts[t.k]; if (a && !(a.timeouts || []).includes(t.id)) { a.ban = { until: Date.now() + t.min * 60000, min: t.min, why: t.why }; (a.timeouts = a.timeouts || []).push(t.id); markDirty(); console.log(`Zeitsperre ${t.min} Min.: ${a.name}`); } }
+  for (const t of TIMEOUT_LIFTS) { const a = accounts[t.k]; if (a && !(a.timeouts || []).includes(t.id)) { delete a.ban; (a.timeouts = a.timeouts || []).push(t.id); markDirty(); console.log('Zeitsperre aufgehoben: ' + a.name); } }
   for (const r of PW_RESETS) { const a = accounts[r.k]; if (a && !(a.pwResets || []).includes(r.id)) { if (r.open) a.pwOpen = true; else { a.salt = r.salt; a.hash = r.hash; } a.tokens = []; (a.pwResets = a.pwResets || []).push(r.id); markDirty(); console.log('Passwort zurückgesetzt: ' + a.name); } }
   ready = true;
   console.log(`Spielstände: ${Object.keys(accounts).length} Konten, ${durable ? 'dauerhaft in ' + REPO : 'nur lokal (nicht dauerhaft)'}`);
