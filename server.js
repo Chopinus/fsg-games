@@ -453,6 +453,7 @@ function handle(c, m) {
   }
   if (!c.pid) return;
   if (handleFriendMsg(c, m)) return;
+  if (m.t === 'gplay') { if (konten && konten.gsPlay) konten.gsPlay(m.k, c.dev || c.pid); return; }
   if (m.t === 'konto') { // Hub-Konto für diese Verbindung (Casino-Jetons liegen beim Konto)
     const k = konten && konten.tokenKey && m.name && m.token ? konten.tokenKey(String(m.name).slice(0, 20), String(m.token).slice(0, 64)) : null;
     const bn = k && konten.banOf && konten.banOf(m.name); if (bn) { konten.banDev(c.dev, bn); send(c, { t: 'ban', msg: konten.banText(bn), until: bn.until, why: bn.why, min: bn.min }); try { c.ws.close(); } catch {} return; }

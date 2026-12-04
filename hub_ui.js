@@ -49,6 +49,22 @@
   @keyframes hxnew{50%{box-shadow:0 0 12px #ff3fa4}}
   .hx-t.big{grid-column:span 2}@media (max-width:560px){.hx-t.big{grid-column:auto}}
   .hx-t.big .art{height:140px}
+  .hx-spot{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin:4px 0 14px}
+  @media (max-width:760px){.hx-spot{grid-template-columns:1fr}}
+  .hx-spot h3{margin:0 0 8px;font:400 18px var(--display);color:#ffe9a8;display:flex;align-items:center;gap:8px}
+  .hx-spot h3 small{font:600 12px var(--body);color:var(--muted)}
+  .hx-disc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .hx-dc{position:relative;display:flex;gap:12px;align-items:center;padding:12px;border-radius:18px;background:var(--g);border:1px solid rgba(255,210,63,.45);box-shadow:0 0 0 1px rgba(255,210,63,.12),0 8px 24px rgba(0,0,0,.35);cursor:pointer;overflow:hidden;animation:hxdc .5s both}
+  .hx-dc::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,230,140,.25) 80%,transparent 90%);animation:hxspin 6s linear infinite;pointer-events:none}
+  .hx-dc>*{position:relative} .hx-dc .ar{flex:none;width:76px;height:76px;display:grid;place-items:center;border-radius:14px;background:rgba(0,0,0,.25);overflow:hidden}
+  .hx-dc .ar>*{transform:scale(.8)} .hx-dc .tx{min-width:0;flex:1} .hx-dc b{display:block;font-size:16px} .hx-dc .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:#e6dcf5;margin:2px 0 6px}
+  .hx-dc .tag{display:inline-block;font-size:10.5px;font-weight:800;background:#ffd23f;color:#3a2600;padding:1px 8px;border-radius:99px;transform:rotate(-2deg);margin-bottom:3px}
+  @keyframes hxspin{to{transform:rotate(360deg)}} @keyframes hxdc{from{opacity:0;transform:translateY(10px) scale(.97)}}
+  .hx-top{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:linear-gradient(160deg,rgba(255,120,40,.18),rgba(255,255,255,.04));border:1px solid rgba(255,150,60,.35)}
+  .hx-tr{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.22);cursor:pointer;transition:transform .15s}
+  .hx-tr:hover{transform:translateX(3px)} .hx-tr .md{font-size:26px;flex:none} .hx-tr b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hx-tr .n{font-weight:800;font-size:13px;color:#ffd9a8;white-space:nowrap}
+  .hx-tr.p1{background:linear-gradient(90deg,rgba(255,210,63,.3),rgba(0,0,0,.2))}
   .hx-sec{grid-column:1/-1;margin:10px 0 0;font:400 18px var(--display);color:#d9cfe9;display:flex;align-items:center;gap:8px}
   .hx-sec::after{content:"";flex:1;height:1px;background:var(--line)}
   .hx-empty{grid-column:1/-1}
@@ -232,6 +248,7 @@
       const bar = document.createElement('div'); bar.className = 'hx-bar';
       bar.innerHTML = `<div class="hx-cats">${CATS.map(([k, n]) => `<button data-hxc="${k}">${n}</button>`).join('')}</div><input class="hx-search" type="search" placeholder="🔍 Spiel suchen …" autocomplete="off">`;
       sec.insertBefore(bar, q('#tiles'));
+      const sp = document.createElement('div'); sp.id = 'hxSpot'; sec.insertBefore(sp, bar); gsLoad();
       bar.addEventListener('click', e => { const b = e.target.closest('[data-hxc]'); if (!b) return; cat = b.dataset.hxc; term = ''; bar.querySelector('input').value = ''; try { localStorage.setItem('fsg.hubcat2', cat); } catch {} renderTiles(); });
       bar.querySelector('input').addEventListener('input', e => { term = e.target.value; renderTiles(); });
       bar.querySelector('input').addEventListener('keydown', e => e.stopPropagation());
@@ -242,6 +259,37 @@
     // Offene Runden direkt unter die Level-Karte, wenn welche da sind
     renderTiles(); lvLoad();
   }
+  // ---------- Entdecken & Top 3 (Spielstatistik vom Server) ----------
+  let GS = null;
+  const BIG = ['duell', 'ritter', 'turmwacht', 'insel', 'welt', 'tycoon', 'siedler', 'minigolf', 'lichtrad', 'arena', 'schach', 'agenten', 'dungeon', 'quiz'];
+  async function gsLoad() { try { const r = await fetch('/api/hub_games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (r.ok) { GS = await r.json(); renderSpot(); } } catch {} }
+  setInterval(gsLoad, 10 * 60e3);
+  function seeded(arr, seed) { let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function renderSpot() {
+    const el = q('#hxSpot'); if (!el || !GS) return;
+    const L = catalog(), by = k => L.find(x => x.k === k), d7 = GS.d7 || {}, d3 = GS.d3 || {};
+    // Entdecken: große Spiele, die in der letzten Woche wenig gespielt wurden – jeden Tag eine andere Auswahl
+    const cand = BIG.filter(by).sort((a, b) => (d7[a] || 0) - (d7[b] || 0)).slice(0, 6);
+    const picks = seeded(cand, GS.day || '').slice(0, 2).map(by);
+    const top = Object.entries(d3).filter(([k, n]) => k !== 'casino' && by(k) && n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const dc = x => `<div class="hx-dc" style="--g:${x.g}" data-hxdc="${x.k}"><div class="ar">${x.art}</div><div class="tx"><span class="tag">💎 Geheimtipp</span><b>${esc2(x.t)}</b><span class="sub">${esc2(x.s)}</span><button class="btn small go" ${x.act} data-gp="${x.k}">${esc2(x.btn)}</button></div></div>`;
+    el.className = 'hx-spot';
+    el.innerHTML = `<div><h3>✨ Heute entdecken <small>wechselt jeden Tag</small></h3><div class="hx-disc">${picks.map(dc).join('')}</div></div>
+      ${top.length >= 3 ? `<div><h3>🔥 Top 3 <small>letzte 3 Tage</small></h3><div class="hx-top">${top.map(([k, n], i) => `<div class="hx-tr p${i + 1}" data-hxtop="${k}"><span class="md">${['🥇', '🥈', '🥉'][i]}</span><b>${esc2(by(k).t)}</b><span class="n">👥 ${n} Spieler</span></div>`).join('')}</div></div>` : ''}`;
+  }
+  // Klick auf Entdecken-Karte / Top-3-Zeile startet das Spiel wie die Kachel
+  document.addEventListener('click', e => {
+    const d = e.target.closest('.hx-dc'); if (d && !e.target.closest('button')) { const b = d.querySelector('button.go'); if (b) b.click(); return; }
+    const t = e.target.closest('[data-hxtop]'); if (t) { const b = document.querySelector(`.hx-t[data-hxt="${t.dataset.hxtop}"] button.go`); if (b) b.click(); }
+  });
+  // Spielstarts zählen (ein Gerät pro Spiel und Tag) – für Entdecken und Top 3
+  document.addEventListener('click', e => {
+    let k = null; const b = e.target.closest('.hx-t button.go, .hx-dc button.go');
+    if (b) k = (b.closest('[data-hxt]') || {}).dataset ? b.closest('[data-hxt]') && b.closest('[data-hxt]').dataset.hxt : null;
+    if (b && !k) k = b.dataset.gp;
+    const j = e.target.closest('[data-join]'); if (j && typeof rooms !== 'undefined') { const r = rooms.find(x => x.id === j.dataset.join); if (r) k = r.game; }
+    if (k && typeof send === 'function') send({ t: 'gplay', k });
+  }, true);
   let LV = null;
   async function lvLoad() {
     const box = q('[data-hxlv]'); if (!box) return;

@@ -215,6 +215,44 @@ let wb = null, wbSha = null, wbDirty = false, wbTimer = null;
 const wbWeekStart = t => { const d = new Date(t); const day = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day); };
 const wbWeekId = t => { const ws = wbWeekStart(t), th = new Date(ws + 3 * 86400000), y = th.getUTCFullYear(), w1 = wbWeekStart(Date.UTC(y, 0, 4)); return `${y}-W${String(1 + Math.round((ws - w1) / 604800000)).padStart(2, '0')}`; };
 const dayIdUTC = t => new Date(t).toISOString().slice(0, 10);
+// Spiel-Statistik für den Hub: wie viele verschiedene Spieler (Geräte) haben pro Tag ein Spiel gestartet
+const GS_FILE = 'hub-spielstatistik.json', GS_LOCAL = path.join(__dirname, 'spielstatistik.local.json');
+let gs = { d: {}, seen: { day: '', k: [] } }, gsSha = null, gsDirty = false, gsTimer = null, gsSeen = new Set();
+const gsDay = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // deutsche Zeit (grob)
+async function gsLoad() {
+  try {
+    if (durable) { const res = await gh('GET', null, GS_FILE); if (res.status === 200) { const j = await res.json(); gsSha = j.sha; gs = JSON.parse(Buffer.from(j.content || '', 'base64').toString('utf8') || 'null') || gs; } }
+    else if (fs.existsSync(GS_LOCAL)) gs = JSON.parse(fs.readFileSync(GS_LOCAL, 'utf8'));
+  } catch (e) { console.error('Spielstatistik laden:', e); }
+  gs.d = gs.d || {}; gs.seen = gs.seen || { day: '', k: [] }; if (gs.seen.day === gsDay()) gsSeen = new Set(gs.seen.k);
+}
+async function gsFlush() {
+  if (!gsDirty) return; gsDirty = false; gs.seen = { day: gsDay(), k: [...gsSeen] };
+  const text = JSON.stringify(gs);
+  try {
+    if (durable) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await gh('PUT', { message: 'Spielstatistik', content: Buffer.from(text).toString('base64'), ...(gsSha ? { sha: gsSha } : {}) }, GS_FILE);
+        if (res.ok) { gsSha = (await res.json()).content.sha; return; }
+        if (res.status === 409 || res.status === 422) { const g = await gh('GET', null, GS_FILE); if (g.ok) gsSha = (await g.json()).sha; continue; }
+        console.error('Spielstatistik speichern:', res.status); break;
+      }
+      gsDirty = true;
+    } else fs.writeFileSync(GS_LOCAL, text);
+  } catch (e) { gsDirty = true; console.error('Spielstatistik speichern:', e); }
+}
+function gsPlay(game, who) {
+  game = String(game || '').toLowerCase(); if (!/^[a-z0-9]{2,16}$/.test(game) || !who) return;
+  const day = gsDay(); if (gs.seen.day !== day) { gs.seen = { day, k: [] }; gsSeen = new Set(); }
+  const id = sha256(day + '|' + game + '|' + who).slice(0, 12); if (gsSeen.has(id)) return; gsSeen.add(id);
+  const D = gs.d[day] = gs.d[day] || {}; D[game] = (D[game] || 0) + 1;
+  for (const k of Object.keys(gs.d).sort().slice(0, -21)) delete gs.d[k]; // 3 Wochen aufheben
+  gsDirty = true; if (!gsTimer) gsTimer = setTimeout(() => { gsTimer = null; gsFlush(); }, 60000);
+}
+function gsView() { // Summen der letzten 3 und 7 Tage
+  const days = Object.keys(gs.d).sort(), sum = n => { const o = {}; for (const d of days.slice(-n)) for (const [g, v] of Object.entries(gs.d[d])) o[g] = (o[g] || 0) + v; return o; };
+  return { d3: sum(3), d7: sum(7), day: gsDay() };
+}
 async function wbLoad() {
   try {
     if (durable) {
@@ -891,6 +929,7 @@ async function handle(action, body, ip) {
   if (!ready) return [503, { error: 'Der Speicher startet noch. Versuch es in ein paar Sekunden noch mal.' }];
   const name = cleanName(body.name), key = keyOf(name), acc = accounts[key];
   { const b = (acc && activeBan(acc.ban)) || (action !== 'status' && banOfDev(body._dev)); if (b) { banDev(body._dev, b); return [403, { ban: b, error: banText(b) }]; } }
+  if (action === 'hub_games') return [200, gsView()];
   if (action === 'status') return [200, { durable, error: lastError || null, testers: TESTERS.length, admins: VS_ADMINS.map(k => accounts[k] && accounts[k].name).filter(Boolean) }];
   if (action === 'create') {
     const lim = createLimit(ip); if (lim) return [429, { error: lim }];
@@ -1026,10 +1065,10 @@ function board() {
   return boardCache;
 }
 
-load().finally(() => { czOldLoad(); try { czWeeklyAll(); } catch (e) { console.error(e); } }); vsLoad(); chatLoad(); wbLoad(); gLoad(); islLoad();
+load().finally(() => { czOldLoad(); try { czWeeklyAll(); } catch (e) { console.error(e); } }); vsLoad(); chatLoad(); wbLoad(); gsLoad(); gLoad(); islLoad();
 // Render beendet den Dienst mit SIGTERM – vorher noch speichern
-process.on('SIGTERM', async () => { await flush(); await chatFlush(); await wbFlush(); await gFlush(); await islFlush(); await vsFlush(); process.exit(0); });
-process.on('SIGINT', async () => { await flush(); await chatFlush(); await wbFlush(); await gFlush(); await islFlush(); await vsFlush(); process.exit(0); });
+process.on('SIGTERM', async () => { await gsFlush(); await flush(); await chatFlush(); await wbFlush(); await gFlush(); await islFlush(); await vsFlush(); process.exit(0); });
+process.on('SIGINT', async () => { await gsFlush(); await flush(); await chatFlush(); await wbFlush(); await gFlush(); await islFlush(); await vsFlush(); process.exit(0); });
 
 const isAdmin = k => VS_ADMINS.includes(String(k || '').toLowerCase());
 const adminNames = () => VS_ADMINS.map(k => accounts[k] && accounts[k].name).filter(Boolean);
@@ -1047,4 +1086,4 @@ const kdApi = {
   levels: k => (accounts[k] ? KD.levels(accounts[k]) : {}),
   reward: (k, info) => { const a = accounts[k]; if (!a) return null; const r = KD.reward(a, info); markDirty(); return r; },
 };
-module.exports = { banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };
+module.exports = { gsPlay, banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };
