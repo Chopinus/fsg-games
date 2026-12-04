@@ -307,6 +307,12 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 121, title: 'Neu: Kreativ-Ecke mit Malen nach Zahlen, Pixel Art und Puzzle', date: '04.12.2026', items: [
+      '🎨 Malen nach Zahlen: über 100 Landschaften in drei Schwierigkeiten – am Ende leuchtet das fertige Gemälde.',
+      '🟪 Pixel Art: Tiere, Essen, Figuren, Dinge und Pixel-Landschaften Feld für Feld ausmalen, einfach mit dem Finger drüberwischen.',
+      '🧩 Puzzle: echte Puzzleteile von 12 bis 108 Teilen, mit Vorschau und Randteile-Filter.',
+      '🎲 Zufallsbilder sorgen für unendlich viele neue Motive. Dein Fortschritt wird automatisch gespeichert.',
+    ] },
     { id: 120, title: 'Spieler-Idee: Mathe-Wochenprüfung', date: '02.12.2026', items: [
       '🏋️ Einmal pro Woche: 90 Sekunden schwere Rechenaufgaben mit eigener Wochen-Rangliste und 150 EP – der tägliche Mathe-Blitz bleibt wie gewohnt.',
     ] },

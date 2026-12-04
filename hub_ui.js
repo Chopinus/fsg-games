@@ -16,7 +16,7 @@
   .hx-idea::after{content:"Ideen";position:absolute;bottom:-18px;font:800 11px var(--body);color:#ffe7a6;letter-spacing:.04em}
   @keyframes hxidea{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.5),0 8px 22px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 10px rgba(255,209,102,0),0 8px 22px rgba(0,0,0,.35)}}
   @media (max-width:520px){.hx-idea{width:50px;height:50px;right:12px;bottom:16px}.hx-idea span{font-size:24px}.hx-hero p{padding-right:44px}}
-  .hx-t .pill.t-brett{background:#3b6fd6;color:#fff}.hx-t .pill.t-party{background:#d63b8f;color:#fff}.hx-t .pill.t-action{background:#e0602a;color:#fff}.hx-t .pill.t-taeglich{background:#27a06a;color:#fff}.hx-t .pill.t-welten{background:#7a5ad6;color:#fff}
+  .hx-t .pill.t-brett{background:#3b6fd6;color:#fff}.hx-t .pill.t-party{background:#d63b8f;color:#fff}.hx-t .pill.t-action{background:#e0602a;color:#fff}.hx-t .pill.t-taeglich{background:#27a06a;color:#fff}.hx-t .pill.t-welten{background:#7a5ad6;color:#fff}.hx-t .pill.t-kreativ{background:linear-gradient(90deg,#ff5fa2,#ffb03f);color:#fff}
   .hx-sec{cursor:pointer}
   .hx-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .hx-stats span{font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
@@ -152,14 +152,15 @@
   async function call(a, body) { const k = konto2(); if (!k) return { error: 'login' }; try { const r = await fetch('/api/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: k.name, token: k.token, ...(body || {}) }) }); return await r.json(); } catch { return { error: 'net' }; } }
 
   // Jedes Spiel gehört genau zu einer Kategorie (und trägt genau dieses eine Schild)
-  const CATS = [['alle', '📚 Alle'], ['brett', '🎲 Brett & Karten'], ['party', '🎉 Party & Raten'], ['action', '⚡ Action & Glück'], ['taeglich', '🧩 Täglich'], ['welten', '🌍 Welten & Solo']];
-  const TAG = { brett: 'Brett & Karten', party: 'Party', action: 'Action', taeglich: 'Täglich', welten: 'Solo' };
+  const CATS = [['alle', '📚 Alle'], ['brett', '🎲 Brett & Karten'], ['party', '🎉 Party & Raten'], ['action', '⚡ Action & Glück'], ['taeglich', '🧩 Täglich'], ['welten', '🌍 Welten & Solo'], ['kreativ', '🎨 Kreativ']];
+  const TAG = { brett: 'Brett & Karten', party: 'Party', action: 'Action', taeglich: 'Täglich', welten: 'Solo', kreativ: 'Kreativ' };
   const CAT_OF = {
     uno: 'brett', schach: 'brett', vier: 'brett', maedn: 'brett', kniffel: 'brett', siedler: 'brett', schiffe: 'brett', turnier: 'brett', duell: 'brett', tycoon: 'brett',
     quiz: 'party', werwolf: 'party', agenten: 'party', maler: 'party', slf: 'party', spion: 'party', party: 'party',
     lichtrad: 'action', arena: 'action', minigolf: 'action', casino: 'action',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich', memory: 'taeglich', kasten: 'taeglich', kreuz: 'taeglich', mwoche: 'taeglich',
+    malen: 'kreativ', pixel: 'kreativ', puzzle: 'kreativ',
     ritter: 'welten', turmwacht: 'welten', dungeon: 'welten', insel: 'welten', welt: 'welten',
   };
   const G = k => (typeof GAMES !== 'undefined' ? GAMES.find(g => g.key === k) : null);
@@ -189,6 +190,9 @@
       { ...room('schiffe'), g: 'linear-gradient(180deg,#0f3d6e,#08223f)', cats: ['freunde', 'top'] },
       { ...room('turnier'), g: 'linear-gradient(135deg,#6a4a00,#2a1d00)', cats: ['freunde', 'party'] },
       { ...room('duell'), act: 'data-kdz="1"', btn: 'Spielen', g: 'radial-gradient(circle at 50% 40%,#3a1f6a,#0d0a18)', cats: ['freunde'], big: 1 },
+      { k: 'malen', t: 'Malen nach Zahlen', s: 'Wähle ein Bild, tippe die Felder mit der passenden Farbe an – bis das ganze Gemälde leuchtet. Über 100 Motive.', art: '<span style="display:grid;grid-template-columns:repeat(3,22px);gap:2px">' + ['#ff7a8a', '#ffd23f', '#7ad7ff', '#fff', '#ff7a8a', '#9bdc6a', '#fff', '#fff', '#ffd23f'].map((c, i) => `<i style="height:22px;border-radius:4px;background:${c};font:800 11px system-ui;color:#777;display:grid;place-items:center">${c === '#fff' ? (i % 3) + 1 : ''}</i>`).join('') + '</span>', act: 'data-kr-open="malen"', btn: 'Malen', neu: 1, g: 'linear-gradient(135deg,#ff8a6a,#7a4dff)' },
+      { k: 'pixel', t: 'Pixel Art', s: 'Pixel für Pixel nach Zahlen ausmalen: Tiere, Essen, Figuren und Landschaften – mit dem Finger einfach drüberwischen.', art: '<span style="display:grid;grid-template-columns:repeat(5,12px);gap:1px">' + '0110011111111110111000100'.split('').map((v, i) => `<i style="height:12px;background:${v === '1' ? ['#ff4d6d', '#ff8fa3'][i % 2] : 'rgba(255,255,255,.15)'}"></i>`).join('') + '</span>', act: 'data-kr-open="pixel"', btn: 'Ausmalen', neu: 1, g: 'linear-gradient(135deg,#3ac2ff,#7a4dff)' },
+      { k: 'puzzle', t: 'Puzzle', s: 'Echte Puzzleteile zum Ziehen: 12 bis 108 Teile, wunderschöne Landschaften und unendlich viele Zufallsbilder.', art: '<span style="font-size:52px;filter:drop-shadow(0 0 14px rgba(255,210,63,.6))">🧩</span>', act: 'data-kr-open="puzzle"', btn: 'Puzzeln', neu: 1, g: 'linear-gradient(135deg,#2fb38a,#1f4a8a)' },
       { k: 'dungeon', t: 'Dungeon', s: 'Pixel-Dungeon-Crawler mit Helden, Artefakten und Bossen – auch im Koop. Testversion v0.1.', art: '<span class="dg-art"></span>', act: 'data-dungeon="1"', btn: 'Spielen', pill: 'v0.1 Test', g: 'linear-gradient(135deg,#2a1a3a,#0d0814)', cats: ['solo'] },
       { k: 'insel', t: 'Inselreich', s: 'Offene Pixelwelt für alle: Inseln erkunden, bauen, segeln und gemeinsam spielen.', art: '<span class="is-art"></span>', act: 'data-insel="1"', btn: 'Spielen', pill: 'Welt', g: 'linear-gradient(135deg,#0f5a7a,#082a3a)', cats: ['solo'] },
       { k: 'welt', t: 'Würfelwelt', s: 'Unendliche Würfelwelt – abbauen, bauen, entdecken. Kreativ- oder Überlebensmodus.', art: '<span class="ww-art"></span>', act: 'data-welt="1"', btn: 'Spielen', pill: 'Welt', g: 'linear-gradient(135deg,#3a6a2a,#1a2e12)', cats: ['solo'] },
@@ -229,6 +233,14 @@
     const t = e.target.closest('.hx-t'); if (!t || e.target.closest('button')) return;
     const b = t.querySelector('button.go'); if (b) b.click();
   });
+  // Kreativ-Ecke (Malen nach Zahlen, Pixel Art, Puzzle) erst beim ersten Öffnen laden
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-kr-open]'); if (!b) return;
+    const m = b.dataset.krOpen; if (window.Kreativ) { Kreativ.open(m); return; }
+    const t0 = b.textContent; b.disabled = true; b.textContent = 'Lädt …';
+    const load = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    load('kreativ_bilder.js?v=1').then(() => load('kreativ.js?v=1')).then(() => { b.disabled = false; b.textContent = t0; window.Kreativ && Kreativ.open(m); }).catch(() => { b.disabled = false; b.textContent = t0; if (window.toast) toast('Konnte nicht geladen werden.'); });
+  }, true);
   // Turmwacht erst beim ersten Öffnen laden
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-tw-open]'); if (!b || window.Turmwacht) return;
