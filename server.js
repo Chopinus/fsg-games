@@ -346,9 +346,8 @@ function broadcastRooms() {
   if (roomsTimer) return;
   roomsTimer = setTimeout(() => {
     roomsTimer = null;
-    // Nur Runden zeigen, in denen gerade jemand online ist
-    const connected = new Set([...clients].map(c => c.pid));
-    const list = [...rooms.values()].filter(r => !r.private && r.players.some(p => connected.has(p.id)))
+    // Nur Runden zeigen, in denen gerade wirklich jemand sitzt (nicht nur irgendwo im Hub online ist)
+    const list = [...rooms.values()].filter(r => !r.private && r.players.some(p => online(r, p.id)))
       .sort((a, b) => b.created - a.created).map(summary);
     for (const c of clients) send(c, { t: 'rooms', rooms: list });
   }, 80);
@@ -596,6 +595,7 @@ wss.on('connection', (ws, req) => {
     ISL.drop(c); CHQ.drop(c, true);
     const r = rooms.get(c.room);
     if (r) pushRoom(r);
+    broadcastRooms();
   });
 });
 
@@ -609,7 +609,11 @@ setInterval(() => {
   const now = Date.now();
   for (const r of rooms.values()) {
     const anyOnline = r.players.some(p => online(r, p.id));
-    if (!anyOnline && now - r.updated > IDLE_MS) deleteRoom(r);
+    if (anyOnline) { r.emptySince = 0; continue; }
+    r.emptySince = r.emptySince || now;
+    // Wartende oder beendete Runden ohne Spieler: nach 2 Min. weg. Laufende Spiele: 30 Min. Zeit zum Zurückkommen.
+    const limit = (r.status === 'lobby' || r.status === 'ended') && !['casino', 'welt'].includes(r.game) ? 2 * 60 * 1000 : IDLE_MS;
+    if (now - r.emptySince > limit) deleteRoom(r);
   }
 }, 30000);
 
