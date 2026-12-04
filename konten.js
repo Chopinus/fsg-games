@@ -31,7 +31,7 @@ const TIMEOUTS = [
 ];
 const banDevs = new Map(); // Geräte-Kennung -> Sperre (nur im Speicher)
 const activeBan = b => (b && b.until > Date.now() ? b : null);
-const banText = b => `⛔ Du bist für ${b.min || 30} Minuten von der Seite gesperrt – Grund: ${b.why}. Noch ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))} Min.`;
+const banText = b => `🪑 Ab in die stille Ecke! Noch ${Math.max(1, Math.ceil((b.until - Date.now()) / 60000))} Min. (Grund: ${b.why})`;
 const banOf = name => { const a = accounts[keyOf(cleanName(name))]; return a ? activeBan(a.ban) : null; };
 const banOfDev = d => { if (!d) return null; const b = activeBan(banDevs.get(d)); if (!b) banDevs.delete(d); return b; };
 const banDev = (d, b) => { if (d && b) banDevs.set(d, b); };

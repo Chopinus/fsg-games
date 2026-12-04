@@ -67,14 +67,36 @@ function connect() {
 }
 function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 function act(a) { send({ t: 'act', a }); }
-function showBan(msg, until) { // Zeitsperre: Seite abdecken, nach Ablauf neu laden
-  window.__fsgBan = true; let o = document.getElementById('fsgBan');
-  if (!o) { o = document.createElement('div'); o.id = 'fsgBan'; o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,4,16,.96);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font:600 18px system-ui'; document.body.appendChild(o); }
-  o.innerHTML = `<div style="max-width:440px"><div style="font-size:64px">⛔</div><p style="line-height:1.5">${esc(String(msg).replace(/^⛔\s*/, ''))}</p></div>`;
-  if (until) setTimeout(() => location.reload(), Math.max(5000, until - Date.now() + 3000));
+function showBan(msg, until, why) { // Zeitsperre mit Augenzwinkern: Seite abdecken, Countdown, nach Ablauf neu laden
+  window.__fsgBan = true; if (document.getElementById('fsgBan')) return;
+  why = why || (String(msg).match(/Grund: ([^)]*?)[.)]?$/) || [])[1] || 'Frechheit';
+  const o = document.createElement('div'); o.id = 'fsgBan';
+  o.innerHTML = `<style>
+    #fsgBan{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:#fff;font:600 17px system-ui,sans-serif;
+      background:radial-gradient(circle at 30% 20%,#ff5fa2 0,transparent 45%),radial-gradient(circle at 80% 80%,#5f8cff 0,transparent 45%),linear-gradient(135deg,#2b1055,#7597de);overflow:hidden}
+    #fsgBan .bx{max-width:460px;background:rgba(255,255,255,.12);border:3px dashed rgba(255,255,255,.6);border-radius:28px;padding:22px 20px;backdrop-filter:blur(6px);animation:fbPop .6s cubic-bezier(.2,1.6,.4,1)}
+    #fsgBan .em{font-size:84px;display:inline-block;animation:fbWob 1.6s ease-in-out infinite}
+    #fsgBan h1{font:900 30px system-ui;margin:6px 0 4px;letter-spacing:.5px;text-shadow:3px 3px 0 #ff2d7a}
+    #fsgBan .why{display:inline-block;margin:8px 0;padding:6px 14px;border-radius:99px;background:#ffd23f;color:#3a2200;font-weight:800;transform:rotate(-2deg)}
+    #fsgBan .cd{font:900 54px ui-monospace,monospace;margin:10px 0 2px;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+    #fsgBan .tip{opacity:.9;min-height:2.6em;transition:opacity .4s}
+    #fsgBan .fl{position:absolute;font-size:30px;animation:fbFall linear infinite;opacity:.8}
+    @keyframes fbWob{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg) scale(1.08)}}
+    @keyframes fbPop{from{transform:scale(.4);opacity:0}}
+    @keyframes fbFall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(360deg)}}
+  </style>${Array.from({ length: 14 }, (_, i) => `<span class="fl" style="left:${(i * 7.3) % 100}%;animation-duration:${6 + (i % 5)}s;animation-delay:-${i * 0.7}s">${['🧂', '🪑', '😤', '🍼', '⏳', '🤐', '🧸'][i % 7]}</span>`).join('')}
+  <div class="bx"><div class="em">🪑</div><h1>Ab in die stille Ecke!</h1>
+    <div>Der Entwickler hat dich kurz vor die Tür gesetzt.</div><div class="why">Grund: ${esc(why)} 😏</div>
+    <div class="cd" data-cd>--:--</div><div style="font-size:13px;opacity:.8">bis du wieder mitspielen darfst</div>
+    <p class="tip" data-tip></p></div>`;
+  document.body.appendChild(o);
+  const tips = ['Tipp: Ein „Sorry“ an den Entwickler wirkt Wunder. 🙏', 'Die Zeit eignet sich super zum Nachdenken. Oder Wasser trinken. 💧', 'Fun Fact: Der Entwickler hat alle Spiele hier gebaut. Auch die, die du magst. 🎮', 'Neu laden hilft nicht. Wir haben es getestet. 🙃', 'Kurze Pause, dann wieder mit guter Laune! ☀️', 'Atmen. Ein. Aus. Fast geschafft. 🧘'];
+  let ti = 0; const tipEl = o.querySelector('[data-tip]'), cdEl = o.querySelector('[data-cd]'); tipEl.textContent = tips[0];
+  const tick = () => { const s = Math.max(0, Math.ceil(((until || Date.now()) - Date.now()) / 1000)); cdEl.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; if (until && s <= 0) setTimeout(() => location.reload(), 2000); };
+  tick(); setInterval(tick, 1000); setInterval(() => { tipEl.style.opacity = 0; setTimeout(() => { ti = (ti + 1) % tips.length; tipEl.textContent = tips[ti]; tipEl.style.opacity = 1; }, 400); }, 6000);
 }
 function onMsg(m) {
-  if (m.t === 'ban') { showBan(m.msg, m.until); return; }
+  if (m.t === 'ban') { showBan(m.msg, m.until, m.why); return; }
   if (window.Freunde && Freunde.msg(m)) return; // Freunde: Status, Chat-Hinweise, Einladungen
   if (typeof m.t === 'string' && m.t.startsWith('i_')) { if (window.Insel) Insel.net(m); return; } // Inselreich
   if (m.t === 'hi') { pid = m.pid; if (konto) send({ t: 'konto', name: konto.name, token: konto.token, where: hubWhere() }); send({ t: 'achat_get' }); if (window.Insel && Insel.isOpen()) Insel.rejoin(); }
@@ -224,7 +246,7 @@ try { window.fsgLook(JSON.parse(store.get('fsg.look') || '{}')); } catch {}
 function lookLoad() { if (konto) kontoApi('cz_look', { name: konto.name, token: konto.token }).then(r => { if (r && r.eq) window.fsgLook(r.eq); }); }
 setTimeout(lookLoad, 1500);
 async function kontoApi(action, body) {
-  try { const r = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (j.ban) showBan(j.error, j.ban.until); return r.ok ? j : { ...j, error: j.error || 'Der Server antwortet gerade nicht.' }; }
+  try { const r = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (j.ban) showBan(j.error, j.ban.until, j.ban.why); return r.ok ? j : { ...j, error: j.error || 'Der Server antwortet gerade nicht.' }; }
   catch { return { error: 'Keine Verbindung zum Server.' }; }
 }
 function renderAcct() {
