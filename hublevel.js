@@ -5,7 +5,7 @@ const weekNo = (t = Date.now()) => Math.floor((t - WEEK0) / (7 * 864e5));
 const dayStr = (t = Date.now()) => new Date(t + 3600e3).toISOString().slice(0, 10);
 const DAY_CAP = 1500; // höchstens so viele EP pro Tag aus Runden-Spielen (gegen Farmen)
 // Erfahrung pro Ereignis
-const XP = { play: 25, win: 40, wortle: 60, raetsel: 50, td: 40, insel: 0 };
+const XP = { play: 25, win: 40, wortle: 60, raetsel: 50, td: 40, insel: 0, kreativ: 40 }; // kreativ: fertiges Bild in der Kreativ-Ecke
 const XP_EXTRA = { 'raetsel:mwoche': 100 }; // Mathe-Wochenprüfung (einmal pro Woche): 50 + 100 = 150 EP
 // Stufen: Level l braucht 120 + 40·(l-1) EP für den nächsten Aufstieg
 const need = l => 120 + 40 * (l - 1);

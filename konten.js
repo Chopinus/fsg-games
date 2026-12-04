@@ -1015,6 +1015,27 @@ async function handle(action, body, ip) {
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Melde dich im Game Hub an, um Karten zu sammeln.' }];
     const res = KD.action(action, acc, body); if (res[0] === 200) markDirty(); return res;
   }
+  if (action === 'kr_sync' || action === 'kr_done') { // Kreativ-Ecke: Fortschritt pro Konto, EP für fertige Bilder
+    if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Nicht angemeldet.' }];
+    const K = acc.kr = acc.kr && typeof acc.kr === 'object' ? acc.kr : { done: {}, p: {} }; K.done = K.done || {}; K.p = K.p || {};
+    const okId = s => typeof s === 'string' && /^[\w:.\-\u00a0-\uffff]{3,60}$/.test(s);
+    if (action === 'kr_done') {
+      const id = String(body.id || ''); if (!okId(id) || !/^(malen|pixel|puzzle):/.test(id)) return [400, { error: 'Ungültig.' }];
+      let xp = 0; const d = new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+      if (!K.done[id]) { K.done[id] = Date.now(); if (K.dd !== d) { K.dd = d; K.dn = 0; } if (K.dn < 8) { K.dn++; xp = HUB.event(acc, 'kreativ', 1, markDirty) || 0; } }
+      const ks = Object.keys(K.done); if (ks.length > 2000) for (const k of ks.sort((a, b) => K.done[a] - K.done[b]).slice(0, ks.length - 2000)) delete K.done[k];
+      markDirty(); return [200, { xp, hub: HUB.state(acc) }];
+    }
+    // kr_sync: Erledigt-Liste vereinen, Fortschritt pro Bild (neuester gewinnt), höchstens 15 Einträge à 4 KB
+    if (body.done && typeof body.done === 'object') for (const [k, t] of Object.entries(body.done).slice(0, 2000)) if (okId(k) && !K.done[k]) K.done[k] = Math.min(Date.now(), Number(t) || Date.now());
+    if (body.p && typeof body.p === 'object') for (const [k, v] of Object.entries(body.p).slice(0, 40)) {
+      if (!okId(k) || !/^(pb|px|pz)\./.test(k)) continue; if (v === null) { delete K.p[k]; continue; }
+      const js = JSON.stringify(v); if (!v || typeof v !== 'object' || js.length > 4096) continue; const t = Math.min(Date.now(), Number(v.t) || 0);
+      if (!K.p[k] || (K.p[k].t || 0) <= t) K.p[k] = { ...v, t };
+    }
+    const pk = Object.keys(K.p); if (pk.length > 15) for (const k of pk.sort((a, b) => (K.p[a].t || 0) - (K.p[b].t || 0)).slice(0, pk.length - 15)) delete K.p[k];
+    markDirty(); return [200, { done: K.done, p: K.p }];
+  }
   if (['hub_state', 'hub_color', 'hub_favs', 'rx_state', 'rx_start', 'rx_submit', 'rx_check', 'td_submit', 'td_top'].includes(action)) { // Hub-Level, Tagesrätsel, Turmwacht
     if (action === 'td_top') return [200, { top: tdTop() }];
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Melde dich im Game Hub an, um mitzumachen.' }];

@@ -5,7 +5,27 @@
   const q = (s, r = document) => r.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const DPR = Math.min(2, window.devicePixelRatio || 1);
-  const LS = { get(k, d) { try { const v = localStorage.getItem('kr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('kr.' + k, JSON.stringify(v)); } catch {} } };
+  const PROG = /^(pb|px|pz)\./;
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('kr.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    raw(k, v) { try { if (v == null) localStorage.removeItem('kr.' + k); else localStorage.setItem('kr.' + k, JSON.stringify(v)); } catch {} },
+    set(k, v) { if (PROG.test(k)) { if (v) v.t = Date.now(); queueSync(k, v); } LS.raw(k, v); },
+  };
+  // ---------- Fortschritt mit dem Konto abgleichen (auf jedem Gerät weitermalen) ----------
+  const acct = () => (typeof konto !== 'undefined' && konto && konto.token ? konto : null);
+  const api = (a, b) => (typeof kontoApi === 'function' ? kontoApi(a, b) : Promise.resolve({ error: 'offline' }));
+  let dirtyP = {}, syncT = 0;
+  function queueSync(k, v) { if (!acct()) return; dirtyP[k] = v; clearTimeout(syncT); syncT = setTimeout(pushSync, 2500); }
+  function pushSync() { const a = acct(); if (!a || !Object.keys(dirtyP).length) return; const p = dirtyP; dirtyP = {}; api('kr_sync', { name: a.name, token: a.token, p }); }
+  async function pullSync() {
+    const a = acct(); if (!a) return false;
+    const local = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('kr.') && PROG.test(k.slice(3))) { const v = LS.get(k.slice(3), null); if (v) local[k.slice(3)] = v; } } } catch {}
+    const newest = Object.fromEntries(Object.entries(local).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).slice(0, 40));
+    const r = await api('kr_sync', { name: a.name, token: a.token, done: LS.get('done', {}), p: newest }); if (!r || r.error) return false;
+    let ch = false; const D = LS.get('done', {}); for (const [k, t] of Object.entries(r.done || {})) if (!D[k]) { D[k] = t; ch = true; } LS.raw('done', D);
+    for (const [k, v] of Object.entries(r.p || {})) { const l = local[k]; if (!l || (l.t || 0) < (v.t || 0)) { LS.raw(k, v); ch = true; } }
+    return ch;
+  }
   const toastK = t => (window.toast ? window.toast(t) : 0);
   const confetti = n => { if (window.g3confetti) window.g3confetti(n || 140); };
 
@@ -27,7 +47,7 @@
   #kr .th:active{transform:scale(.95)} #kr .th canvas,#kr .th img{width:100%;height:100%;display:block}
   #kr .th.emo{width:96px;height:96px;font-size:54px;display:grid;place-items:center;background:linear-gradient(160deg,#3a2d5c,#221a38)}
   #kr .th .bd{position:absolute;right:6px;bottom:6px;font:800 11px system-ui;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff}
-  #kr .th .bd.ok{background:#27c46a} #kr .th.gray canvas{filter:grayscale(.85) brightness(1.1) contrast(.8)}
+  #kr .th .bd.ok{background:#27c46a} #kr .th.gray canvas{filter:grayscale(.85) brightness(1.1) contrast(.8)} #kr .th.emo canvas{width:76px;height:76px;image-rendering:pixelated}
   #kr .big{display:flex;gap:10px;padding:2px 14px 12px;flex-wrap:wrap}
   #kr .big button{flex:1;min-width:150px;border:0;border-radius:16px;padding:14px;font:800 15px system-ui;color:#fff;cursor:pointer;background:linear-gradient(135deg,#ff8a3d,#ff3d7a);box-shadow:0 8px 20px rgba(255,61,122,.35)}
   #kr .big button.alt{background:linear-gradient(135deg,#3ac2ff,#7a4dff);box-shadow:0 8px 20px rgba(58,140,255,.35)}
@@ -77,10 +97,15 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     page = document.createElement('div'); page.id = 'kr'; page.hidden = true; document.body.appendChild(page);
   }
-  function open(m) { ensure(); mode = MODES[m] ? m : 'malen'; page.hidden = false; document.documentElement.style.overflow = 'hidden'; showGallery(); }
+  let PXD = null; // fertig vorberechnete Pixel-Motive (sehen auf jedem Gerät gleich aus)
+  const pxData = () => PXD ? Promise.resolve(PXD) : fetch('kreativ_pixel.json?v=1').then(r => r.json()).then(j => (PXD = j)).catch(() => (PXD = {}));
+  function open(m) { ensure(); mode = MODES[m] ? m : 'malen'; page.hidden = false; document.documentElement.style.overflow = 'hidden'; showGallery();
+    Promise.all([pxData(), pullSync()]).then(([, ch]) => { if ((ch || mode === 'pixel') && !page.hidden && q('.gal', page)) showGallery(); }); }
   function close() { if (cleanup) { cleanup(); cleanup = null; } page.hidden = true; document.documentElement.style.overflow = ''; }
   const done = () => LS.get('done', {});
-  const markDone = id => { const d = done(); d[id] = Date.now(); LS.set('done', d); };
+  const markDone = id => { const d = done(), first = !d[id]; d[id] = Date.now(); LS.raw('done', d); const a = acct();
+    if (a) api('kr_done', { name: a.name, token: a.token, id }).then(r => { if (r && r.xp) toastK(`✨ +${r.xp} Hub-EP`); });
+    else if (first) toastK('Tipp: Mit Konto bekommst du Hub-EP und dein Fortschritt ist auf jedem Gerät da.'); };
 
   // ---------- Galerie ----------
   const thumbCache = new Map(); let thumbQ = [], thumbBusy = false;
@@ -96,14 +121,15 @@
     if (mode === 'pixel') {
       const prog = id => LS.get('px.' + id, null);
       rows += `<div class="big"><button data-k="rndp">🎲 Zufallsmotiv</button></div>`;
-      for (const [cat, list] of Object.entries(B.EMO)) rows += `<div class="row"><h3>${cat} <small>${list.length} Motive</small></h3><div class="strip">${list.map(e => { const id = 'e:' + e, p = prog(id); return `<button class="th emo" data-px="${id}">${e}${D['pixel:' + id] ? '<span class="bd ok">✓</span>' : p ? `<span class="bd">${Math.round(p.f * 100)} %</span>` : ''}</button>`; }).join('')}</div></div>`;
-      rows += `<div class="row"><h3>Landschaften <small>Pixel-Szenen</small></h3><div class="strip">${B.THEMES.flatMap(t => [1, 2, 3].map(s => { const id = `p:${t}:${s}`, p = prog(id); return `<button class="th ${D['pixel:' + id] ? '' : 'gray'}" data-px="${id}"><canvas width="150" height="112" data-tt="${t}" data-ts="${s}" data-pxl="1"></canvas>${D['pixel:' + id] ? '<span class="bd ok">✓</span>' : p ? `<span class="bd">${Math.round(p.f * 100)} %</span>` : ''}</button>`; })).join('')}</div></div>`;
+      for (const [cat, all] of Object.entries(B.EMO)) { const list = PXD && Object.keys(PXD).length ? all.filter(e => PXD[e]) : all; rows += `<div class="row"><h3>${cat} <small>${list.length} Motive</small></h3><div class="strip">${list.map(e => { const id = 'e:' + e, p = prog(id); return `<button class="th emo" data-px="${id}">${PXD && PXD[e] ? `<canvas width="96" height="96" data-emo="${e}"></canvas>` : e}${D['pixel:' + id] ? '<span class="bd ok">✓</span>' : p ? `<span class="bd">${Math.round(p.f * 100)} %</span>` : ''}</button>`; }).join('')}</div></div>`; }
+      rows += `<div class="row"><h3>Landschaften <small>Pixel-Szenen</small></h3><div class="strip">${B.THEMES.flatMap(t => [1, 2, 3].map(s => { const id = `p:${t}:${s}`, p = prog(id); return `<button class="th" data-px="${id}"><canvas width="150" height="112" data-tt="${t}" data-ts="${s}" data-pxl="1"></canvas>${D['pixel:' + id] ? '<span class="bd ok">✓</span>' : p ? `<span class="bd">${Math.round(p.f * 100)} %</span>` : ''}</button>`; })).join('')}</div></div>`;
     } else {
       rows += `<div class="big"><button data-k="rnd">🎲 Zufallsbild</button>${mode === 'malen' ? '' : ''}</div>`;
       const pre = mode === 'malen' ? 'pb.' : 'pz.';
       for (const g of B.gallery(8)) rows += `<div class="row"><h3>${esc(g.n)} <small>${g.seeds.length} Bilder</small></h3><div class="strip">${g.seeds.map(s => { const id = `s:${g.t}:${s}`, k = mode + ':' + id; const p = LS.get(pre + id, null); return `<button class="th" data-sc="${id}"><canvas width="150" height="112" data-tt="${g.t}" data-ts="${s}"></canvas>${D[k] ? '<span class="bd ok">✓</span>' : p ? `<span class="bd">${Math.round((p.f || 0) * 100)} %</span>` : ''}</button>`; }).join('')}</div></div>`;
     }
     page.innerHTML = head(`${M[0]} ${M[1]}`) + `<div class="tabs">${Object.entries(MODES).map(([k, v]) => `<button class="${k === mode ? 'on' : ''}" data-tab="${k}">${v[0]} ${v[1].replace(' nach Zahlen', '')}</button>`).join('')}</div><div class="gal">${rows}</div>`;
+    page.querySelectorAll('canvas[data-emo]').forEach(cv => { const e = cv.dataset.emo; queueThumb(cv, 'em' + e, () => { const d = pixelFromEmoji(e, 32), o = document.createElement('canvas'); o.width = o.height = 96; const c = o.getContext('2d'), k = 96 / d.w; d.cells.forEach((v, i) => { if (v >= 0) { c.fillStyle = rgbS(d.pal[v]); c.fillRect((i % d.w) * k, Math.floor(i / d.w) * k, k + 0.5, k + 0.5); } }); return o; }); });
     page.querySelectorAll('canvas[data-tt]').forEach(cv => { const t = cv.dataset.tt, s = Number(cv.dataset.ts), pxl = cv.dataset.pxl; queueThumb(cv, (pxl ? 'px' : 'sc') + t + s, () => pxl ? pixelThumb(t, s) : B.draw(t, s, 300, 224)); });
     page.onclick = e => {
       const k = e.target.closest('[data-k]'), tab = e.target.closest('[data-tab]');
@@ -250,6 +276,10 @@
     return { pal: used.map(c => cent[c]), idx: Array.from(idx, v => re.get(map[v])) };
   }
   function pixelFromEmoji(e, N) {
+    const P = PXD && PXD[e]; if (P) { const pal = P.p.split(',').map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]); return { w: P.n, h: P.n, pal, cells: Array.from(P.c, ch => (ch === '.' ? -1 : ch.charCodeAt(0) - 97)) }; }
+    return renderEmoji(e, N);
+  }
+  function renderEmoji(e, N) {
     const S = 160, c0 = document.createElement('canvas'); c0.width = c0.height = S; const c = c0.getContext('2d', { willReadFrequently: true }); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${S * 0.8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.fillText(e, S / 2, S / 2 + S * 0.04);
     const d = c.getImageData(0, 0, S, S).data; let x0 = S, y0 = S, x1 = 0, y1 = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (d[(y * S + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 <= x0) return null; const bw = x1 - x0 + 1, bh = y1 - y0 + 1, sz = Math.max(bw, bh);
@@ -354,5 +384,5 @@
     cleanup = () => window.removeEventListener('resize', onR);
   }
 
-  window.Kreativ = { open, close };
+  window.Kreativ = { open, close, _render: renderEmoji };
 })();

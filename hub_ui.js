@@ -239,7 +239,7 @@
     const m = b.dataset.krOpen; if (window.Kreativ) { Kreativ.open(m); return; }
     const t0 = b.textContent; b.disabled = true; b.textContent = 'Lädt …';
     const load = src => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-    load('kreativ_bilder.js?v=1').then(() => load('kreativ.js?v=1')).then(() => { b.disabled = false; b.textContent = t0; window.Kreativ && Kreativ.open(m); }).catch(() => { b.disabled = false; b.textContent = t0; if (window.toast) toast('Konnte nicht geladen werden.'); });
+    load('kreativ_bilder.js?v=2').then(() => load('kreativ.js?v=2')).then(() => { b.disabled = false; b.textContent = t0; window.Kreativ && Kreativ.open(m); }).catch(() => { b.disabled = false; b.textContent = t0; if (window.toast) toast('Konnte nicht geladen werden.'); });
   }, true);
   // Turmwacht erst beim ersten Öffnen laden
   document.addEventListener('click', e => {
