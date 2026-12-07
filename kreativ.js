@@ -79,13 +79,14 @@
   #kr .opts button span{font-size:26px} #kr .opts button small{font-weight:600;color:#bfb3dd;font-size:12px}
   #kr .opts button:active{transform:scale(.95)}
   /* Puzzle */
-  #kr .pz{position:absolute;inset:0;touch-action:none}
+  #kr .pz{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:move}
+  #kr .pz .tb{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:18px;background:radial-gradient(ellipse at center,rgba(122,77,255,.16),rgba(255,255,255,.03) 70%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
   #kr .pz .bd{position:absolute;border-radius:6px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
   #kr .pz .gh{position:absolute;opacity:0;transition:opacity .3s;border-radius:6px;pointer-events:none} #kr .pz.ghost .gh{opacity:.28}
   #kr .pc{position:absolute;touch-action:none;cursor:grab;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));will-change:transform}
   #kr .pc.drag{filter:drop-shadow(0 12px 14px rgba(0,0,0,.55));cursor:grabbing}
   #kr .pc.ok{filter:none;cursor:default} #kr .pc.snap{animation:krsnap .35s ease-out}
-  #kr .pz.edges .pc.mid:not(.ok){opacity:0;pointer-events:none}
+  #kr .pz.edges .pc.mid:not(.ok):not(.grp){opacity:0;pointer-events:none}
   @keyframes krsnap{50%{filter:drop-shadow(0 0 10px #ffd23f) brightness(1.3)}}
   #kr .pc canvas{display:block;width:100%;height:100%}
   `;
@@ -198,13 +199,17 @@
     const S = Math.max(2, Math.round(820 / P.W)), BW = P.W * S, BH = P.H * S;
     const tot = new Array(P.pal.length).fill(0), left = new Array(P.pal.length).fill(0); P.regs.forEach((r, i) => { tot[r.c]++; if (!painted[i]) left[r.c]++; });
     let sel = left.findIndex(x => x > 0); if (sel < 0) sel = 0;
-    page.innerHTML = head(`🎨 ${esc(sceneName(id))}`, '<button class="ib" data-k="hint" aria-label="Tipp">💡</button>') + '<div class="prog"><i></i></div><div class="stage"></div><div class="pal"></div>';
+    page.innerHTML = head(`🎨 ${esc(sceneName(id))}`, `<button class="ib${LS.get('brush', false) ? ' on' : ''}" data-k="brush" aria-label="Pinsel" title="Pinsel: mit dem Finger über die Felder malen (zwei Finger verschieben)">🖌</button><button class="ib" data-k="hint" aria-label="Tipp">💡</button>`) + '<div class="prog"><i></i></div><div class="stage"></div><div class="pal"></div>';
     const stage = q('.stage', page);
     const base = document.createElement('canvas'); base.width = P.W; base.height = P.H; const bc = base.getContext('2d'), bim = bc.createImageData(P.W, P.H);
     const lines = document.createElement('canvas'); lines.width = BW * DPR; lines.height = BH * DPR; lines.className = 'sm';
     const nums = document.createElement('canvas'); nums.width = BW * DPR; nums.height = BH * DPR; nums.className = 'sm';
     const fin = document.createElement('canvas'); fin.width = P.src.width; fin.height = P.src.height; fin.className = 'sm'; fin.getContext('2d').drawImage(P.src, 0, 0); fin.style.opacity = 0; fin.style.transition = 'opacity 1.6s';
-    const V = makeView(stage, BW, BH, [base, lines, nums, fin], { tap: (x, y) => tapAt(x, y), panDrag: true });
+    // Spieler-Idee v103: Pinsel-Modus wie beim echten Malen nach Zahlen – mit dem Finger über die Felder streichen,
+    // jedes berührte Feld mit der gewählten Zahl wird ausgemalt. Verschieben dann mit zwei Fingern.
+    let brush = !!LS.get('brush', false), lastB = null, wrongB = 0;
+    const VH = { tap: (x, y) => { if (!brush) tapAt(x, y); }, panDrag: !brush, paint: (x, y, first) => { if (brush) brushAt(x, y, first); }, cancel: () => (lastB = null) };
+    const V = makeView(stage, BW, BH, [base, lines, nums, fin], VH);
     { const c = lines.getContext('2d'); c.scale(DPR * S, DPR * S); c.strokeStyle = 'rgba(70,64,96,.55)'; c.lineWidth = 1.1 / S; c.beginPath(); const { W, H, reg } = P;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (x < W - 1 && reg[i] !== reg[i + 1]) { c.moveTo(x + 1, y); c.lineTo(x + 1, y + 1); } if (y < H - 1 && reg[i] !== reg[i + W]) { c.moveTo(x, y + 1); c.lineTo(x + 1, y + 1); } } c.stroke(); }
     const fillRegion = (ri, col) => { for (const i of P.regs[ri].px) bim.data.set(col, i * 4); };
@@ -223,11 +228,23 @@
       if (!left[sel]) { const nx = left.findIndex(v => v > 0); if (nx >= 0) { sel = nx; paintBase(); drawNums(); } }
       drawPal(); if (prog() === P.regs.length) win();
     }
+    function brushAt(x, y, first) {
+      const pts = []; if (first || !lastB) pts.push([x, y]); else { const n = Math.max(1, Math.ceil(Math.hypot(x - lastB[0], y - lastB[1]) / (S * 0.5))); for (let k = 1; k <= n; k++) pts.push([lastB[0] + (x - lastB[0]) * k / n, lastB[1] + (y - lastB[1]) * k / n]); }
+      lastB = [x, y]; if (first) wrongB = 0; let hit = 0, wrong = 0;
+      for (const [bx, by] of pts) { const px = Math.floor(bx / S), py = Math.floor(by / S); if (px < 0 || py < 0 || px >= P.W || py >= P.H) continue;
+        const ri = P.reg[py * P.W + px], r = P.regs[ri]; if (painted[ri]) continue; if (r.c !== sel) { wrong = r.c + 1; continue; }
+        painted[ri] = 1; left[r.c]--; fillRegion(ri, [...P.pal[r.c], 255]); hit++; }
+      if (hit) { bc.putImageData(bim, 0, 0); drawNums(); save(); if (navigator.vibrate) navigator.vibrate(6);
+        if (!left[sel]) { const nx = left.findIndex(v => v > 0); if (nx >= 0) { sel = nx; paintBase(); drawNums(); } }
+        drawPal(); if (prog() === P.regs.length) win(); }
+      else if (first && wrong && !wrongB) { wrongB = 1; toastK(`Hier gehört Farbe ${wrong} hin`); }
+    }
     function win() { markDone('malen:' + id); fin.style.opacity = 1; lines.style.transition = nums.style.transition = 'opacity 1s'; lines.style.opacity = 0; confetti(160);
       setTimeout(() => { const w = document.createElement('div'); w.className = 'win'; w.innerHTML = `<div class="bx"><h3>🎉 Fertig gemalt!</h3><div>${esc(sceneName(id))}</div><button class="ib" data-k="back">🖼 Galerie</button><button class="ib" data-k="dl">💾 Speichern</button></div>`; stage.appendChild(w); }, 1200); }
     pal.onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; sel = Number(b.dataset.c); paintBase(); drawNums(); drawPal(); };
     page.onclick = e => { const k = e.target.closest('[data-k]'); if (!k) return; const a = k.dataset.k;
       if (a === 'back') showGallery();
+      else if (a === 'brush') { brush = !brush; VH.panDrag = !brush; lastB = null; LS.raw('brush', brush); k.classList.toggle('on', brush); toastK(brush ? '🖌 Pinsel an: über die Felder streichen · zwei Finger zum Verschieben' : '👆 Pinsel aus: Felder einzeln antippen'); }
       else if (a === 'hint') { const cand = P.regs.map((r, i) => [r, i]).filter(([r, i]) => r.c === sel && !painted[i]).sort((a2, b2) => a2[0].n - b2[0].n); if (!cand.length) return; const [r] = cand[0]; V.focus((r.lx + 0.5) * S, (r.ly + 0.5) * S, Math.max(3, 40 / (r.d * S + 1))); }
       else if (a === 'dl') download(fin, sceneName(id)); };
     paintBase(); drawNums(); drawPal(); prog(); V.fit();
@@ -331,48 +348,103 @@
 
   // ---------- Puzzle ----------
   const PZ_LV = [[4, 3, 'Entspannt', '🙂'], [6, 4, 'Normal', '😊'], [8, 6, 'Knifflig', '🤔'], [12, 9, 'Profi', '🧠']];
+  // Spieler-Idee v102: großer Puzzle-Tisch – Teile liegen weit verstreut, der Tisch lässt sich verschieben und zoomen,
+  // und passende Teile rasten auch abseits des Bretts aneinander ein und werden dann gemeinsam bewegt.
   function startPuzzle(id, g) {
     const [C, Rr] = g.split('x').map(Number), N = C * Rr, { t, s } = parseScene(id), key = 'pz.' + id;
     const R = B.rng(s * 131 + C * 7 + Rr);
     const hT = [], vT = []; for (let r = 0; r < Rr; r++) { hT.push([]); for (let c = 0; c < C - 1; c++) hT[r].push(R() < 0.5 ? 1 : -1); } for (let r = 0; r < Rr - 1; r++) { vT.push([]); for (let c = 0; c < C; c++) vT[r].push(R() < 0.5 ? 1 : -1); }
     let sv = LS.get(key, null); if (!sv || sv.g !== g) sv = null;
-    page.innerHTML = head(`🧩 ${esc(sceneName(id))}`, '<span class="ib" data-cnt style="cursor:default"></span>') + '<div class="prog"><i></i></div><div class="stage"><div class="pz"><div class="bd"></div><canvas class="gh"></canvas></div></div><div class="pal" style="justify-content:safe center"><button class="ib" data-k="ghost">👁 Vorschau</button><button class="ib" data-k="edges">🖼 Randteile</button><button class="ib" data-k="mix">🔀 Mischen</button></div>';
-    const stage = q('.stage', page), pz = q('.pz', page), bdEl = q('.bd', pz), gh = q('.gh', pz);
+    const TF = N <= 12 ? 1.15 : N <= 24 ? 1.35 : N <= 48 ? 1.6 : 1.9; // Tischgröße im Verhältnis zum Bildschirm
+    page.innerHTML = head(`🧩 ${esc(sceneName(id))}`, '<span class="ib" data-cnt style="cursor:default"></span>') + '<div class="prog"><i></i></div><div class="stage"><div class="pz"><div class="tb"><div class="bd"></div><canvas class="gh"></canvas></div></div><div class="zoom"><button class="ib" data-z="in" aria-label="Vergrößern">＋</button><button class="ib" data-z="out" aria-label="Verkleinern">−</button><button class="ib" data-z="fit" aria-label="Ganzer Tisch">⤢</button><button class="ib" data-z="board" aria-label="Zum Brett">🎯</button></div></div><div class="pal" style="justify-content:safe center"><button class="ib" data-k="ghost">👁 Vorschau</button><button class="ib" data-k="edges">🖼 Randteile</button><button class="ib" data-k="mix">🔀 Mischen</button></div>';
+    const stage = q('.stage', page), pz = q('.pz', page), tb = q('.tb', pz), bdEl = q('.bd', pz), gh = q('.gh', pz);
     const pieces = []; let L = null, img = null, z = 10;
-    const pos = sv ? sv.p : null; // [ux,uy,ok] in Teile-Einheiten relativ zum Brett
-    for (let r = 0; r < Rr; r++) for (let c = 0; c < C; c++) { const i = r * C + c, el = document.createElement('div'); el.className = 'pc' + (r === 0 || c === 0 || r === Rr - 1 || c === C - 1 ? '' : ' mid'); const cv = document.createElement('canvas'); el.appendChild(cv); pz.appendChild(el);
-      pieces.push({ i, r, c, el, cv, ux: pos ? pos[i][0] : 0, uy: pos ? pos[i][1] : 0, ok: pos ? !!pos[i][2] : false }); }
+    const pos = sv ? sv.p : null; // [ux,uy,ok,gruppe] in Teile-Einheiten relativ zum Brett
+    for (let r = 0; r < Rr; r++) for (let c = 0; c < C; c++) { const i = r * C + c, el = document.createElement('div'); el.className = 'pc' + (r === 0 || c === 0 || r === Rr - 1 || c === C - 1 ? '' : ' mid'); const cv = document.createElement('canvas'); el.appendChild(cv); tb.appendChild(el);
+      const sp = pos && pos[i]; pieces.push({ i, r, c, el, cv, ux: sp ? +sp[0] || 0 : 0, uy: sp ? +sp[1] || 0 : 0, ok: sp ? !!sp[2] : false, g: sp && sp[3] != null ? sp[3] | 0 : i }); }
+    const grp = gid => pieces.filter(p => p.g === gid);
+    for (const p of pieces) if (p.ok) { p.ux = p.c; p.uy = p.r; }
+    // gespeicherte Gruppen exakt ausrichten (kleine Rundungsfehler)
+    for (const gid of new Set(pieces.map(p => p.g))) { const m = grp(gid), b = m[0]; if (m.length < 2) continue; if (m.some(p => p.ok)) { m.forEach(p => { p.ok = true; p.ux = p.c; p.uy = p.r; }); continue; } for (const p of m) { p.ux = b.ux + (p.c - b.c); p.uy = b.uy + (p.r - b.r); } }
     const tabs = p => [p.r === 0 ? 0 : -vT[p.r - 1][p.c], p.c === C - 1 ? 0 : hT[p.r][p.c], p.r === Rr - 1 ? 0 : vT[p.r][p.c], p.c === 0 ? 0 : -hT[p.r][p.c - 1]];
     function edge(ctx, x0, y0, x1, y1, tt) { const dx = x1 - x0, dy = y1 - y0, Ln = Math.hypot(dx, dy), ux = dx / Ln, uy = dy / Ln, nx = uy, ny = -ux; const P = (u, v) => [x0 + ux * u * Ln + nx * v * Ln * tt, y0 + uy * u * Ln + ny * v * Ln * tt];
       if (!tt) { ctx.lineTo(x1, y1); return; } ctx.lineTo(...P(0.36, 0)); ctx.bezierCurveTo(...P(0.43, 0.01), ...P(0.3, 0.25), ...P(0.5, 0.25)); ctx.bezierCurveTo(...P(0.7, 0.25), ...P(0.57, 0.01), ...P(0.64, 0)); ctx.lineTo(x1, y1); }
     function shape(ctx, p, m, pw, ph) { const [tp, rt, bt, lf] = tabs(p); ctx.beginPath(); ctx.moveTo(m, m); edge(ctx, m, m, m + pw, m, tp); edge(ctx, m + pw, m, m + pw, m + ph, rt); edge(ctx, m + pw, m + ph, m, m + ph, bt); edge(ctx, m, m + ph, m, m, lf); ctx.closePath(); }
+    // Kamera über dem Tisch
+    const cam = { s: 1, x: 0, y: 0, fit: 1 }; let camSet = false, anim = 0;
+    const applyCam = () => { tb.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.s})`; };
+    const clampS = v => Math.max(cam.fit * 0.8, Math.min(Math.max(3, cam.fit * 6), v));
+    const zoomAt = (ns, x, y) => { ns = clampS(ns); const wx = (x - cam.x) / cam.s, wy = (y - cam.y) / cam.s; cam.s = ns; cam.x = x - wx * ns; cam.y = y - wy * ns; applyCam(); };
+    const smooth = (ts, tx, ty) => { cancelAnimationFrame(anim); const s0 = cam.s, x0 = cam.x, y0 = cam.y, t0 = performance.now(); const st = () => { const k = Math.min(1, (performance.now() - t0) / 350), e = 1 - Math.pow(1 - k, 3); cam.s = s0 + (ts - s0) * e; cam.x = x0 + (tx - x0) * e; cam.y = y0 + (ty - y0) * e; applyCam(); if (k < 1) anim = requestAnimationFrame(st); }; st(); };
+    const camFit = () => { const r = stage.getBoundingClientRect(); return [cam.fit, (r.width - L.TW * cam.fit) / 2, (r.height - L.TH * cam.fit) / 2]; };
+    const camBoard = () => { const r = stage.getBoundingClientRect(), ns = clampS(Math.min(r.width / (L.bw * 1.25), r.height / (L.bh * 1.35))); return [ns, r.width / 2 - (L.bx + L.bw / 2) * ns, r.height / 2 - (L.by + L.bh / 2) * ns]; };
     function layout() {
-      const r = stage.getBoundingClientRect(), W = r.width, H = r.height, land = W > H * 1.15;
-      let bw, bh; if (land) { bw = Math.min(W * 0.58, (H - 30) * 4 / 3); } else { bw = Math.min(W - 24, (H * 0.44) * 4 / 3); } bh = bw * 3 / 4;
-      const bx = land ? 12 : (W - bw) / 2, by = land ? (H - bh) / 2 : 12;
-      const tray = land ? { x: bx + bw + 16, y: 10, w: W - bx - bw - 26, h: H - 20 } : { x: 10, y: by + bh + 16, w: W - 20, h: H - by - bh - 26 };
-      L = { bx, by, bw, bh, pw: bw / C, ph: bh / Rr, tray, W, H };
+      const r = stage.getBoundingClientRect(), W = r.width, H = r.height;
+      const bw = Math.min(W * 0.7, H * 0.62 * 4 / 3), bh = bw * 3 / 4, TW = W * TF, TH = H * TF;
+      const bx = (TW - bw) / 2, by = (TH - bh) / 2;
+      L = { bx, by, bw, bh, pw: bw / C, ph: bh / Rr, TW, TH };
+      Object.assign(tb.style, { width: TW + 'px', height: TH + 'px' });
       Object.assign(bdEl.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); Object.assign(gh.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' });
-      img = B.draw(t, s, Math.round(bw * DPR), Math.round(bh * DPR)); gh.width = img.width; gh.height = img.height; gh.getContext('2d').drawImage(img, 0, 0);
+      const Q = Math.min(2.5, DPR * Math.max(1.4, TF)); // schärfer, weil man hineinzoomt
+      img = B.draw(t, s, Math.round(bw * Q), Math.round(bh * Q)); gh.width = img.width; gh.height = img.height; gh.getContext('2d').drawImage(img, 0, 0);
       const m = Math.min(L.pw, L.ph) * 0.3;
-      for (const p of pieces) { const w = L.pw + 2 * m, h = L.ph + 2 * m; p.cv.width = Math.ceil(w * DPR); p.cv.height = Math.ceil(h * DPR); Object.assign(p.el.style, { width: w + 'px', height: h + 'px' }); const c = p.cv.getContext('2d'); c.scale(DPR, DPR); shape(c, p, m, L.pw, L.ph); c.save(); c.clip(); c.drawImage(img, (p.c * L.pw - m) * DPR, (p.r * L.ph - m) * DPR, w * DPR, h * DPR, 0, 0, w, h);
+      for (const p of pieces) { const w = L.pw + 2 * m, h = L.ph + 2 * m; p.cv.width = Math.ceil(w * Q); p.cv.height = Math.ceil(h * Q); Object.assign(p.el.style, { width: w + 'px', height: h + 'px' }); const c = p.cv.getContext('2d'); c.scale(Q, Q); shape(c, p, m, L.pw, L.ph); c.save(); c.clip(); c.drawImage(img, (p.c * L.pw - m) * Q, (p.r * L.ph - m) * Q, w * Q, h * Q, 0, 0, w, h);
         c.restore(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,.55)'; c.stroke(); c.lineWidth = 0.6; c.strokeStyle = 'rgba(0,0,0,.35)'; c.stroke(); p.m = m; }
+      cam.fit = Math.min(W / TW, H / TH);
+      if (!camSet) { camSet = true; [cam.s, cam.x, cam.y] = camFit(); } else cam.s = clampS(cam.s);
+      applyCam();
       if (!pos && !pieces.some(p => p.ux || p.uy)) scatter(); place();
     }
-    const px = p => [L.bx + p.ux * L.pw - p.m, L.by + p.uy * L.ph - p.m];
-    function place() { for (const p of pieces) { const [x, y] = p.ok ? [L.bx + p.c * L.pw - p.m, L.by + p.r * L.ph - p.m] : px(p); p.el.style.transform = `translate(${x}px,${y}px)`; p.el.classList.toggle('ok', p.ok); if (p.ok) p.el.style.zIndex = 1; } count(); }
-    function scatter() { const T = L.tray; for (const p of pieces) if (!p.ok) { const x = T.x + Math.random() * Math.max(1, T.w - L.pw), y = T.y + Math.random() * Math.max(1, T.h - L.ph); p.ux = (x - L.bx) / L.pw; p.uy = (y - L.by) / L.ph; p.el.style.zIndex = ++z; } }
+    const wpos = p => [L.bx + p.ux * L.pw - p.m, L.by + p.uy * L.ph - p.m];
+    function place() { for (const p of pieces) { const [x, y] = wpos(p); p.el.style.transform = `translate(${x}px,${y}px)`; p.el.classList.toggle('ok', p.ok); p.el.classList.toggle('grp', !p.ok && pieces.some(o => o !== p && o.g === p.g)); if (p.ok) p.el.style.zIndex = 1; } count(); }
+    // Teile auf dem ganzen Tisch verteilen, aber nicht aufs Brett; Gruppen bleiben zusammen
+    function scatter() {
+      const pad = 0.15, free = (x, y, w, h) => x + w < L.bx - 10 || x > L.bx + L.bw + 10 || y + h < L.by - 10 || y > L.by + L.bh + 10;
+      for (const gid of new Set(pieces.filter(p => !p.ok).map(p => p.g))) { const m = grp(gid); const c0 = Math.min(...m.map(p => p.c)), r0 = Math.min(...m.map(p => p.r)), gw = (Math.max(...m.map(p => p.c)) - c0 + 1) * L.pw, gh2 = (Math.max(...m.map(p => p.r)) - r0 + 1) * L.ph;
+        let x = 0, y = 0; for (let k = 0; k < 60; k++) { x = L.TW * pad / 2 + Math.random() * Math.max(1, L.TW * (1 - pad) - gw); y = L.TH * pad / 2 + Math.random() * Math.max(1, L.TH * (1 - pad) - gh2); if (free(x, y, gw, gh2)) break; }
+        const z0 = ++z; for (const p of m) { p.ux = (x - L.bx) / L.pw + (p.c - c0); p.uy = (y - L.by) / L.ph + (p.r - r0); p.el.style.zIndex = z0; } }
+    }
     const count = () => { const n = pieces.filter(p => p.ok).length; q('[data-cnt]', page).textContent = `${n}/${N}`; q('.prog i', page).style.width = (n / N * 100) + '%'; return n; };
-    const save = () => LS.set(key, { g, p: pieces.map(p => [+p.ux.toFixed(3), +p.uy.toFixed(3), p.ok ? 1 : 0]), f: pieces.filter(p => p.ok).length / N });
-    let drag = null;
-    pz.addEventListener('pointerdown', e => { const el = e.target.closest('.pc'); if (!el || el.classList.contains('ok')) return; const p = pieces.find(x => x.el === el); el.setPointerCapture(e.pointerId); const r = stage.getBoundingClientRect(), [x, y] = px(p);
-      drag = { p, id: e.pointerId, ox: e.clientX - r.left - x, oy: e.clientY - r.top - y }; el.style.zIndex = ++z; el.classList.add('drag'); });
-    pz.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const r = stage.getBoundingClientRect(), x = Math.max(-L.pw, Math.min(L.W - L.pw * 0.5, e.clientX - r.left - drag.ox)), y = Math.max(-L.ph * 0.5, Math.min(L.H - L.ph * 0.5, e.clientY - r.top - drag.oy)); const p = drag.p; p.ux = (x + p.m - L.bx) / L.pw; p.uy = (y + p.m - L.by) / L.ph; p.el.style.transform = `translate(${x}px,${y}px)`; });
-    const end = e => { if (!drag || e.pointerId !== drag.id) return; const p = drag.p; drag = null; p.el.classList.remove('drag');
-      if (Math.abs(p.ux - p.c) < 0.28 && Math.abs(p.uy - p.r) < 0.28) { p.ok = true; p.ux = p.c; p.uy = p.r; p.el.classList.add('snap'); setTimeout(() => p.el.classList.remove('snap'), 400); if (navigator.vibrate) navigator.vibrate(15); }
-      place(); save(); if (count() === N) win(); };
+    const save = () => LS.set(key, { g, p: pieces.map(p => { const a = [+p.ux.toFixed(3), +p.uy.toFixed(3), p.ok ? 1 : 0]; if (p.g !== p.i) a.push(p.g); return a; }), f: pieces.filter(p => p.ok).length / N });
+    // Einrasten: aufs Brett und an passende Nachbarteile
+    function settle(gid) {
+      let m = grp(gid), merged = 0;
+      for (let loop = 0; loop < N; loop++) {
+        const b = m[0];
+        if (Math.abs(b.ux - b.c) < 0.28 && Math.abs(b.uy - b.r) < 0.28) { for (const p of m) { p.ok = true; p.ux = p.c; p.uy = p.r; p.el.style.zIndex = 1; } return 'board'; }
+        let hit = null;
+        for (const p of m) { for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c2 = p.c + dc, r2 = p.r + dr; if (c2 < 0 || r2 < 0 || c2 >= C || r2 >= Rr) continue; const o = pieces[r2 * C + c2]; if (o.g === gid || o.ok) continue;
+            if (Math.abs(o.ux - p.ux - dc) < 0.24 && Math.abs(o.uy - p.uy - dr) < 0.24) { hit = [p, o, dc, dr]; break; } } if (hit) break; }
+        if (!hit) break;
+        const [p, o, dc, dr] = hit, sx = o.ux - dc - p.ux, sy = o.uy - dr - p.uy, ng = o.g, zz = ++z;
+        for (const x of m) { x.ux += sx; x.uy += sy; x.g = ng; } m = grp(ng); m.forEach(x => (x.el.style.zIndex = zz)); gid = ng; merged++;
+      }
+      return merged ? 'join' : '';
+    }
+    let drag = null, pan = null; const P = new Map();
+    const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const toW = (x, y) => [(x - cam.x) / cam.s, (y - cam.y) / cam.s];
+    pz.addEventListener('pointerdown', e => { if (e.target.closest('.zoom')) return; pz.setPointerCapture(e.pointerId); P.set(e.pointerId, local(e)); cancelAnimationFrame(anim);
+      if (P.size >= 2) { if (drag) endDrag(); const [a, b] = [...P.values()]; pan = { pinch: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: cam.s, x: cam.x, y: cam.y }; return; }
+      const el = e.target.closest('.pc');
+      if (el && !el.classList.contains('ok')) { const p = pieces.find(x => x.el === el), [wx, wy] = toW(...local(e)), m = grp(p.g), zz = ++z;
+        drag = { p, m, id: e.pointerId, ox: wx, oy: wy, s: m.map(x => [x.ux, x.uy]) }; m.forEach(x => { x.el.style.zIndex = zz; x.el.classList.add('drag'); }); return; }
+      const l = local(e); pan = { p: l, x: cam.x, y: cam.y }; });
+    pz.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, local(e));
+      if (pan && pan.pinch && P.size >= 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ns = clampS(pan.s * d / pan.d), wx = (pan.m[0] - pan.x) / pan.s, wy = (pan.m[1] - pan.y) / pan.s; cam.s = ns; cam.x = mm[0] - wx * ns; cam.y = mm[1] - wy * ns; applyCam(); return; }
+      if (drag && e.pointerId === drag.id) { let [wx, wy] = toW(...local(e)); wx = Math.max(-L.pw, Math.min(L.TW + L.pw, wx)); wy = Math.max(-L.ph, Math.min(L.TH + L.ph, wy)); const du = (wx - drag.ox) / L.pw, dv = (wy - drag.oy) / L.ph;
+        drag.m.forEach((x, k) => { x.ux = drag.s[k][0] + du; x.uy = drag.s[k][1] + dv; const [px2, py2] = wpos(x); x.el.style.transform = `translate(${px2}px,${py2}px)`; }); return; }
+      if (pan && !pan.pinch) { const l = local(e); cam.x = pan.x + l[0] - pan.p[0]; cam.y = pan.y + l[1] - pan.p[1]; applyCam(); } });
+    function endDrag() { const d = drag; drag = null; d.m.forEach(x => x.el.classList.remove('drag'));
+      const res = settle(d.p.g); if (res) { const m = grp(d.p.g); m.forEach(x => { x.el.classList.add('snap'); setTimeout(() => x.el.classList.remove('snap'), 400); }); if (navigator.vibrate) navigator.vibrate(res === 'board' ? 15 : 10); }
+      place(); save(); if (count() === N) win(); }
+    const end = e => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (drag && e.pointerId === drag.id) endDrag(); if (P.size < 2 && pan && pan.pinch) pan = null; if (!P.size) pan = null; };
     pz.addEventListener('pointerup', end); pz.addEventListener('pointercancel', end);
-    function win() { markDone('puzzle:' + id); pz.classList.add('ghost'); confetti(180); const w = document.createElement('div'); w.className = 'win'; w.innerHTML = `<div class="bx"><h3>🎉 Puzzle gelöst!</h3><div>${N} Teile · ${esc(sceneName(id))}</div><button class="ib" data-k="back">🖼 Galerie</button><button class="ib" data-k="again">🔀 Nochmal</button></div>`; stage.appendChild(w); }
+    pz.addEventListener('wheel', e => { e.preventDefault(); zoomAt(cam.s * Math.exp(-e.deltaY * 0.0015), ...local(e)); }, { passive: false });
+    q('.zoom', page).addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b || !L) return; const r = stage.getBoundingClientRect(), zz = b.dataset.z;
+      if (zz === 'fit') smooth(...camFit()); else if (zz === 'board') smooth(...camBoard());
+      else { const ns = clampS(cam.s * (zz === 'in' ? 1.6 : 1 / 1.6)), wx = (r.width / 2 - cam.x) / cam.s, wy = (r.height / 2 - cam.y) / cam.s; smooth(ns, r.width / 2 - wx * ns, r.height / 2 - wy * ns); } });
+    function win() { markDone('puzzle:' + id); pz.classList.add('ghost'); confetti(180); smooth(...camBoard()); const w = document.createElement('div'); w.className = 'win'; w.innerHTML = `<div class="bx"><h3>🎉 Puzzle gelöst!</h3><div>${N} Teile · ${esc(sceneName(id))}</div><button class="ib" data-k="back">🖼 Galerie</button><button class="ib" data-k="again">🔀 Nochmal</button></div>`; stage.appendChild(w); }
     page.onclick = e => { const k = e.target.closest('[data-k]'); if (!k) return; const a = k.dataset.k;
       if (a === 'back') showGallery();
       else if (a === 'ghost') { pz.classList.toggle('ghost'); k.classList.toggle('on'); }
@@ -380,8 +452,8 @@
       else if (a === 'mix') { scatter(); place(); save(); }
       else if (a === 'again') { LS.set(key, null); startPuzzle(id, g); } };
     const onR = () => { layout(); }; window.addEventListener('resize', onR);
-    requestAnimationFrame(() => { layout(); if (count() === N) pz.classList.add('ghost'); });
-    cleanup = () => window.removeEventListener('resize', onR);
+    requestAnimationFrame(() => { layout(); if (count() === N) { pz.classList.add('ghost'); [cam.s, cam.x, cam.y] = camBoard(); applyCam(); } });
+    cleanup = () => { window.removeEventListener('resize', onR); cancelAnimationFrame(anim); };
   }
 
   window.Kreativ = { open, close, _render: renderEmoji };

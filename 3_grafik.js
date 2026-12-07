@@ -307,6 +307,15 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 129, title: 'Spieler-Idee: Großer Puzzle-Tisch mit zusammensteckbaren Teilen', date: '07.12.2026', items: [
+      '🧩 Kreativ-Ecke → Puzzle: Die Teile liegen jetzt weit verstreut auf einem großen Tisch rund um das Brett – genug Platz zum Sortieren nach Farben oder Randstücken.',
+      'Passende Teile rasten auch abseits des Bretts aneinander ein und lassen sich danach gemeinsam verschieben. Liegt eine Gruppe richtig auf dem Brett, rastet sie komplett ein.',
+      'Den Tisch kannst du mit einem Finger verschieben und mit zwei Fingern (oder ＋/−) zoomen. ⤢ zeigt den ganzen Tisch, 🎯 springt zum Brett.'
+    ] },
+    { id: 128, title: 'Spieler-Idee: Malen nach Zahlen mit Pinsel', date: '07.12.2026', items: [
+      '🖌 Neuer Pinsel-Knopf oben rechts: Streich mit dem Finger über das Bild wie mit einem echten Pinsel – jedes berührte Feld mit der gewählten Zahl wird ausgemalt.',
+      'Bei eingeschaltetem Pinsel verschiebst und zoomst du das Bild mit zwei Fingern. Ohne Pinsel funktioniert alles wie bisher mit Antippen.'
+    ] },
     { id: 127, title: 'Spieler-Idee: Feldbeschriftung im Schach', date: '07.12.2026', items: [
       '♟️ Das Schachbrett zeigt jetzt am Rand die Koordinaten: Zahlen 1–8 links, Buchstaben a–h unten.',
       'Spielst du mit Schwarz, dreht sich die Beschriftung mit dem Brett mit. Passt zu allen Brett-Designs aus dem Taler-Laden.'
