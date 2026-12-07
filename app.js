@@ -561,7 +561,9 @@ function renderChess(st, v) {
     if (sq === kingSq) cls.push('check');
     if (ui.arrowMode && ui.arrowFrom === sq) cls.push('arfrom');
     const hint = targets.includes(sq) ? `<span class="hint ${p ? 'cap' : ''} ${preNow ? 'pre' : ''}"></span>` : '';
-    cells += `<button class="${cls.join(' ')}" data-sq="${sq}" aria-label="${'abcdefgh'[c]}${8 - r}">${p ? glyph(p) : ''}${hint}</button>`;
+    // Spieler-Idee v104: Feldbeschriftung am Rand (Zahlen links, Buchstaben unten – passt sich beim Drehen an)
+    const crd = ((i & 7) === 0 ? `<span class="crd rk">${8 - r}</span>` : '') + ((i >> 3) === 7 ? `<span class="crd fl">${'abcdefgh'[c]}</span>` : '');
+    cells += `<button class="${cls.join(' ')}" data-sq="${sq}" aria-label="${'abcdefgh'[c]}${8 - r}">${p ? glyph(p) : ''}${hint}${crd}</button>`;
   }
   const topCol = flip ? 'w' : 'b', botCol = flip ? 'b' : 'w';
   const cName = col => (v.names ? v.names[col] : nameOf(col === 'w' ? v.w : v.b));

@@ -307,6 +307,10 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 127, title: 'Spieler-Idee: Feldbeschriftung im Schach', date: '07.12.2026', items: [
+      '♟️ Das Schachbrett zeigt jetzt am Rand die Koordinaten: Zahlen 1–8 links, Buchstaben a–h unten.',
+      'Spielst du mit Schwarz, dreht sich die Beschriftung mit dem Brett mit. Passt zu allen Brett-Designs aus dem Taler-Laden.'
+    ] },
     { id: 126, title: 'Spieler-Idee: Montagsmaler als Stille Post (wie Gartic Phone)', date: '04.12.2026', items: [
       '📞 Neuer Modus im Montagsmaler: In der Lobby „Stille Post“ wählen.',
       '✍️ Alle schreiben gleichzeitig einen Satz – dann wandern die Blätter weiter: malen, beschreiben, malen …',
