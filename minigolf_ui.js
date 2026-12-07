@@ -272,13 +272,17 @@
       el.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
       if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom }; orbit = null; return; }
       const me = myBall(), pos = me ? ballPosNow(G.v.me) : null;
-      if (pos && canShoot()) { const [sx, sy] = screenOf(pos[0], pos[1]), g = groundAt(e.clientX, e.clientY); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 80 || (g && Math.hypot(g[0] - pos[0], g[1] - pos[1]) < 40)) { G.aim = { id: e.pointerId, bx: pos[0], by: pos[1], gx: pos[0], gy: pos[1] }; return; } }
+      if (pos && canShoot()) { const [sx, sy] = screenOf(pos[0], pos[1]), g = groundAt(e.clientX, e.clientY); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 80 || (g && Math.hypot(g[0] - pos[0], g[1] - pos[1]) < 40)) { const r = el.getBoundingClientRect(); G.aim = { id: e.pointerId, bx: pos[0], by: pos[1], ang: null, px0: e.clientX, py0: e.clientY, px: e.clientX, py: e.clientY, full: Math.max(110, Math.min(r.width, r.height) * 0.42), camAng: G.camAng }; return; } }
       orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom };
     });
     el.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
       if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; G.zoom = Math.max(0.45, Math.min(2.2, pinch.z * pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])))); return; }
-      if (G.aim && e.pointerId === G.aim.id) { const g = groundAt(e.clientX, e.clientY); if (g) { G.aim.gx = g[0]; G.aim.gy = g[1]; } return; }
+      if (G.aim && e.pointerId === G.aim.id) { const a = G.aim; a.px = e.clientX; a.py = e.clientY; // Richtung über den Boden, Stärke über die Wischlänge auf dem Bildschirm
+        const g = groundAt(e.clientX, e.clientY), d = g ? Math.hypot(a.bx - g[0], a.by - g[1]) : 0;
+        if (g && d > 3) a.ang = Math.atan2(a.by - g[1], a.bx - g[0]);
+        else if (!g) { const sb = screenOf(a.bx, a.by), sa = screenOf(a.bx + 50, a.by), sc = screenOf(a.bx, a.by + 50), vx = sb[0] - e.clientX, vy = sb[1] - e.clientY; const m = [[sa[0] - sb[0], sc[0] - sb[0]], [sa[1] - sb[1], sc[1] - sb[1]]], det = m[0][0] * m[1][1] - m[0][1] * m[1][0]; if (Math.abs(det) > 1e-6) { const wx = (vx * m[1][1] - vy * m[0][1]) / det, wy = (m[0][0] * vy - m[1][0] * vx) / det; a.ang = Math.atan2(wy, wx); } }
+        return; }
       if (orbit) { G.orb = orbit.o - (e.clientX - orbit.x) * 0.008; G.zoom = Math.max(0.45, Math.min(2.2, orbit.z * Math.exp((e.clientY - orbit.y) * 0.004))); }
     });
     const up = e => {
@@ -292,7 +296,7 @@
     el.addEventListener('dblclick', () => { G.orb = 0; G.zoom = 1; });
   }
   // Zurückziehen wie bei einer Schleuder: der Ball rollt entgegen der Zugrichtung
-  function shotOf(a) { const dx = a.bx - a.gx, dy = a.by - a.gy, L = Math.hypot(dx, dy), pow = Math.min(1, L / 140); return pow < 0.05 ? null : { ang: Math.atan2(dy, dx), pow }; }
+  function shotOf(a) { if (a.ang == null) return null; const L = Math.hypot(a.px - a.px0, a.py - a.py0), pow = Math.min(1, L / a.full); return pow < 0.05 ? null : { ang: a.ang, pow }; }
 
   /* ---------- Bälle animieren (Pfad vom Server) ---------- */
   function ballPos(i, now) {
@@ -349,7 +353,7 @@
     // Kamera
     const B0 = T.bbox, aspect = T.cam.aspect;
     let look, pos;
-    if (G.cam === 'ball' && mine) { const ang = (sh ? sh.ang : Math.atan2(h.cup[1] - mine[1], h.cup[0] - mine[0])) + G.orb, d = 150 * G.zoom; look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, 0, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, 85 * G.zoom + 20, Z(mine[1]) - Math.sin(ang) * d); }
+    if (G.cam === 'ball' && mine) { const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : Math.atan2(h.cup[1] - mine[1], h.cup[0] - mine[0]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */ const d = 150 * G.zoom; look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, 0, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, 85 * G.zoom + 20, Z(mine[1]) - Math.sin(ang) * d); }
     else { // Übersicht: vom Abschlag aus Richtung Loch, so weit weg, dass die ganze Bahn passt
       const base = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, span = Math.max(B0.h * Math.abs(Math.sin(base)) + B0.w * Math.abs(Math.cos(base)), (B0.w * Math.abs(Math.sin(base)) + B0.h * Math.abs(Math.cos(base))) / Math.max(0.6, aspect));
       const d = (span * 0.78 + 190) * G.zoom; look = new T3.Vector3(X(B0.cx), 0, Z(B0.cy)); pos = new T3.Vector3(look.x - Math.cos(ang) * d * 0.75, d * 0.95, look.z - Math.sin(ang) * d * 0.75); }
