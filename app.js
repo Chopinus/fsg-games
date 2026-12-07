@@ -256,7 +256,7 @@ async function kontoApi(action, body) {
 }
 function renderAcct() {
   const el = $('#acct'); if (!el) return;
-  if (konto) { el.innerHTML = `<div class="acct-on"><span>👤 Angemeldet als <b>${admHTML(konto.name, FSG_ADMINS.some(n => n.toLowerCase() === konto.name.toLowerCase()))}</b><small>Ein Konto für alle Spiele – dein Fortschritt im Ritterlauf und im Inselreich wird online gesichert.</small></span><button class="btn small ghost" data-acct="out">Abmelden</button></div>`; return; }
+  if (konto) { el.innerHTML = `<div class="acct-on"><span>👤 Angemeldet als <b>${admHTML(konto.name, FSG_ADMINS.some(n => n.toLowerCase() === konto.name.toLowerCase()))}</b><small>Ein Konto für alle Spiele – dein Fortschritt im Ritterlauf und im Inselreich wird online gesichert.</small></span><span class="acct-btns"><button class="btn small ghost" data-hxprof>👤 Profil</button><button class="btn small ghost" data-acct="out">Abmelden</button></span></div>`; return; }
   if (!kontoForm) { el.innerHTML = `<button class="btn small ghost acct-open" data-acct="open">👤 Anmelden oder Konto anlegen</button><small class="acct-hint">Ein Konto für alle Spiele: Spielstände auf jedem Gerät weiterspielen.</small>${kontoMsg ? `<small class="acct-msg">${esc(kontoMsg)}</small>` : ''}`; return; }
   el.innerHTML = `<form class="acct-form" id="acctForm" autocomplete="on"><b>👤 Konto für alle Spiele</b>
     <input name="n" maxlength="20" placeholder="Kontoname" autocomplete="username"><input name="p" type="password" maxlength="60" placeholder="Passwort (mind. 4 Zeichen)" autocomplete="current-password">

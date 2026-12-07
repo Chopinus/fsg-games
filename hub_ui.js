@@ -86,6 +86,10 @@
   @keyframes hxfade{from{opacity:0}to{opacity:1}}
   .hx-sheet{width:min(100%,620px);max-height:88vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px 16px 26px;display:flex;flex-direction:column;gap:12px;animation:hxsheet .35s cubic-bezier(.2,.9,.3,1) both}
   @media (min-width:700px){.hx-panel{align-items:center}.hx-sheet{border-radius:22px}}
+  .hx-pf-top{display:flex;gap:12px;align-items:center}.hx-pf-av{font-size:42px;width:64px;height:64px;display:grid;place-items:center;border-radius:50%;background:var(--surface2,rgba(255,255,255,.08))}
+  .hx-pf-n{font-size:20px;display:block}.hx-pf-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .hx-pf-grid>div{background:var(--surface2,rgba(255,255,255,.06));border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}.hx-pf-grid b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hx-pf-grid small{color:var(--muted)}
+  .hx-pf-form{display:flex;gap:8px;flex-wrap:wrap}.hx-pf-form input{flex:1;min-width:150px}
   @keyframes hxsheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
   .hx-quest{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
   .hx-quest.d{border-color:#27a06a;background:linear-gradient(90deg,rgba(39,160,106,.18),var(--surface))}
@@ -460,6 +464,59 @@
   }
   setInterval(() => { const el = q('#achat'), vis = acVisible(); if (!el || el.hidden === vis) acRender(); }, 600);
   window.addEventListener('fsg-konto', () => setTimeout(() => { send({ t: 'achat_get' }); acRender(); }, 400));
-  window.HubUI = { renderTiles, refresh: lvLoad, chat: acMsg, games: () => catalog().map(x => x.t) };
+  // Spieler-Idee v101: eigenes Profil – Übersicht, Namen ändern (Konto, Spielstände und Freunde bleiben), Passwort ändern
+  const dDE = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  function setKontoName(neu) { // neuen Namen überall im Browser eintragen (Hub, Ritterlauf, Inselreich)
+    for (const k of ['fsg.konto', 'fsg.ritter.konto', 'insel.konto']) { try { const a = JSON.parse(localStorage.getItem(k) || 'null'); if (a && a.name && a.token) { a.name = neu; localStorage.setItem(k, JSON.stringify(a)); } } catch {} }
+  }
+  async function profil() {
+    const k = konto2(); if (!k) { const b = q('[data-acct="open"]'); if (b) b.click(); return; }
+    const old = q('.hx-panel.hx-prof'); if (old) old.remove();
+    const P = document.createElement('div'); P.className = 'hx-panel hx-prof'; P.innerHTML = '<div class="hx-sheet"><p class="note">Profil wird geladen …</p></div>'; document.body.appendChild(P);
+    const [me, lv] = await Promise.all([call('me_info'), LV ? Promise.resolve(LV) : call('hub_state')]);
+    if (!P.isConnected) return;
+    if (me.error) { P.querySelector('.hx-sheet').innerHTML = `<p class="note">${esc2(me.error === 'login' ? 'Bitte melde dich an.' : me.error)}</p><button class="btn ghost small" data-hxx>Schließen</button>`; }
+    else {
+      const L = lv && !lv.error ? lv : null, p = L ? Math.round((L.into / L.need) * 100) : 0;
+      const avIt = L && L.eq && L.eq.av && L.shop && L.shop.av ? (L.shop.av.items || []).find(x => x.id === L.eq.av && (L.own || []).includes('av:' + x.id)) : null, av = avIt ? avIt.e : '👤';
+      P.querySelector('.hx-sheet').innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h2>👤 Mein Profil</h2><button class="btn ghost small" data-hxx>✕</button></div>
+        <div class="hx-pf-top"><span class="hx-pf-av">${esc2(av)}</span><div><b class="hx-pf-n">${typeof hbHTML === 'function' ? hbHTML(me.name, null, me.admin) : esc2(me.name)}</b>
+          <small class="note">${L ? `Level ${L.lv} · ${esc2(L.ttl || L.title || '')}` : ''}</small></div></div>
+        ${L ? `<div class="bar"><i style="width:${p}%"></i></div><small class="note">${L.into} / ${L.need} EP bis Level ${L.lv + 1}</small>` : ''}
+        <div class="hx-pf-grid">
+          <div><b>${me.created ? dDE(me.created) : '–'}</b><small>Konto seit</small></div>
+          <div><b>${me.friends}</b><small>Freunde</small></div>
+          <div><b>${me.guild ? esc2(me.guild) : '–'}</b><small>Gilde</small></div>
+          <div><b>💰 ${L ? L.tl || 0 : '–'}</b><small>Hub-Taler</small></div>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small ghost" data-hxquests>📜 Aufgaben & Namensfarbe</button><button class="btn small ghost" data-hxshop>🛒 Taler-Laden</button></div>
+        <h2>✏️ Namen ändern</h2>
+        ${me.admin ? '<p class="note">Admin-Konten behalten ihren Namen.</p>' : `<p class="note">Dein Konto bleibt dasselbe: Spielstände, Freunde, Gilde, Level und Taler bleiben erhalten – nur der angezeigte Name ändert sich. Anmelden kannst du dich danach mit dem neuen und mit deinen alten Namen; niemand anderes kann sie belegen. Neuer Name höchstens alle ${me.days} Tage (Groß-/Kleinschreibung jederzeit).</p>
+        <form class="hx-pf-form" data-pfname><input name="n" maxlength="20" placeholder="Neuer Name" value="${esc2(me.name)}" autocomplete="off"><button class="btn small" type="submit" ${me.next ? 'data-wait="1"' : ''}>Speichern</button></form>
+        ${me.next ? `<small class="note">Nächste Namensänderung ab ${dDE(me.next)} möglich.</small>` : ''}
+        ${me.logins.length ? `<small class="note">Anmelden geht auch mit: ${me.logins.map(esc2).join(', ')}</small>` : ''}`}
+        <h2>🔑 Passwort ändern</h2>
+        <form class="hx-pf-form" data-pfpw><input name="p" type="password" maxlength="60" placeholder="Neues Passwort (mind. 4 Zeichen)" autocomplete="new-password"><input name="p2" type="password" maxlength="60" placeholder="Wiederholen" autocomplete="new-password"><button class="btn small" type="submit">Ändern</button></form>
+        <small class="note">Danach sind deine anderen Geräte abgemeldet.</small>`;
+    }
+    P.addEventListener('click', e => { if (e.target === P || e.target.closest('[data-hxx]')) P.remove(); else if (e.target.closest('[data-hxquests],[data-hxshop]')) P.remove(); });
+    const fN = P.querySelector('[data-pfname]'); if (fN) fN.onsubmit = async e => { e.preventDefault(); const neu = fN.n.value.trim().replace(/\s+/g, ' '); if (!neu || neu === me.name) return;
+      if (!confirm(`Deinen Namen wirklich in „${neu}“ ändern?` + (neu.toLowerCase() === me.name.toLowerCase() ? '' : ` Danach geht das erst wieder in ${me.days} Tagen.`))) return;
+      fN.querySelector('button').disabled = true; const r = await call('rename', { neu }); fN.querySelector('button').disabled = false;
+      if (r.error) { toast(r.error); return; }
+      setKontoName(r.name); window.dispatchEvent(new Event('fsg-konto'));
+      const k2 = konto2(); if (k2 && typeof send === 'function') send({ t: 'konto', name: k2.name, token: k2.token });
+      const nk = q('#nick'); if (nk && nk.value.trim().toLowerCase() === String(r.old).toLowerCase()) { nk.value = r.name.slice(0, 16); nk.dispatchEvent(new Event('change')); }
+      toast(`✅ Du heißt jetzt ${r.name}`); P.remove(); profil(); };
+    const fP = P.querySelector('[data-pfpw]'); if (fP) fP.onsubmit = async e => { e.preventDefault(); const a = fP.p.value, b = fP.p2.value;
+      if (a.length < 4) { toast('Das Passwort braucht mindestens 4 Zeichen.'); return; } if (a !== b) { toast('Die beiden Passwörter sind nicht gleich.'); return; }
+      fP.querySelector('button').disabled = true; const r = await call('password', { pass: a }); fP.querySelector('button').disabled = false;
+      if (r.error || !r.token) { toast(r.error || 'Das hat nicht geklappt.'); return; }
+      for (const key of ['fsg.konto', 'fsg.ritter.konto', 'insel.konto']) { try { const o = JSON.parse(localStorage.getItem(key) || 'null'); if (o && o.name && o.token) { o.token = r.token; localStorage.setItem(key, JSON.stringify(o)); } } catch {} }
+      window.dispatchEvent(new Event('fsg-konto')); const k2 = konto2(); if (k2 && typeof send === 'function') send({ t: 'konto', name: k2.name, token: k2.token });
+      fP.reset(); toast('🔑 Passwort geändert. Andere Geräte sind jetzt abgemeldet.'); };
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-hxprof]')) profil(); });
+  window.HubUI = { renderTiles, refresh: lvLoad, chat: acMsg, games: () => catalog().map(x => x.t), profil };
   build();
 })();

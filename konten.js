@@ -79,6 +79,7 @@ async function load() {
   for (const t of TIMEOUTS) { const a = accounts[t.k]; if (a && !(a.timeouts || []).includes(t.id)) { a.ban = { until: Date.now() + t.min * 60000, min: t.min, why: t.why }; (a.timeouts = a.timeouts || []).push(t.id); markDirty(); console.log(`Zeitsperre ${t.min} Min.: ${a.name}`); } }
   for (const t of TIMEOUT_LIFTS) { const a = accounts[t.k]; if (a && !(a.timeouts || []).includes(t.id)) { delete a.ban; (a.timeouts = a.timeouts || []).push(t.id); markDirty(); console.log('Zeitsperre aufgehoben: ' + a.name); } }
   for (const r of PW_RESETS) { const a = accounts[r.k]; if (a && !(a.pwResets || []).includes(r.id)) { if (r.open) a.pwOpen = true; else { a.salt = r.salt; a.hash = r.hash; } a.tokens = []; (a.pwResets = a.pwResets || []).push(r.id); markDirty(); console.log('Passwort zurückgesetzt: ' + a.name); } }
+  aliasBuild();
   ready = true;
   console.log(`Spielstände: ${Object.keys(accounts).length} Konten, ${durable ? 'dauerhaft in ' + REPO : 'nur lokal (nicht dauerhaft)'}`);
 }
@@ -493,7 +494,37 @@ function guildAction(action, key, acc, body) {
 }
 const GUILD_ACTIONS = ['guild', 'guild_search', 'guild_create', 'guild_request', 'guild_cancel', 'guild_answer', 'guild_leave', 'guild_rename', 'guild_invite', 'guild_uninvite', 'guild_decide', 'guild_kick'];
 
-const keyOf = n => n.toLowerCase();
+// Spieler-Idee v101: Namen im Profil ändern. Der interne Schlüssel (erster Kontoname, klein) bleibt für immer gleich –
+// dadurch bleiben Spielstände, Freunde, Gilde, Sperren und Rechte unverändert. Alle früheren und der neue Name zeigen auf
+// diesen Schlüssel (Anmelden geht mit jedem davon) und können von niemand anderem belegt werden.
+const ALIAS = new Map(); // Name klein -> Kontoschlüssel
+const keyOf = n => { const k = n.toLowerCase(); return ALIAS.get(k) || k; };
+function aliasBuild() { ALIAS.clear(); for (const [k, a] of Object.entries(accounts)) for (const n of (a && Array.isArray(a.al) ? a.al : [])) if (typeof n === 'string' && n !== k && !accounts[n] && !ALIAS.has(n)) ALIAS.set(n, k); }
+const RENAME_DAYS = 7; // höchstens alle 7 Tage ein neuer Name (gegen Missbrauch und Verwirrung)
+function renameAction(key, acc, body) {
+  const neu = cleanName(body.neu), nk = neu.toLowerCase(), now = Date.now();
+  if (!validName(neu)) return [400, { error: 'Der Name braucht 3 bis 20 Zeichen (Buchstaben, Zahlen, Leerzeichen, - _ .).' }];
+  if (neu === acc.name) return [400, { error: 'Das ist schon dein Name.' }];
+  if (isAdmin(key)) return [403, { error: 'Admin-Konten können ihren Namen nicht ändern.' }];
+  const own = nk === key || ALIAS.get(nk) === key;
+  if (!own && (accounts[nk] || ALIAS.has(nk))) return [409, { error: 'Diesen Namen gibt es schon. Wähle einen anderen.' }];
+  if (!own && VS_ADMINS.some(a => a === nk)) return [409, { error: 'Diesen Namen gibt es schon. Wähle einen anderen.' }];
+  const caseOnly = nk === acc.name.toLowerCase(); // nur Groß-/Kleinschreibung: jederzeit
+  const next = (Number(acc.rnAt) || 0) + RENAME_DAYS * 864e5;
+  if (!caseOnly && next > now) return [429, { error: `Du kannst deinen Namen erst wieder ab ${new Date(next).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} ändern.` }];
+  const old = acc.name;
+  if (nk !== key) { acc.al = Array.isArray(acc.al) ? acc.al : []; if (!acc.al.includes(nk)) acc.al.push(nk); ALIAS.set(nk, key); }
+  acc.name = neu; if (!caseOnly) { acc.rnAt = now; acc.rnOld = [...(Array.isArray(acc.rnOld) ? acc.rnOld : []), { n: old, t: now }].slice(-10); }
+  boardCache = null; tdC = null; markDirty();
+  console.log(`Name geändert: ${old} -> ${neu}`);
+  return [200, { name: neu, old, next: caseOnly ? next : now + RENAME_DAYS * 864e5 }];
+}
+function meInfo(key, acc) {
+  const fr = frOf(acc), gid = gOf.get(key), next = (Number(acc.rnAt) || 0) + RENAME_DAYS * 864e5;
+  const logins = [key, ...(Array.isArray(acc.al) ? acc.al : [])].filter((n, i, a) => a.indexOf(n) === i && n !== acc.name.toLowerCase());
+  return [200, { name: acc.name, created: acc.created || 0, friends: fr.f.length, guild: gid && guilds[gid] ? guilds[gid].name : null, next: next > Date.now() ? next : 0,
+    admin: isAdmin(key), logins, old: (Array.isArray(acc.rnOld) ? acc.rnOld : []).map(o => o.n).slice(-5), days: RENAME_DAYS }];
+}
 const cleanName = n => String(n || '').trim().replace(/\s+/g, ' ');
 const validName = n => /^[\p{L}\p{N} _.-]{3,20}$/u.test(n);
 const hashPw = (pw, salt) => crypto.scryptSync(String(pw), salt, 32).toString('hex');
@@ -1067,6 +1098,10 @@ async function handle(action, body, ip) {
   if (action === 'chess_top') { // Schach-Elo: Rangliste der Saison (öffentlich), eigene Wertung nur mit gültiger Anmeldung
     const me = acc && (acc.tokens || []).includes(sha256(String(body.token || ''))) ? CHESS.mine(key) : null;
     return [200, { ...CHESS.top(), me }];
+  }
+  if (action === 'me_info' || action === 'rename') { // Spieler-Idee v101: eigenes Profil, Namen ändern
+    if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
+    return action === 'rename' ? renameAction(key, acc, body) : meInfo(key, acc);
   }
   if (['friends', 'friend_add', 'friend_answer', 'friend_remove', 'chat', 'chat_send', 'profile'].includes(action)) {
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
