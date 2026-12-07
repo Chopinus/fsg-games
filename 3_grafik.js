@@ -329,6 +329,12 @@
     { id: 122, title: 'Spieler-Idee: Kristallduell-Funken aus anderen Spielen', date: '04.12.2026', items: [
       '🃏 Hub-Taler aus allen Spielen und den Tages-Aufgaben kannst du im Taler-Laden in Kristallduell-Funken tauschen (bis zu 3-mal am Tag).',
     ] },
+    { id: 122, title: 'Minigolf in echtem 3D: 6 Gebiete mit je 18 Bahnen', date: '07.12.2026', items: [
+      '⛳ Minigolf ist jetzt richtiges 3D mit Schatten, Deko und einer Kamera, die du drehen und zoomen kannst.',
+      '🗺️ Wähle vor dem Start ein Gebiet: Blütengarten, Piratenbucht, Wüstentempel, Eiswelt, Weltraum oder Vulkan – jeweils 18 Bahnen.',
+      '❄️ Jedes Gebiet spielt sich anders: rutschiges Eis, Lava, Teleporter, Treibsand, Windmühlen und rollende Hindernisse.',
+      '🎥 Tippe auf deinen Ball und zieh nach hinten zum Schlagen. Mit 🗺️ und 🎥 wechselst du zwischen Übersicht und Ball-Kamera.',
+    ] },
     { id: 121, title: 'Neu: Kreativ-Ecke mit Malen nach Zahlen, Pixel Art und Puzzle', date: '04.12.2026', items: [
       '🎨 Malen nach Zahlen: über 100 Landschaften in drei Schwierigkeiten – am Ende leuchtet das fertige Gemälde.',
       '🟪 Pixel Art: Tiere, Essen, Figuren, Dinge und Pixel-Landschaften Feld für Feld ausmalen, einfach mit dem Finger drüberwischen.',

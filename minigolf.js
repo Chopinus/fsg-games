@@ -9,15 +9,16 @@ const live = (r, b) => r.players.some(p => p.id === b.id);
 let API = { look: () => ({}) }; // Spieler-Idee v97: gekaufter Ball (gb) und Boden (gf) aus dem Taler-Laden
 const lookOf = pid => { try { return API.look(pid) || {}; } catch { return {}; } };
 
+const holesOf = s => B.course(s.course || 'garten');
 function startHole(r, i) {
-  const s = r.state, h = B.HOLES[i], now = Date.now();
+  const s = r.state, h = holesOf(s)[i], now = Date.now();
   s.hole = i; s.phase = 'play'; s.t0 = now; s.end = now + HOLE_MS / SPEED;
   for (const b of s.balls) Object.assign(b, { x: h.start[0], y: h.start[1], lx: h.start[0], ly: h.start[1], st: 0, in: false, done: false, busy: 0 });
 }
 function finishHole(r) {
   const s = r.state;
   for (const b of s.balls) b.card[s.hole] = b.in ? Math.min(B.MAXS, b.st) : B.MAXS;
-  if (s.hole >= B.HOLES.length - 1) { s.phase = 'end'; r.status = 'ended'; stopT(r); }
+  if (s.hole >= holesOf(s).length - 1) { s.phase = 'end'; r.status = 'ended'; stopT(r); }
   else { s.phase = 'score'; s.next = Date.now() + SCORE_MS / SPEED; }
   r.push();
 }
@@ -35,10 +36,10 @@ module.exports = {
   title: 'Minigolf', min: 2, seats: 8,
   setApi(a) { API = a || API; },
   solo: (r, m) => !!(m && m.solo),
-  start(r) {
+  start(r, m) {
     stopT(r);
-    const ps = r.players.slice(0, 8);
-    r.state = { balls: ps.map((p, i) => ({ id: p.id, name: p.name, col: COLORS[i], sk: lookOf(p.id).gb || '', card: [] })) };
+    const ps = r.players.slice(0, 8), course = m && B.AREAS[m.course] ? m.course : (B.AREAS[r.mgCourse] ? r.mgCourse : 'garten'); r.mgCourse = course;
+    r.state = { course, balls: ps.map((p, i) => ({ id: p.id, name: p.name, col: COLORS[i], sk: lookOf(p.id).gb || '', card: [] })) };
     startHole(r, 0);
     r.status = 'playing';
     r.timer = setInterval(() => tick(r), TICK);
@@ -53,7 +54,7 @@ module.exports = {
     const now = Date.now(); if (now < b.busy) return 'quiet';
     const ang = Number(a.ang), pow = Number(a.pow);
     if (!Number.isFinite(ang) || !Number.isFinite(pow)) return 'quiet';
-    const h = B.HOLES[s.hole];
+    const h = holesOf(s)[s.hole];
     const res = B.simulate(h, b.x, b.y, ang, Math.max(0.04, Math.min(1, pow)), (now - s.t0) / 1000 * SPEED);
     b.st++;
     b.lx = b.x; b.ly = b.y;
@@ -63,7 +64,7 @@ module.exports = {
     else { b.x = res.x; b.y = res.y; }
     if (b.in || b.st >= B.MAXS) b.done = true;
     b.busy = now + res.d * 1000 / SPEED + 400;
-    r.cast({ g: 'golf', h: s.hole, i, p: res.p, j: res.j, o: res.o, s: b.st });
+    r.cast({ g: 'golf', c: s.course, h: s.hole, i, p: res.p, j: res.j, o: res.o, s: b.st });
   },
   winners(r) {
     const s = r.state; if (!s || s.phase !== 'end') return [];
@@ -73,7 +74,7 @@ module.exports = {
   view(r, pid) {
     const s = r.state; if (!s) return null; const now = Date.now();
     return {
-      phase: s.phase, hole: s.hole, me: s.balls.findIndex(b => b.id === pid), fl: lookOf(pid).gf || '', el: Math.round((now - s.t0) * SPEED),
+      course: s.course || 'garten', phase: s.phase, hole: s.hole, me: s.balls.findIndex(b => b.id === pid), fl: lookOf(pid).gf || '', el: Math.round((now - s.t0) * SPEED),
       left: s.phase === 'play' ? Math.max(0, s.end - now) : s.phase === 'score' ? Math.max(0, s.next - now) : null,
       balls: s.balls.map(b => ({ n: b.name, c: b.col, sk: b.sk || '', x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, s: b.st, in: b.in, done: b.done, b: Math.max(0, b.busy - now), card: b.card, tot: total(b), off: !live(r, b) })),
     };
