@@ -28,6 +28,8 @@ const testData = d => !!(d && d.tst);
 // Zeitsperren durch den Admin: gelten ab dem ersten Serverstart mit diesem Eintrag für `min` Minuten (Konto + Gerät, nicht die IP – Schul-WLAN teilen sich viele)
 const TIMEOUTS = [
   { id: 'to-2026-12-04-peter', k: 'peter', min: 30, why: 'respektloses Verhalten gegenüber dem Entwickler' },
+  { id: 'to-2026-12-07-marximilian', k: 'marximilian', min: 90, why: 'Pass mal mehr im Unterricht auf!' },
+  { id: 'to-2026-12-07-schnitzelkitzler', k: 'schnitzelkitzler', min: 90, why: 'Pass mal mehr im Unterricht auf!' },
 ];
 const TIMEOUT_LIFTS = [{ id: 'lift-2026-12-04-peter', k: 'peter' }]; // vorzeitig aufgehobene Sperren
 const banDevs = new Map(); // Geräte-Kennung -> Sperre (nur im Speicher)
