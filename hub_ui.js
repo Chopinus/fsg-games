@@ -264,7 +264,7 @@
   function build() {
     const brand = q('#hub .brand'); if (brand && !q('.hx-hero')) {
       brand.outerHTML = `<header class="hx-hero"><h1>Game·Hub</h1><p>Über 25 Spiele für dich und deine Freunde – jeder auf seinem eigenen Gerät. Starte eine Runde, löse die Tagesrätsel oder steig in offene Runden ein.</p>
-        <div class="hx-stats"><span class="live">Live</span><span data-hxrooms style="cursor:pointer">0 offene Runden</span><span>🧩 Neue Rätsel jeden Tag</span></div><button class="hx-idea" data-vz-open="1" title="Ideen & Vorschläge" aria-label="Ideen und Vorschläge"><span>💡</span></button></header><div data-hxlv></div>`;
+        <div class="hx-stats"><span class="live" id="hubOnline">${window.__fsgOnline ? `<b>${window.__fsgOnline}</b> online` : 'Live'}</span><span data-hxrooms style="cursor:pointer">0 offene Runden</span><span>🧩 Neue Rätsel jeden Tag</span></div><button class="hx-idea" data-vz-open="1" title="Ideen & Vorschläge" aria-label="Ideen und Vorschläge"><span>💡</span></button></header><div data-hxlv></div>`;
     }
     const sec = q('#tiles') && q('#tiles').closest('section');
     if (sec && !q('.hx-bar')) {

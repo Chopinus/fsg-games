@@ -350,7 +350,9 @@ function broadcastRooms() {
     // Nur Runden zeigen, in denen gerade wirklich jemand sitzt (nicht nur irgendwo im Hub online ist)
     const list = [...rooms.values()].filter(r => !r.private && r.players.some(p => online(r, p.id)))
       .sort((a, b) => b.created - a.created).map(summary);
-    for (const c of clients) send(c, { t: 'rooms', rooms: list });
+    // Wie viele Leute sind gerade auf der Seite? (pro Gerät gezählt, mehrere Tabs zählen einmal)
+    const online = new Set([...clients].map(c => c.dev || c.pid || c)).size;
+    for (const c of clients) send(c, { t: 'rooms', rooms: list, online });
   }, 80);
 }
 // Hub-Level: Wenn eine Runde endet, bekommt jeder Mitspieler mit Konto EP (Sieger mehr). Nur Runden ab 20 Sekunden.
@@ -583,7 +585,7 @@ wss.on('connection', (ws, req) => {
   { const dm = DEV_RE.exec((req && req.headers.cookie) || ''); ws._fsgDev = dm ? dm[1].slice(0, 6) : String((req && req.headers['x-forwarded-for']) || '').split(',')[0].trim(); }
   const c = { ws, pid: null, name: '', room: null, alive: true, dev: ((DEV_RE.exec((req && req.headers.cookie) || '') || [])[1]) || '' };
   { const bn = konten && konten.banOfDev && konten.banOfDev(c.dev); if (bn) { try { ws.send(JSON.stringify({ t: 'ban', msg: konten.banText(bn), until: bn.until, why: bn.why, min: bn.min })); ws.close(); } catch {} return; } }
-  clients.add(c);
+  clients.add(c); broadcastRooms();
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', buf => {
     let m;

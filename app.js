@@ -95,12 +95,17 @@ function showBan(msg, until, why) { // Zeitsperre mit Augenzwinkern: Seite abdec
   const tick = () => { const s = Math.max(0, Math.ceil(((until || Date.now()) - Date.now()) / 1000)); cdEl.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; if (until && s <= 0) setTimeout(() => location.reload(), 2000); };
   tick(); setInterval(tick, 1000); setInterval(() => { tipEl.style.opacity = 0; setTimeout(() => { ti = (ti + 1) % tips.length; tipEl.textContent = tips[ti]; tipEl.style.opacity = 1; }, 400); }, 6000);
 }
+function showOnline(n) { // Spielerzahl oben im Hub (in der „Live“-Anzeige)
+  window.__fsgOnline = n; const el = document.getElementById('hubOnline'); if (!el) return;
+  const old = el.dataset.n; el.dataset.n = n; el.innerHTML = `<b>${n}</b> online`; el.title = `${n} ${n === 1 ? 'Person ist' : 'Leute sind'} gerade auf der Seite`;
+  if (old && old !== String(n)) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
 function onMsg(m) {
   if (m.t === 'ban') { showBan(m.msg, m.until, m.why); return; }
   if (window.Freunde && Freunde.msg(m)) return; // Freunde: Status, Chat-Hinweise, Einladungen
   if (typeof m.t === 'string' && m.t.startsWith('i_')) { if (window.Insel) Insel.net(m); return; } // Inselreich
   if (m.t === 'hi') { pid = m.pid; if (konto) send({ t: 'konto', name: konto.name, token: konto.token, where: hubWhere() }); send({ t: 'achat_get' }); if (window.Insel && Insel.isOpen()) Insel.rejoin(); }
-  else if (m.t === 'rooms') { rooms = m.rooms; if (!room) renderRooms(); if (window.Casino && Casino.isLobby()) Casino.refreshLobby(); }
+  else if (m.t === 'rooms') { rooms = m.rooms; if (m.online != null) showOnline(m.online); if (!room) renderRooms(); if (window.Casino && Casino.isLobby()) Casino.refreshLobby(); }
   else if (m.t === 'room') {
     room = m.room; roomId = room.id; store.set('fsg.room', roomId);
     if (room.view && room.view.left != null) deadline = Date.now() + room.view.left; else deadline = null;
