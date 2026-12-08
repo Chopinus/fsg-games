@@ -344,6 +344,11 @@
       '🛒 Im Taler-Laden (auf deiner Hub-Level-Karte) kaufst du Profilbilder und Titel – das Profilbild steht vor deinem Namen.',
       '🎰 Taler lassen sich auch in Casino-Jetons tauschen (mit Tageslimit).',
     ] },
+    { id: 123, title: 'Minigolf: schönere Grafik, Höhenflug und Chaos-Modus (Test)', date: '08.12.2026', items: [
+      '✨ Neue Optik: weichere Farben und Licht, Banden mit Kappen, Wolken, Spur hinter rollenden Bällen.',
+      '🏔️ Test-Gebiet Höhenflug: echte Rampen, Plateaus und Sprünge über Abgründe – 9 Bahnen.',
+      '🌀 Test-Modus Chaos: Alle 3 Bahnen bekommt jeder eine Fähigkeit (Schwarzes Loch, Tornado, Boost-Pad, Mauer, Schleim, Flipper-Pilz) und setzt sie vor der Bahn frei aufs Grün.',
+    ] },
     { id: 122, title: 'Spieler-Idee: Kristallduell-Funken aus anderen Spielen', date: '04.12.2026', items: [
       '🃏 Hub-Taler aus allen Spielen und den Tages-Aufgaben kannst du im Taler-Laden in Kristallduell-Funken tauschen (bis zu 3-mal am Tag).',
     ] },

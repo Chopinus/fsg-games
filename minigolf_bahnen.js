@@ -138,7 +138,57 @@
     h.blocks = h.blocks.filter(b => b.every(q => clear(q[0], q[1], 16)));
     return h;
   }
+  // ---------- Test: Höhenflug – echte Höhen, Rampen, Sprünge und Abgründe ----------
+  // ramps: { z:[x,y,w,h], ax:'x'|'y', h0, h1 } – Höhe steigt entlang der Achse von h0 (kleine Koordinate) nach h1
+  // plats: { p:[[x,y]...], z } – flache, erhöhte Flächen;  gaps: [x,y,w,h] – hier fehlt der Boden (außer Rampe/Plattform darüber)
+  const rectP = (x, y, w, h2) => [[x, y], [x + w, y], [x + w, y + h2], [x, y + h2]];
+  const HOCH = [
+    { name: 'Erste Rampe', par: 2, poly: rectP(120, 50, 160, 510), start: [200, 520], cup: [200, 100], ramps: [{ z: [120, 300, 160, 60], ax: 'y', h0: 18, h1: 0 }, { z: [120, 160, 160, 60], ax: 'y', h0: 0, h1: 18 }], plats: [{ p: rectP(120, 220, 160, 80), z: 18 }] },
+    { name: 'Sprungschanze', par: 2, poly: rectP(110, 40, 180, 530), start: [200, 525], cup: [200, 105], ramps: [{ z: [110, 330, 180, 60], ax: 'y', h0: 22, h1: 0 }], gaps: [[110, 250, 180, 80]] },
+    { name: 'Gipfelplateau', par: 3, poly: rectP(70, 60, 260, 500), start: [200, 520], cup: [250, 120], ramps: [{ z: [160, 230, 80, 70], ax: 'y', h0: 20, h1: 0 }], plats: [{ p: rectP(70, 60, 260, 170), z: 20 }], bump: [[120, 380, 13], [280, 380, 13]] },
+    { name: 'Wellenbahn', par: 2, poly: rectP(115, 45, 170, 520), start: [200, 525], cup: [200, 90], ramps: [{ z: [115, 390, 170, 40], ax: 'y', h0: 14, h1: 0 }, { z: [115, 350, 170, 40], ax: 'y', h0: 0, h1: 14 }, { z: [115, 260, 170, 40], ax: 'y', h0: 14, h1: 0 }, { z: [115, 220, 170, 40], ax: 'y', h0: 0, h1: 14 }] },
+    { name: 'Schmale Brücke', par: 3, poly: rectP(100, 45, 200, 520), start: [200, 525], cup: [200, 100], gaps: [[100, 250, 200, 110]], plats: [{ p: rectP(176, 250, 48, 110), z: 0 }], sand: [[200, 170, 20]] },
+    { name: 'Doppelsprung', par: 3, poly: rectP(110, 40, 180, 530), start: [200, 528], cup: [200, 90], ramps: [{ z: [110, 440, 180, 50], ax: 'y', h0: 16, h1: 0 }, { z: [110, 290, 180, 45], ax: 'y', h0: 16, h1: 0 }], gaps: [[110, 380, 180, 60], [110, 225, 180, 65]] },
+    { name: 'Seitenhang', par: 3, poly: rectP(100, 45, 200, 520), start: [150, 525], cup: [240, 95], ramps: [{ z: [100, 160, 200, 300], ax: 'x', h0: 0, h1: 26 }], bump: [[150, 300, 12]] },
+    { name: 'Rampenkurve', par: 3, poly: [[90, 560], [90, 60], [330, 60], [330, 180], [210, 180], [210, 560]], start: [150, 525], cup: [290, 120], ramps: [{ z: [90, 260, 120, 80], ax: 'y', h0: 18, h1: 0 }], plats: [{ p: [[90, 60], [330, 60], [330, 180], [210, 180], [210, 260], [90, 260]], z: 18 }] },
+    { name: 'Großer Sprung', par: 3, poly: rectP(100, 40, 200, 530), start: [200, 528], cup: [200, 95], ramps: [{ z: [100, 360, 200, 70], ax: 'y', h0: 26, h1: 0 }], gaps: [[100, 230, 200, 130]], plats: [{ p: rectP(100, 40, 200, 190), z: 8 }] },
+  ];
+  AREAS.hoch = { n: 'Höhenflug', e: '🏔️', test: 1, h3d: 1, w: 160, fr: 1, d: 'TEST: Echte Höhen mit Rampen, Sprüngen über Abgründe und Plateaus. 9 Bahnen.', f: {}, names: HOCH.map(x => x.name) };
+  function groundOf(h) { // Höhe des Bodens an (x, y); -Infinity = Abgrund
+    if (h._gnd) return h._gnd;
+    const ramps = h.ramps || [], plats = h.plats || [], gaps = h.gaps || [];
+    return (h._gnd = (x, y) => {
+      let z = gaps.some(g => inZone(g, x, y)) ? -Infinity : 0;
+      for (const p of plats) if (inPoly(p.p, x, y)) z = z === -Infinity ? p.z : Math.max(z, p.z);
+      for (const r of ramps) if (inZone(r.z, x, y)) { const u = r.ax === 'x' ? (x - r.z[0]) / r.z[2] : (y - r.z[1]) / r.z[3], rz = r.h0 + (r.h1 - r.h0) * u; z = z === -Infinity ? rz : Math.max(z, rz); }
+      return z;
+    });
+  }
+  // ---------- Chaos-Modus: von Spielern platzierte Dinge ----------
+  const ITEMS = {
+    loch: { n: 'Schwarzes Loch', e: '🕳️', d: 'Zieht Bälle in der Nähe an – wer in die Mitte rollt, bekommt einen Strafschlag.' },
+    tornado: { n: 'Tornado', e: '🌪️', d: 'Wirbelt vorbeirollende Bälle zur Seite.' },
+    boost: { n: 'Boost-Pad', e: '⚡', d: 'Schießt Bälle in die Pfeilrichtung.' },
+    mauer: { n: 'Mauer', e: '🧱', d: 'Eine kurze Wand, die du beliebig drehen kannst.' },
+    schleim: { n: 'Schleim', e: '🟢', d: 'Bremst Bälle stark ab.' },
+    pilz: { n: 'Flipper-Pilz', e: '🍄', d: 'Ein Bumper, der Bälle kräftig abprallen lässt.' },
+  };
+  function withExtras(h, ex) {
+    if (!ex || !ex.length) return h;
+    const o = { ...h, blocks: [...h.blocks], sand: [...h.sand], slopes: [...h.slopes], bump: [...h.bump], grav: [...(h.grav || [])], swirl: [...(h.swirl || [])] }; delete o._segs; delete o._gnd;
+    for (const e of ex) {
+      const ca = Math.cos(e.a || 0), sa = Math.sin(e.a || 0);
+      if (e.k === 'loch') o.grav.push({ x: e.x, y: e.y, r: 52, s: 1500 });
+      else if (e.k === 'tornado') o.swirl.push({ x: e.x, y: e.y, r: 46, s: 1900 });
+      else if (e.k === 'boost') o.slopes.push({ z: [e.x, e.y, 20], ax: Math.round(ca * 2600), ay: Math.round(sa * 2600), boost: 1 });
+      else if (e.k === 'mauer') o.blocks.push([[e.x + ca * 30 - sa * 5, e.y + sa * 30 + ca * 5], [e.x + ca * 30 + sa * 5, e.y + sa * 30 - ca * 5], [e.x - ca * 30 + sa * 5, e.y - sa * 30 - ca * 5], [e.x - ca * 30 - sa * 5, e.y - sa * 30 + ca * 5]]);
+      else if (e.k === 'schleim') o.sand.push([e.x, e.y, 26]);
+      else if (e.k === 'pilz') o.bump.push([e.x, e.y, 13]);
+    }
+    return o;
+  }
   function course(area) {
+    if (area === 'hoch') { const A = AREAS.hoch; if (!A._holes) A._holes = HOCH.map(x => { const h = { area: 'hoch', fr: 1, h3d: 1, blocks: [], sand: [], water: [], slopes: [], bump: [], mills: [], movers: [], tele: [], ice: [], ramps: [], plats: [], gaps: [], ...x }; return h; }); return A._holes; }
     const A = AREAS[area] || AREAS.garten, key = AREAS[area] ? area : 'garten';
     if (!A._holes) A._holes = A.names.map((_, i) => { const sd = SEEDS[key] && SEEDS[key][i] ? SEEDS[key][i] : [i + 1, 3]; const h = makeHole(key, i, sd[0]); h.par = sd[1]; return h; });
     return A._holes;
@@ -169,13 +219,18 @@
   function simulate(h, x0, y0, ang, pow, t0) {
     const S = { x: x0, y: y0, vx: Math.cos(ang) * pow * VMAX, vy: Math.sin(ang) * pow * VMAX, hits: 0 };
     const r1 = v => Math.round(v * 10) / 10, p = [r1(x0), r1(y0)], j = [];
+    const D3 = !!h.h3d, G = D3 ? groundOf(h) : null, GR = 900; let z = D3 ? Math.max(0, G(x0, y0)) : 0, vz = 0, air = false; const pz = D3 ? [r1(z)] : null;
+    const grav = h.grav || [], swirl = h.swirl || [];
     const [cx, cy] = h.cup, segs = staticSegs(h);
     let t = t0, o = 'stop', tpOff = null;
     const N = Math.round(MAXT / DT);
     for (let k = 1; k <= N; k++) {
       t += DT;
       let ax = 0, ay = 0;
-      for (const s of h.slopes) if (inZone(s.z, S.x, S.y)) { ax += s.ax; ay += s.ay; }
+      if (!air) for (const s of h.slopes) if (inZone(s.z, S.x, S.y)) { ax += s.ax; ay += s.ay; }
+      for (const g of grav) { const dx = g.x - S.x, dy = g.y - S.y, d = Math.hypot(dx, dy); if (d < g.r && d > 0.5) { const f = g.s * (1 - d / g.r) + 200; ax += dx / d * f; ay += dy / d * f; } }
+      for (const g of swirl) { const dx = S.x - g.x, dy = S.y - g.y, d = Math.hypot(dx, dy); if (d < g.r && d > 0.5) { const f = g.s * (1 - d / g.r); ax += (-dy / d) * f + dx / d * f * 0.25; ay += (dx / d) * f + dy / d * f * 0.25; } }
+      if (D3 && !air) { const e = 2, gx = (G(S.x + e, S.y) - G(S.x - e, S.y)) / (2 * e), gy = (G(S.x, S.y + e) - G(S.x, S.y - e)) / (2 * e); if (Number.isFinite(gx)) ax -= GR * gx * 0.85; if (Number.isFinite(gy)) ay -= GR * gy * 0.85; }
       const slopeA = Math.hypot(ax, ay);
       let sp = Math.hypot(S.vx, S.vy);
       const dc = Math.hypot(S.x - cx, S.y - cy);
@@ -185,11 +240,24 @@
       const sand = h.sand.some(z => inZone(z, S.x, S.y));
       const ice = h.ice.length && h.ice.some(z => inZone(z, S.x, S.y));
       const dec = sand ? 760 + 2.6 * sp : (120 + 0.55 * sp) * (h.fr || 1) * (ice ? 0.3 : 1);
-      if (sp > 0) { const ns = Math.max(0, sp - dec * DT); S.vx *= ns / sp; S.vy *= ns / sp; sp = ns; }
+      if (sp > 0 && !air) { const ns = Math.max(0, sp - dec * DT); S.vx *= ns / sp; S.vy *= ns / sp; sp = ns; }
+      const ox = S.x, oy = S.y;
       S.x += S.vx * DT; S.y += S.vy * DT;
+      if (D3) { // Höhen: Stufe hoch = Wand, Kante runter = Sprung, in der Luft fällt der Ball
+        const ng = G(S.x, S.y);
+        if (ng > z + 4) { // gegen eine höhere Kante gerollt/geflogen
+          if (G(S.x, oy) > z + 4) S.vx = -S.vx * 0.55; if (G(ox, S.y) > z + 4) S.vy = -S.vy * 0.55; S.x = ox; S.y = oy;
+        } else if (!air) {
+          if (ng < z - 1.6 || ng === -Infinity) { air = true; } else { vz = (ng - z) / DT; z = ng; }
+        }
+        if (air) { vz -= GR * DT; z += vz * DT; const gg = G(S.x, S.y);
+          if (z <= gg) { z = gg; if (vz < -170) { vz = -vz * 0.32; S.vx *= 0.88; S.vy *= 0.88; } else { vz = 0; air = false; S.vx *= 0.92; S.vy *= 0.92; } }
+          if (z < -40) { o = 'water'; break; } }
+      }
       // Wände
       for (const s of segs) hit(S, s[0], s[1], s[2], s[3], BR, 0, 0, 0.78);
-      for (const m of h.mills) {
+      const low = !D3 || z < 14; // Hindernisse am Boden erwischen nur Bälle, die nicht drüberfliegen
+      if (low) for (const m of h.mills) {
         const a = millAng(m, t);
         for (let b = 0; b < m.n; b++) {
           const ba = a + b * 2 * Math.PI / m.n, tx = m.x + Math.cos(ba) * m.len, ty = m.y + Math.sin(ba) * m.len;
@@ -199,32 +267,34 @@
         }
         hit(S, m.x, m.y, m.x, m.y, BR + 7, 0, 0, 0.6);
       }
-      for (const m of h.movers) {
+      if (low) for (const m of h.movers) {
         const [ox, oy, vx, vy] = moverAt(m, t);
         for (const e of edges(rect(m.r[0] + ox, m.r[1] + oy, m.r[2], m.r[3]))) hit(S, e[0], e[1], e[2], e[3], BR, vx, vy, 0.7);
       }
-      for (const b of h.bump) {
+      for (const b of h.bump) { if (D3 && Math.abs(z - Math.max(0, G(b[0], b[1]))) > 12) continue;
         const dx = S.x - b[0], dy = S.y - b[1], d = Math.hypot(dx, dy), rr = BR + b[2];
         if (d < rr && d > 0) { const nx = dx / d, ny = dy / d; S.x = b[0] + nx * rr; S.y = b[1] + ny * rr; const vn = S.vx * nx + S.vy * ny; if (vn < 0) { S.vx -= 2.15 * vn * nx; S.vy -= 2.15 * vn * ny; const v = Math.hypot(S.vx, S.vy); if (v > 820) { S.vx *= 820 / v; S.vy *= 820 / v; } } }
       }
       // Teleporter
       if (tpOff && Math.hypot(S.x - tpOff[0], S.y - tpOff[1]) > 22) tpOff = null;
-      if (!tpOff) for (const tp of h.tele) if (Math.hypot(S.x - tp.a[0], S.y - tp.a[1]) < 12) { S.x = tp.b[0]; S.y = tp.b[1]; tpOff = tp.b; p.push(r1(S.x), r1(S.y)); j.push(p.length / 2 - 1); break; }
+      if (!tpOff) for (const tp of h.tele) if (Math.hypot(S.x - tp.a[0], S.y - tp.a[1]) < 12) { S.x = tp.b[0]; S.y = tp.b[1]; tpOff = tp.b; p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); j.push(p.length / 2 - 1); break; }
       sp = Math.hypot(S.vx, S.vy);
-      if (h.water.some(z => inZone(z, S.x, S.y)) && !(h.bridge && inZone(h.bridge, S.x, S.y))) { o = 'water'; break; }
+      if (!air && h.water.some(zz => inZone(zz, S.x, S.y)) && !(h.bridge && inZone(h.bridge, S.x, S.y))) { o = 'water'; break; }
+      if (!air && grav.some(g => Math.hypot(S.x - g.x, S.y - g.y) < 9)) { o = 'water'; break; }
+      if (D3 && !air && G(S.x, S.y) === -Infinity) { air = true; }
       const dc2 = Math.hypot(S.x - cx, S.y - cy);
-      if (dc2 < CUP * 0.7 && sp < 330) { o = 'in'; S.x = cx; S.y = cy; break; }
+      if (dc2 < CUP * 0.7 && sp < 330 && !air) { o = 'in'; S.x = cx; S.y = cy; break; }
       if (!inPoly(h.poly, S.x, S.y)) { o = 'out'; break; }
-      if (sp < 4 && (slopeA < 110 || k > N - 2)) { if (dc2 < CUP * 1.2) { o = 'in'; S.x = cx; S.y = cy; } break; }
-      if (k % REC === 0) p.push(r1(S.x), r1(S.y));
+      if (!air && sp < 4 && (slopeA < 110 || k > N - 2)) { if (dc2 < CUP * 1.2) { o = 'in'; S.x = cx; S.y = cy; } break; }
+      if (k % REC === 0) { p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); }
     }
-    p.push(r1(S.x), r1(S.y));
-    return { p, j, o, x: S.x, y: S.y, d: (p.length / 2 - 1) / FPS };
+    p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z));
+    return { p, j, o, x: S.x, y: S.y, d: (p.length / 2 - 1) / FPS, ...(pz ? { z: pz } : {}) };
   }
   function label(s, par) {
     if (s === 1) return 'Ass!';
     return { '-3': 'Albatros', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Doppel-Bogey', 3: 'Triple-Bogey' }[s - par] || (s - par > 0 ? '+' + (s - par) : String(s - par));
   }
-  const API = { W, H, BR, CUP, FPS, VMAX, MAXS, HOLES, AREAS, SEEDS, TPL, course, makeHole, inZone, inPoly, millAng, moverAt, simulate, label };
+  const API = { W, H, BR, CUP, FPS, VMAX, MAXS, HOLES, AREAS, SEEDS, TPL, ITEMS, withExtras, groundOf, course, makeHole, inZone, inPoly, millAng, moverAt, simulate, label };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MinigolfBahnen = API;
 })(typeof window !== 'undefined' ? window : this);
