@@ -54,6 +54,12 @@
   .mg.mg-full{position:fixed;inset:0;z-index:9999;max-width:none;width:100vw;height:100dvh;margin:0;padding:6px;gap:6px;background:#0b1a10;box-sizing:border-box}
   .mg.mg-full .mg-tip{display:none} .mg.mg-full .mg-cv{border-radius:12px}
   .mg-cam button[data-mgfull]{font-size:20px}
+  .mg-fly{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:2}
+  .mg-fly[hidden]{display:none}
+  .mg-fly .joy{pointer-events:auto;width:110px;height:110px;border-radius:50%;background:rgba(10,16,12,.45);border:2px solid rgba(255,255,255,.35);position:relative;touch-action:none;backdrop-filter:blur(4px)}
+  .mg-fly .joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,226,122,.9);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+  .mg-fly .ud{pointer-events:auto;display:flex;flex-direction:column;gap:8px}
+  .mg-fly .ud button{width:52px;height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(10,16,12,.55);font-size:22px;touch-action:none;cursor:pointer}
   .mg-cam button.on{background:rgba(255,226,122,.85);color:#2a1a00}
   .mg-pw{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(60%,280px);height:14px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);overflow:hidden;display:none;pointer-events:none}
   .mg-pw i{display:block;height:100%;background:linear-gradient(90deg,#5dff8a,#ffd23f,#ff5a5f)}
@@ -111,7 +117,7 @@
     stage.dataset.mode = 'minigolf';
     stage.innerHTML = `<div class="mg"><div class="mg-hud" data-mghud></div>
       <div class="mg-cv" data-mgcv><div class="mg-load">⛳ Lade 3D-Bahn …</div><div class="mg-ov" data-mgov></div><div data-mgfx></div>
-        <div class="mg-cam"><button data-mgcam="free" title="Freie Kamera">🕹️</button><button data-mgcam="ball" title="Ball-Kamera">🎥</button><button data-mgcam="top" title="Draufsicht">🗺️</button><button data-mgfull title="Vollbild">⛶</button></div><div class="mg-pw" data-mgpw><i></i><b></b></div></div>
+        <div class="mg-cam"><button data-mgcam="free" title="Freie Kamera">🕹️</button><button data-mgcam="ball" title="Ball-Kamera">🎥</button><button data-mgcam="top" title="Draufsicht">🗺️</button><button data-mgfull title="Vollbild">⛶</button></div><div class="mg-pw" data-mgpw><i></i><b></b></div><div class="mg-fly" data-mgfly hidden><div class="joy" data-mgjoy><i></i></div><div class="ud"><button data-mgud="1" title="Höher">⬆️</button><button data-mgud="-1" title="Tiefer">⬇️</button></div></div></div>
       <div class="mg-chips" data-mgchips></div><p class="mg-tip" data-mgtip></p><div data-mgagain></div></div>`;
     G.three = null; G.holeKey = '';
     loadThree().then(() => { if (stage.isConnected && G.v) init3D(stage.querySelector('[data-mgcv]')); }).catch(() => { const l = stage.querySelector('.mg-load'); if (l) l.textContent = '3D konnte nicht geladen werden.'; });
@@ -143,7 +149,7 @@
     const sun = new T3.DirectionalLight(0xffffff, 1.1); sun.position.set(-260, 520, 300); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 50, far: 1600 }); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.6; sun.shadow.radius = 4; scene.add(sun); const fill = new T3.DirectionalLight(0xffffff, 0.35); fill.position.set(300, 200, -300); scene.add(fill); scene.add(sun.target);
     G.three = { T3, r, scene, cam, hemi, sun, hole: null, balls: [], tags: [], parts: [], camPos: new T3.Vector3(0, 600, 700), camLook: new T3.Vector3(), ray: new T3.Raycaster(), plane: new T3.Plane(new T3.Vector3(0, 1, 0), -0.5) };
-    bindInput(r.domElement); size(); loop();
+    bindInput(r.domElement); bindFly(box.closest('.mg') || document); size(); loop();
   }
   const mats = {};
   function mat(key, make) { return mats[key] || (mats[key] = make()); }
@@ -244,7 +250,7 @@
     T.bbox = { cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2, w: mxx - mnx, h: mxy - mny };
     { const ext = Math.max(T.bbox.w, T.bbox.h) / 2 + 160, sc = T.sun.shadow.camera; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); T.sun.target.position.set(X(T.bbox.cx), 0, Z(T.bbox.cy)); T.sun.position.set(X(T.bbox.cx) - 260, 560, Z(T.bbox.cy) + 300); }
     G.orb = 0; G.zoom = 1; T.snap = true;
-    if (G.cam === 'free') { const ba = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]); G.free = { x: h.start[0], y: h.start[1], z: 0, yaw: ba + Math.PI, pitch: 0.85, dist: h.long ? 420 : 340 }; }
+    if (G.cam === 'free') { const ba = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]); G.fly = { x: X(h.start[0]) - Math.cos(ba) * 220, y: 200, z: Z(h.start[1]) - Math.sin(ba) * 220, yaw: ba, pitch: -0.5 }; }
     if (h.long && !G.camUser && G.cam !== 'ball') { G.cam = 'ball'; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   }
   const curH = () => M.withExtras(curHole(), G.v ? G.v.extras : []);
@@ -376,8 +382,32 @@
   function groundAt(cx, cy) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(); const ndc = new T.T3.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); T.ray.setFromCamera(ndc, T.cam); const p = new T.T3.Vector3(); return T.ray.ray.intersectPlane(T.plane, p) ? [p.x + W / 2, p.z + H / 2] : null; }
   function screenOf(x, y) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(), p = new T.T3.Vector3(X(x), BR + (G.v ? Math.max(0, gz(curHole(), x, y)) : 0), Z(y)).project(T.cam); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }
   const zc = z => G.cam === 'ball' ? Math.max(0.45, Math.min(2.2, z)) : Math.max(0.3, Math.min(3.5, z));
-  function initFree() { const T = G.three; if (!T) { G.free = null; return; } const L = T.camLook, P2 = T.camPos, dx = P2.x - L.x, dy = P2.y - L.y, dz = P2.z - L.z, d = Math.max(60, Math.hypot(dx, dy, dz));
-    G.free = { x: L.x + W / 2, y: L.z + H / 2, z: L.y, yaw: Math.atan2(dz, dx), pitch: Math.max(0.12, Math.min(1.5, Math.asin(dy / d))), dist: d }; G.zoom = 1; }
+  // wie weit vor dem Ball die Kamera hinschaut, damit der Ball um 'off' (Bogenmaß) unter der Bildmitte bleibt
+  // Abstand hinter dem Ball: hinter einer nahen Bande entweder knapp davor bleiben oder so hoch gehen, dass man drüber schaut
+  function camBack(h, b, ang, full) { let k = 6; while (k < full + 10 && M.inPoly(h.poly, b[0] - Math.cos(ang) * k, b[1] - Math.sin(ang) * k)) k += 6;
+    if (k >= full) return { d: full, minH: 0 }; if (k >= 50) return { d: Math.max(40, k - 10), minH: 0 }; return { d: full, minH: 34 * full / Math.max(12, k) }; }
+  function aheadFor(ht, d, off) { const a = Math.atan2(ht, d) - off; return a < 0.035 ? 520 : Math.max(0, Math.min(520, ht / Math.tan(a) - d)); }
+  function initFree() { const T = G.three; if (!T) { G.fly = null; return; } const L = T.camLook, P2 = T.camPos, dx = L.x - P2.x, dy = L.y - P2.y, dz = L.z - P2.z, d = Math.max(1, Math.hypot(dx, dy, dz));
+    G.fly = { x: P2.x, y: P2.y, z: P2.z, yaw: Math.atan2(dz, dx), pitch: Math.max(-1.5, Math.min(0.6, Math.asin(dy / d))) }; }
+  const flyKeys = {};
+  window.addEventListener('keydown', e => { if (G.cam !== 'free' || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; flyKeys[e.key.toLowerCase()] = 1; if (/^(arrow|w$|a$|s$|d$|q$|e$| $)/.test(e.key.toLowerCase())) e.preventDefault(); });
+  window.addEventListener('keyup', e => { delete flyKeys[e.key.toLowerCase()]; });
+  function flyStep(dt) { // Flugkamera bewegen: Steuerknüppel, Höher/Tiefer, Tastatur
+    const F = G.fly; if (!F) return; let fx = 0, sx = 0, up = G.flyUD || 0; const K = flyKeys;
+    if (G.joy) { fx -= G.joy.y; sx += G.joy.x; }
+    if (K.w || K.arrowup) fx += 1; if (K.s || K.arrowdown) fx -= 1; if (K.d || K.arrowright) sx += 1; if (K.a || K.arrowleft) sx -= 1; if (K.e || K[' ']) up += 1; if (K.q || K.shift) up -= 1;
+    if (!fx && !sx && !up) return; const sp = Math.max(160, Math.min(1400, F.y * 1.6)) * dt, c = Math.cos(F.yaw), sn = Math.sin(F.yaw);
+    F.x += (c * fx - sn * sx) * sp; F.z += (sn * fx + c * sx) * sp; F.y += up * sp * 0.8; clampFly(); }
+  function clampFly() { const F = G.fly, T = G.three; if (!F || !T) return; const B0 = T.bbox, m = 1500; F.y = Math.max(10, Math.min(2600, F.y));
+    const hw = B0.w / 2 + m, hh = B0.h / 2 + m; F.x = Math.max(X(B0.cx) - hw, Math.min(X(B0.cx) + hw, F.x)); F.z = Math.max(Z(B0.cy) - hh, Math.min(Z(B0.cy) + hh, F.z)); }
+  function bindFly(stage) {
+    const joy = stage.querySelector('[data-mgjoy]'), knob = joy && joy.querySelector('i'); if (!joy) return; let jid = null;
+    const setJ = e => { const r = joy.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - r.left - R, dy = e.clientY - r.top - R, L = Math.hypot(dx, dy), k = L > R * 0.8 ? R * 0.8 / L : 1; G.joy = { x: dx * k / (R * 0.8), y: dy * k / (R * 0.8) }; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; };
+    joy.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); jid = e.pointerId; joy.setPointerCapture(e.pointerId); setJ(e); });
+    joy.addEventListener('pointermove', e => { if (e.pointerId === jid) setJ(e); });
+    const end = e => { if (e.pointerId !== jid) return; jid = null; G.joy = null; knob.style.transform = ''; }; joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+    stage.querySelectorAll('[data-mgud]').forEach(b => { const v = Number(b.dataset.mgud); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); G.flyUD = v; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (G.flyUD === v) G.flyUD = 0; }); });
+  }
   function setFull(on) { const m = document.querySelector('.mg'); if (!m) return; G.full = on ? 1 : 0; m.classList.toggle('mg-full', !!on);
     const fe = document.fullscreenElement || document.webkitFullscreenElement;
     try { if (on && !fe) { const rq = m.requestFullscreen || m.webkitRequestFullscreen; if (rq) { const p = rq.call(m); if (p && p.catch) p.catch(() => {}); } } else if (!on && fe) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } } } catch {}
@@ -387,22 +417,25 @@
     const P = new Map(); let pinch = null, orbit = null;
     el.addEventListener('pointerdown', e => {
       el.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
-      if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, f: G.free ? { x: G.free.x, y: G.free.y } : null }; orbit = null; return; }
+      if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; orbit = null; return; }
       if (G.v && G.v.phase === 'play' && G.place) { const g = groundAt(e.clientX, e.clientY); if (g) { const h = curHole(); G.place.x = Math.round(g[0]); G.place.y = Math.round(g[1]); if (G.place.a == null) G.place.a = Math.atan2(h.cup[1] - g[1], h.cup[0] - g[0]); placePreview(); buildPanel(document.getElementById('stage') || document.body, G.v); } return; }
       const me = myBall(), pos = me ? ballPosNow(G.v.me) : null; if (G.three) G.three.plane.constant = -(pos ? Math.max(0, gz(curHole(), pos[0], pos[1])) : 0) - 0.5;
       if (pos && canShoot()) { const [sx, sy] = screenOf(pos[0], pos[1]), g = groundAt(e.clientX, e.clientY); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 80 || (g && Math.hypot(g[0] - pos[0], g[1] - pos[1]) < 40)) { const r = el.getBoundingClientRect(); G.aim = { id: e.pointerId, bx: pos[0], by: pos[1], ang: null, px0: e.clientX, py0: e.clientY, px: e.clientX, py: e.clientY, full: Math.max(110, Math.min(r.width, r.height) * 0.42), camAng: G.camAng }; return; } }
-      orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom, yaw: G.free ? G.free.yaw : 0, pit: G.free ? G.free.pitch : 0 };
+      orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom };
     });
     el.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; G.zoom = zc(pinch.z * pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])));
-        if (G.cam === 'free' && G.free && pinch.f) { const F = G.free, k = F.dist * G.zoom * 0.0018, dx = (a[0] + b[0]) / 2 - pinch.mx, dy = (a[1] + b[1]) / 2 - pinch.my, c = Math.cos(F.yaw), sn = Math.sin(F.yaw); F.x = pinch.f.x - sn * dx * k - c * dy * k; F.y = pinch.f.y + c * dx * k - sn * dy * k; } return; }
+      if (pinch && P.size >= 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        if (G.cam === 'free' && G.fly) { // zwei Finger: auseinander = nach vorn fliegen, gemeinsam schieben = seitlich und hoch/runter
+          const F = G.fly, k = Math.max(0.6, F.y / 160), c = Math.cos(F.yaw), sn = Math.sin(F.yaw), cp = Math.cos(F.pitch), fw = (d - pinch.d) * 2.2 * k, dx = mx - pinch.mx, dy = my - pinch.my;
+          F.x += c * cp * fw + sn * dx * k; F.z += sn * cp * fw - c * dx * k; F.y += Math.sin(F.pitch) * fw + dy * k; clampFly(); pinch.d = d; pinch.mx = mx; pinch.my = my; return; }
+        G.zoom = zc(pinch.z * pinch.d / Math.max(20, d)); return; }
       if (G.aim && e.pointerId === G.aim.id) { const a = G.aim; a.px = e.clientX; a.py = e.clientY; // Richtung über den Boden, Stärke über die Wischlänge auf dem Bildschirm
         const g = groundAt(e.clientX, e.clientY), d = g ? Math.hypot(a.bx - g[0], a.by - g[1]) : 0;
         if (g && d > 3) a.ang = Math.atan2(a.by - g[1], a.bx - g[0]);
         else if (!g) { const sb = screenOf(a.bx, a.by), sa = screenOf(a.bx + 50, a.by), sc = screenOf(a.bx, a.by + 50), vx = sb[0] - e.clientX, vy = sb[1] - e.clientY; const m = [[sa[0] - sb[0], sc[0] - sb[0]], [sa[1] - sb[1], sc[1] - sb[1]]], det = m[0][0] * m[1][1] - m[0][1] * m[1][0]; if (Math.abs(det) > 1e-6) { const wx = (vx * m[1][1] - vy * m[0][1]) / det, wy = (m[0][0] * vy - m[1][0] * vx) / det; a.ang = Math.atan2(wy, wx); } }
         return; }
-      if (orbit && G.cam === 'free' && G.free) { G.free.yaw = orbit.yaw + (e.clientX - orbit.x) * 0.008; G.free.pitch = Math.max(0.12, Math.min(1.5, orbit.pit + (e.clientY - orbit.y) * 0.006)); }
+      if (orbit && G.cam === 'free' && G.fly) { G.fly.yaw += (e.clientX - orbit.x) * 0.005; G.fly.pitch = Math.max(-1.5, Math.min(0.6, G.fly.pitch - (e.clientY - orbit.y) * 0.005)); orbit.x = e.clientX; orbit.y = e.clientY; }
       else if (orbit) { G.orb = orbit.o - (e.clientX - orbit.x) * 0.008; G.zoom = zc(orbit.z * Math.exp((e.clientY - orbit.y) * 0.004)); }
     });
     const up = e => {
@@ -412,8 +445,8 @@
       G.pend = Date.now(); act({ type: 'shot', ang: s.ang, pow: s.pow });
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', e => { e.preventDefault(); G.zoom = zc(G.zoom * Math.exp(e.deltaY * 0.001)); }, { passive: false });
-    el.addEventListener('dblclick', () => { G.orb = 0; G.zoom = 1; if (G.cam === 'free') initFree(); });
+    el.addEventListener('wheel', e => { e.preventDefault(); if (G.cam === 'free' && G.fly) { const F = G.fly, k = -e.deltaY * Math.max(0.6, F.y / 160) * 0.8; F.x += Math.cos(F.yaw) * Math.cos(F.pitch) * k; F.z += Math.sin(F.yaw) * Math.cos(F.pitch) * k; F.y += Math.sin(F.pitch) * k; clampFly(); return; } G.zoom = zc(G.zoom * Math.exp(e.deltaY * 0.001)); }, { passive: false });
+    el.addEventListener('dblclick', () => { G.orb = 0; G.zoom = 1; if (G.cam === 'free') { const T = G.three; if (T) { T.camPos.set(T.camPos.x, T.camPos.y, T.camPos.z); } initFree(); } });
   }
   // Zurückziehen wie bei einer Schleuder: der Ball rollt entgegen der Zugrichtung
   function shotOf(a) { if (a.ang == null) return null; const L = Math.hypot(a.px - a.px0, a.py - a.py0), pow = Math.min(1, L / a.full); return pow < 0.05 ? null : { ang: a.ang, pow }; }
@@ -479,12 +512,21 @@
     // Kamera
     const B0 = T.bbox, aspect = T.cam.aspect;
     let look, pos;
-    if (G.cam === 'ball' && mine) { const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : fwdAng(h, mine[0], mine[1]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */ let d = (h.long ? 190 : 150) * G.zoom; if (h.long) { let k = 10; while (k < d && M.inPoly(h.poly, mine[0] - Math.cos(ang) * k, mine[1] - Math.sin(ang) * k)) k += 10; d = Math.max(80, Math.min(d, k + 25)); } look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, mineZ, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, (h.long ? Math.max(d * 0.62, 75 + ((h.long ? 190 : 150) * G.zoom - d) * 0.7) : 85 * G.zoom) + 20 + mineZ, Z(mine[1]) - Math.sin(ang) * d); }
-    else if (G.cam === 'free' && G.free) { // freie Kamera: drehen, kippen, verschieben, zoomen
-      const F = G.free, d = F.dist * G.zoom, cp = Math.cos(F.pitch); look = new T3.Vector3(X(F.x), F.z || 0, Z(F.y)); pos = new T3.Vector3(look.x + Math.cos(F.yaw) * cp * d, look.y + Math.sin(F.pitch) * d, look.z + Math.sin(F.yaw) * cp * d); }
-    else { // Draufsicht: schräg von oben, Ball in der Mitte, mit Zoom
-      const base = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, d = (h.long ? 520 : h.big ? 440 : 360) * G.zoom;
-      const c = mine || [B0.cx, B0.cy]; look = new T3.Vector3(X(c[0]), mine ? mineZ : 0, Z(c[1])); pos = new T3.Vector3(look.x - Math.cos(ang) * d * 0.6, look.y + d * 0.82, look.z - Math.sin(ang) * d * 0.6); }
+    if (G.cam === 'ball' && mine) { // nah dran: tief hinter dem Ball und weit nach vorn schauen, weiter weg: höher
+      const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : fwdAng(h, mine[0], mine[1]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */
+      const u = Math.max(0, Math.min(1, (G.zoom - 0.45) / 1.75)), cb = camBack(h, mine, ang, (h.long ? 170 : 140) * G.zoom), d = cb.d;
+      const ht = Math.max(d * (0.14 + u * 0.56) + 10, cb.minH), ahead = aheadFor(ht, d, 0.23);
+      look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * ahead, mineZ, Z(mine[1]) + Math.sin(ang) * ahead); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, ht + mineZ, Z(mine[1]) - Math.sin(ang) * d); }
+    else if (G.cam === 'free' && G.fly) { // Flugkamera: frei über die ganze Map
+      flyStep(Math.min(0.05, (now - (T.lastFly || now)) / 1000)); const F = G.fly, cp = Math.cos(F.pitch); pos = new T3.Vector3(F.x, F.y, F.z);
+      const gy = Math.max(0, gz(h, F.x + W / 2, F.z + H / 2)); if (pos.y < gy + 10) { F.y = pos.y = gy + 10; }
+      const L = Math.max(120, F.y * 1.4); look = new T3.Vector3(F.x + Math.cos(F.yaw) * cp * L, F.y + Math.sin(F.pitch) * L, F.z + Math.sin(F.yaw) * cp * L); T.snap = true; }
+    else { // Draufsicht: Ball in der Mitte; weit weg steil von oben, nah dran flach hinter dem Ball mit Blick nach vorn
+      const base = h.long && mine ? fwdAng(h, mine[0], mine[1]) : Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, d = (h.long ? 520 : h.big ? 440 : 360) * G.zoom;
+      const u = Math.max(0, Math.min(1, (G.zoom - 0.3) / 1.3)), hf = 0.62 + (1 - u) * 0.38, vf = 0.2 + u * 0.62, ahead0 = 0;
+      const c = mine || [B0.cx, B0.cy], cz = mine ? mineZ : 0, cb = mine && u < 0.7 ? camBack(h, mine, ang, d * hf) : { d: d * hf, minH: 0 }, dh = cb.d;
+      const ht = Math.max(dh * vf / hf + 12, cb.minH), ahead = ahead0 + aheadFor(ht, dh, 0.23 * (1 - u)); look = new T3.Vector3(X(c[0]) + Math.cos(ang) * ahead, cz, Z(c[1]) + Math.sin(ang) * ahead); pos = new T3.Vector3(X(c[0]) - Math.cos(ang) * dh, cz + ht, Z(c[1]) - Math.sin(ang) * dh); }
+    T.lastFly = now;
     if (T.snap) { T.camPos.copy(pos); T.camLook.copy(look); T.snap = false; } else { T.camPos.lerp(pos, 0.08); T.camLook.lerp(look, 0.1); }
     T.cam.position.copy(T.camPos); T.cam.lookAt(T.camLook);
     if (h.long) { const sc = T.sun.shadow.camera, e2 = Math.round(G.cam === 'ball' ? 520 : Math.min(Math.max(T.bbox.w, T.bbox.h) / 2 + 160, Math.max(520, T.camPos.distanceTo(T.camLook) * 1.1)) / 40) * 40; if (sc.right !== e2) { sc.left = sc.bottom = -e2; sc.right = sc.top = e2; sc.updateProjectionMatrix(); } const tx = T.camLook.x, tz = T.camLook.z; T.sun.target.position.set(tx, 0, tz); T.sun.position.set(tx - 260, 560, tz + 300); }
@@ -509,8 +551,9 @@
     stage.querySelector('[data-mghud]').innerHTML = `<span>${A.e} Bahn ${v.hole + 1}/${HL.length} · <b>${esc(h.name)}</b> · Par ${h.par}${v.mode === 'chaos' ? ' · 🌀 Chaos' : ''}</span><span>${me ? `Schlag ${me.s}` : '👀 Zuschauer'}</span><span class="cd" data-mgcd></span>`;
     stage.querySelector('[data-mgchips]').innerHTML = v.balls.map((b, i) => `<span class="${i === v.me ? 'me' : ''} ${b.off ? 'off' : ''} ${b.in ? 'in' : ''}" style="--c:${b.c}"><i></i>${esc(b.n)}${i === v.me ? ' (du)' : ''} · ${b.in ? '✓' : b.done ? '✗' : '⛳'} ${b.s} · Σ ${b.tot}</span>`).join('');
     stage.querySelector('[data-mgtip]').textContent = v.me < 0 ? `Du schaust zu – ${A.n}` : v.mode === 'chaos' && v.phase === 'play' && !me.done ? 'Chaos: Oben deine Fähigkeiten – jede kannst du pro Bahn einmal jederzeit setzen. Alle 3 Bahnen kommt eine neue dazu.' : v.phase !== 'play' ? '' : me.in ? 'Eingelocht! Warte, bis die anderen fertig sind.' : me.done ? 'Maximum erreicht (8 Schläge) – warte auf die anderen.'
-      : 'Tippe auf deinen Ball und zieh nach hinten (wie eine Schleuder). ' + (G.cam === 'free' ? 'Freie Kamera: wischen dreht und kippt, zwei Finger verschieben und zoomen.' : 'Daneben wischen dreht die Kamera, zwei Finger zoomen.') + ' Oben rechts: 🕹️ frei, 🎥 Ball, 🗺️ Draufsicht, ⛶ Vollbild.';
+      : 'Tippe auf deinen Ball und zieh nach hinten (wie eine Schleuder). ' + (G.cam === 'free' ? 'Flugkamera: links der Steuerknüppel zum Fliegen, rechts ⬆️⬇️ für die Höhe, wischen schaut dich um, zwei Finger auseinander fliegen nach vorn.' : 'Daneben wischen dreht die Kamera, zwei Finger zoomen.') + ' Oben rechts: 🕹️ frei, 🎥 Ball, 🗺️ Draufsicht, ⛶ Vollbild.';
     stage.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam));
+    { const fl = stage.querySelector('[data-mgfly]'); if (fl) fl.hidden = G.cam !== 'free'; }
     overlay(stage, v); buildPanel(stage, v);
     const ag = stage.querySelector('[data-mgagain]');
     ag.innerHTML = v.phase === 'end' ? `<div style="text-align:center">${isHost() ? `<div style="margin-bottom:8px">${modeBtns()}</div><div style="margin-bottom:8px">${sizeBtns()}</div><div class="mg-areas" style="margin-bottom:8px">${areaBtns()}</div><button class="btn" data-mgstart="1">Neue Runde</button>` : `<p class="note">${esc(nameOf(room.host))} kann eine neue Runde starten.</p>`}</div>` : '';
@@ -587,7 +630,7 @@
     const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode }); return; }
     const nx = e.target.closest('[data-mgnext]'); if (nx && isHost()) { act({ type: 'next' }); return; }
     if (e.target.closest('[data-mgfull]')) { setFull(!G.full); return; }
-    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; if (G.cam === 'free') initFree(); document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
+    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; if (G.cam === 'free') initFree(); { const fl = document.querySelector('[data-mgfly]'); if (fl) fl.hidden = G.cam !== 'free'; } document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   });
   window.addEventListener('resize', () => size());
   window.__mgScreen = (x, y) => (G.three ? screenOf(x, y) : null);
