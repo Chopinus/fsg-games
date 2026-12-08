@@ -52,6 +52,8 @@
   .mg-cam{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
   .mg-cam button{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,12,.6);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px)}
   .mg.mg-full{position:fixed;inset:0;z-index:9999;max-width:none;width:100vw;height:100dvh;margin:0;padding:6px;gap:6px;background:#0b1a10;box-sizing:border-box}
+  html.mg-noscroll,html.mg-noscroll body{overflow:hidden;overscroll-behavior:none;touch-action:none;position:fixed;width:100%;height:100%}
+  .mg.mg-full{touch-action:none;overscroll-behavior:none}
   .mg.mg-full .mg-tip{display:none} .mg.mg-full .mg-cv{border-radius:12px}
   .mg-cam button[data-mgfull]{font-size:20px}
   .mg-fly{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:2}
@@ -408,11 +410,15 @@
     const end = e => { if (e.pointerId !== jid) return; jid = null; G.joy = null; knob.style.transform = ''; }; joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
     stage.querySelectorAll('[data-mgud]').forEach(b => { const v = Number(b.dataset.mgud); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); G.flyUD = v; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (G.flyUD === v) G.flyUD = 0; }); });
   }
-  function setFull(on) { const m = document.querySelector('.mg'); if (!m) return; G.full = on ? 1 : 0; m.classList.toggle('mg-full', !!on);
+  // Vollbild: immer über die ganze Seite (bleibt beim Wischen/Zielen bestehen). Das echte Browser-Vollbild nur ohne Touch,
+  // weil iPad/iPhone es bei einem Wisch nach unten (= Zurückziehen zum Schlagen) sofort beenden.
+  const touchDev = () => (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+  function setFull(on) { const m = document.querySelector('.mg'); if (!m) return; G.full = on ? 1 : 0; m.classList.toggle('mg-full', !!on); document.documentElement.classList.toggle('mg-noscroll', !!on);
     const fe = document.fullscreenElement || document.webkitFullscreenElement;
-    try { if (on && !fe) { const rq = m.requestFullscreen || m.webkitRequestFullscreen; if (rq) { const p = rq.call(m); if (p && p.catch) p.catch(() => {}); } } else if (!on && fe) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } } } catch {}
+    try { if (on && !fe && !touchDev()) { const rq = m.requestFullscreen || m.webkitRequestFullscreen; if (rq) { const p = rq.call(m); if (p && p.catch) p.catch(() => {}); } } else if (!on && fe) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } } } catch {}
     const b = m.querySelector('[data-mgfull]'); if (b) b.classList.toggle('on', !!on); setTimeout(size, 60); setTimeout(size, 400); }
-  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement) && G.full) setFull(false); else size(); });
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { setTimeout(size, 60); setTimeout(size, 400); });
+  setInterval(() => { if (!G.full || document.querySelector('.mg.mg-full')) return; const m = document.querySelector('.mg'); if (m) { m.classList.add('mg-full'); size(); } else { G.full = 0; document.documentElement.classList.remove('mg-noscroll'); } }, 800);
   function bindInput(el) {
     const P = new Map(); let pinch = null, orbit = null;
     el.addEventListener('pointerdown', e => {
@@ -524,7 +530,7 @@
     else { // Draufsicht: Ball in der Mitte; weit weg steil von oben, nah dran flach hinter dem Ball mit Blick nach vorn
       const base = h.long && mine ? fwdAng(h, mine[0], mine[1]) : Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, d = (h.long ? 520 : h.big ? 440 : 360) * G.zoom;
       const u = Math.max(0, Math.min(1, (G.zoom - 0.3) / 1.3)), hf = 0.62 + (1 - u) * 0.38, vf = 0.2 + u * 0.62, ahead0 = 0;
-      const c = mine || [B0.cx, B0.cy], cz = mine ? mineZ : 0, cb = mine && u < 0.7 ? camBack(h, mine, ang, d * hf) : { d: d * hf, minH: 0 }, dh = cb.d;
+      const c = mine || [B0.cx, B0.cy], cz = mine ? mineZ : 0, cb = mine && u < 0.4 ? camBack(h, mine, ang, d * hf) : { d: d * hf, minH: 0 }, dh = cb.d;
       const ht = Math.max(dh * vf / hf + 12, cb.minH), ahead = ahead0 + aheadFor(ht, dh, 0.23 * (1 - u)); look = new T3.Vector3(X(c[0]) + Math.cos(ang) * ahead, cz, Z(c[1]) + Math.sin(ang) * ahead); pos = new T3.Vector3(X(c[0]) - Math.cos(ang) * dh, cz + ht, Z(c[1]) - Math.sin(ang) * dh); }
     T.lastFly = now;
     if (T.snap) { T.camPos.copy(pos); T.camLook.copy(look); T.snap = false; } else { T.camPos.lerp(pos, 0.08); T.camLook.lerp(look, 0.1); }
