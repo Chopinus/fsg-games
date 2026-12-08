@@ -344,6 +344,7 @@
       '🚪 Tor-Wände: Eine Wand mit drei farbigen Öffnungen versperrt den Weg. Eine führt einfach durch, eine weit nach vorn und eine zurück – du kommst am Ausgang in derselben Farbe raus.',
       '🎥 Drei Ansichten oben rechts: 🕹️ Flugkamera (mit Steuerknüppel und ⬆️⬇️ frei über die ganze Map fliegen), 🎥 Ball-Kamera und 🗺️ Draufsicht. Zoomst du nah ran, geht die Kamera tief hinter den Ball und schaut weit nach vorn.',
       '⛶ Vollbild-Knopf: Minigolf über den ganzen Bildschirm spielen.',
+      '👀 Nach dem Einlochen schaust du automatisch den anderen zu – unten auf einen Spieler tippen, um zu wechseln. Beim Kamerawechsel bleibt der Blick auf dem Ball.',
       '🧩 Die bisherigen Bahnen gibt es weiter als „Klein“ – im Menü umschaltbar.',
       '🌀 Chaos: Fähigkeiten jederzeit während der Bahn setzen, jede einmal pro Bahn. Start mit 2, alle 3 Bahnen eine neue – 19 verschiedene, z. B. Portal, Magnet, Bombe, Turbo-Ring, Gummiwand, Mini-Mühle.',
     ] },

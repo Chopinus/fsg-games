@@ -56,6 +56,9 @@
   .mg.mg-full{touch-action:none;overscroll-behavior:none}
   .mg.mg-full .mg-tip{display:none} .mg.mg-full .mg-cv{border-radius:12px}
   .mg-cam button[data-mgfull]{font-size:20px}
+  .mg-watch{position:absolute;left:10px;top:10px;z-index:2;max-width:calc(100% - 80px);padding:7px 12px;border-radius:12px;background:rgba(10,16,12,.65);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+  .mg-watch[hidden]{display:none} .mg-watch b{color:#ffe27a}
+  .mg-chips span[data-mgw]{cursor:pointer} .mg-chips span.watch{border-color:#ffe27a;box-shadow:0 0 0 2px rgba(255,226,122,.45)}
   .mg-fly{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:2}
   .mg-fly[hidden]{display:none}
   .mg-fly .joy{pointer-events:auto;width:110px;height:110px;border-radius:50%;background:rgba(10,16,12,.45);border:2px solid rgba(255,255,255,.35);position:relative;touch-action:none;backdrop-filter:blur(4px)}
@@ -119,7 +122,7 @@
     stage.dataset.mode = 'minigolf';
     stage.innerHTML = `<div class="mg"><div class="mg-hud" data-mghud></div>
       <div class="mg-cv" data-mgcv><div class="mg-load">⛳ Lade 3D-Bahn …</div><div class="mg-ov" data-mgov></div><div data-mgfx></div>
-        <div class="mg-cam"><button data-mgcam="free" title="Freie Kamera">🕹️</button><button data-mgcam="ball" title="Ball-Kamera">🎥</button><button data-mgcam="top" title="Draufsicht">🗺️</button><button data-mgfull title="Vollbild">⛶</button></div><div class="mg-pw" data-mgpw><i></i><b></b></div><div class="mg-fly" data-mgfly hidden><div class="joy" data-mgjoy><i></i></div><div class="ud"><button data-mgud="1" title="Höher">⬆️</button><button data-mgud="-1" title="Tiefer">⬇️</button></div></div></div>
+        <div class="mg-cam"><button data-mgcam="free" title="Freie Kamera">🕹️</button><button data-mgcam="ball" title="Ball-Kamera">🎥</button><button data-mgcam="top" title="Draufsicht">🗺️</button><button data-mgfull title="Vollbild">⛶</button></div><div class="mg-watch" data-mgwl hidden></div><div class="mg-pw" data-mgpw><i></i><b></b></div><div class="mg-fly" data-mgfly hidden><div class="joy" data-mgjoy><i></i></div><div class="ud"><button data-mgud="1" title="Höher">⬆️</button><button data-mgud="-1" title="Tiefer">⬇️</button></div></div></div>
       <div class="mg-chips" data-mgchips></div><p class="mg-tip" data-mgtip></p><div data-mgagain></div></div>`;
     G.three = null; G.holeKey = '';
     loadThree().then(() => { if (stage.isConnected && G.v) init3D(stage.querySelector('[data-mgcv]')); }).catch(() => { const l = stage.querySelector('.mg-load'); if (l) l.textContent = '3D konnte nicht geladen werden.'; });
@@ -389,7 +392,9 @@
   function camBack(h, b, ang, full) { let k = 6; while (k < full + 10 && M.inPoly(h.poly, b[0] - Math.cos(ang) * k, b[1] - Math.sin(ang) * k)) k += 6;
     if (k >= full) return { d: full, minH: 0 }; if (k >= 50) return { d: Math.max(40, k - 10), minH: 0 }; return { d: full, minH: 34 * full / Math.max(12, k) }; }
   function aheadFor(ht, d, off) { const a = Math.atan2(ht, d) - off; return a < 0.035 ? 520 : Math.max(0, Math.min(520, ht / Math.tan(a) - d)); }
-  function initFree() { const T = G.three; if (!T) { G.fly = null; return; } const L = T.camLook, P2 = T.camPos, dx = L.x - P2.x, dy = L.y - P2.y, dz = L.z - P2.z, d = Math.max(1, Math.hypot(dx, dy, dz));
+  function initFree() { const T = G.three; if (!T) { G.fly = null; return; } const f = G.foc;
+    if (f) { const h = curHole(), ang = G.camAng != null ? G.camAng : (h.path ? fwdAng(h, f[0], f[1]) : Math.atan2(h.cup[1] - f[1], h.cup[0] - f[0])); G.fly = { x: X(f[0]) - Math.cos(ang) * 210, y: f[2] + 150, z: Z(f[1]) - Math.sin(ang) * 210, yaw: ang, pitch: -Math.atan2(150, 210) }; return; }
+    const L = T.camLook, P2 = T.camPos, dx = L.x - P2.x, dy = L.y - P2.y, dz = L.z - P2.z, d = Math.max(1, Math.hypot(dx, dy, dz));
     G.fly = { x: P2.x, y: P2.y, z: P2.z, yaw: Math.atan2(dz, dx), pitch: Math.max(-1.5, Math.min(0.6, Math.asin(dy / d))) }; }
   const flyKeys = {};
   window.addEventListener('keydown', e => { if (G.cam !== 'free' || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; flyKeys[e.key.toLowerCase()] = 1; if (/^(arrow|w$|a$|s$|d$|q$|e$| $)/.test(e.key.toLowerCase())) e.preventDefault(); });
@@ -498,11 +503,19 @@
     for (const m of T.dyn.water) m.material.emissiveIntensity = (sty().lava ? 0.8 : 0.35) + Math.sin(t * 2) * 0.15;
     if (T.dyn.flag) { const p = T.dyn.flag.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k); p.setZ(k, Math.sin(x * 0.35 + t * 5) * x * 0.12); } p.needsUpdate = true; }
     // Bälle
-    let mine = null, mineZ = 0;
+    let mine = null, mineZ = 0; const BP = [];
     v.balls.forEach((b, i) => { const m = T.balls[i], tag = T.tags[i]; if (!m) return; const p = (b.off && !G.anim[i]) ? null : ballPos(i, now); m.visible = tag.visible = !!p; if (!p) return; const px = X(p[0]), pz = Z(p[1]);
       if (m.userData.lx != null) { const dx = px - m.userData.lx, dz = pz - m.userData.lz, d = Math.hypot(dx, dz); if (d > 0.01 && d < 30) m.rotateOnWorldAxis(new T3.Vector3(dz / d, 0, -dx / d), d / BR); }
-      const bz = p.length > 2 ? p[2] : gz(h, p[0], p[1]); m.userData.lx = px; m.userData.lz = pz; m.position.set(px, BR + bz, pz); tag.position.set(px, BR + 16 + bz, pz); if (i === v.me) { mine = p; mineZ = bz; }
+      const bz = p.length > 2 ? p[2] : gz(h, p[0], p[1]); m.userData.lx = px; m.userData.lz = pz; m.position.set(px, BR + bz, pz); tag.position.set(px, BR + 16 + bz, pz); BP[i] = [p[0], p[1], bz]; if (i === v.me) { mine = p; mineZ = bz; }
       if (G.anim[i] && T.trail) { T.trail.push({ x: px, y: BR + bz, z: pz, c: b.c, t: now }); } });
+    // Kamera-Ziel: der eigene Ball, solange er im Spiel ist – danach (oder als Zuschauer) ein anderer Spieler
+    const alive = i => { const b = v.balls[i]; return b && BP[i] && (!b.off || G.anim[i]) && (!(b.in || b.done) || G.anim[i]); };
+    let fi = v.me >= 0 && alive(v.me) ? v.me : -1, watching = false;
+    if (fi < 0) { if (G.watch != null && alive(G.watch) && G.watch !== v.me) fi = G.watch; else { fi = v.balls.findIndex((b, i) => i !== v.me && alive(i)); G.watch = fi >= 0 ? fi : null; } watching = fi >= 0; }
+    let foc = fi >= 0 ? BP[fi] : (mine ? [mine[0], mine[1], mineZ] : null), focZ = foc ? foc[2] : 0; if (foc) G.foc = foc;
+    { const wl = document.querySelector('[data-mgwl]'), tx = watching ? `👀 Du schaust <b>${esc(v.balls[fi].n)}</b> zu${v.balls.filter((b, i) => i !== v.me && alive(i)).length > 1 ? ' · unten anderen Spieler antippen' : ''}` : '';
+      if (wl && wl.dataset.t !== tx) { wl.dataset.t = tx; wl.innerHTML = tx; wl.hidden = !tx; }
+      if (G.watchShown !== (watching ? fi : -1)) { G.watchShown = watching ? fi : -1; document.querySelectorAll('[data-mgchips] [data-mgw]').forEach(c => c.classList.toggle('watch', Number(c.dataset.mgw) === G.watchShown)); } }
     // Zielhilfe
     const ring = T.dyn.ring, arrow = T.dyn.arrow, pw = document.querySelector('[data-mgpw]');
     ring.visible = !!(mine && canShoot() && !G.aim); if (ring.visible) { ring.position.set(X(mine[0]), mineZ + 0.5, Z(mine[1])); ring.scale.setScalar(1 + Math.sin(now / 250) * 0.15); }
@@ -518,19 +531,19 @@
     // Kamera
     const B0 = T.bbox, aspect = T.cam.aspect;
     let look, pos;
-    if (G.cam === 'ball' && mine) { // nah dran: tief hinter dem Ball und weit nach vorn schauen, weiter weg: höher
-      const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : fwdAng(h, mine[0], mine[1]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */
-      const u = Math.max(0, Math.min(1, (G.zoom - 0.45) / 1.75)), cb = camBack(h, mine, ang, (h.long ? 170 : 140) * G.zoom), d = cb.d;
+    if (G.cam === 'ball' && foc) { // nah dran: tief hinter dem Ball und weit nach vorn schauen, weiter weg: höher
+      const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : fwdAng(h, foc[0], foc[1]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */
+      const u = Math.max(0, Math.min(1, (G.zoom - 0.45) / 1.75)), cb = camBack(h, foc, ang, (h.long ? 170 : 140) * G.zoom), d = cb.d;
       const ht = Math.max(d * (0.14 + u * 0.56) + 10, cb.minH), ahead = aheadFor(ht, d, 0.23);
-      look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * ahead, mineZ, Z(mine[1]) + Math.sin(ang) * ahead); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, ht + mineZ, Z(mine[1]) - Math.sin(ang) * d); }
+      look = new T3.Vector3(X(foc[0]) + Math.cos(ang) * ahead, focZ, Z(foc[1]) + Math.sin(ang) * ahead); pos = new T3.Vector3(X(foc[0]) - Math.cos(ang) * d, ht + focZ, Z(foc[1]) - Math.sin(ang) * d); }
     else if (G.cam === 'free' && G.fly) { // Flugkamera: frei über die ganze Map
       flyStep(Math.min(0.05, (now - (T.lastFly || now)) / 1000)); const F = G.fly, cp = Math.cos(F.pitch); pos = new T3.Vector3(F.x, F.y, F.z);
       const gy = Math.max(0, gz(h, F.x + W / 2, F.z + H / 2)); if (pos.y < gy + 10) { F.y = pos.y = gy + 10; }
       const L = Math.max(120, F.y * 1.4); look = new T3.Vector3(F.x + Math.cos(F.yaw) * cp * L, F.y + Math.sin(F.pitch) * L, F.z + Math.sin(F.yaw) * cp * L); T.snap = true; }
     else { // Draufsicht: Ball in der Mitte; weit weg steil von oben, nah dran flach hinter dem Ball mit Blick nach vorn
-      const base = h.long && mine ? fwdAng(h, mine[0], mine[1]) : Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, d = (h.long ? 520 : h.big ? 440 : 360) * G.zoom;
+      const base = h.long && foc ? fwdAng(h, foc[0], foc[1]) : Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, d = (h.long ? 520 : h.big ? 440 : 360) * G.zoom;
       const u = Math.max(0, Math.min(1, (G.zoom - 0.3) / 1.3)), hf = 0.62 + (1 - u) * 0.38, vf = 0.2 + u * 0.62, ahead0 = 0;
-      const c = mine || [B0.cx, B0.cy], cz = mine ? mineZ : 0, cb = mine && u < 0.4 ? camBack(h, mine, ang, d * hf) : { d: d * hf, minH: 0 }, dh = cb.d;
+      const c = foc || [B0.cx, B0.cy], cz = foc ? focZ : 0, cb = foc && u < 0.4 ? camBack(h, foc, ang, d * hf) : { d: d * hf, minH: 0 }, dh = cb.d;
       const ht = Math.max(dh * vf / hf + 12, cb.minH), ahead = ahead0 + aheadFor(ht, dh, 0.23 * (1 - u)); look = new T3.Vector3(X(c[0]) + Math.cos(ang) * ahead, cz, Z(c[1]) + Math.sin(ang) * ahead); pos = new T3.Vector3(X(c[0]) - Math.cos(ang) * dh, cz + ht, Z(c[1]) - Math.sin(ang) * dh); }
     T.lastFly = now;
     if (T.snap) { T.camPos.copy(pos); T.camLook.copy(look); T.snap = false; } else { T.camPos.lerp(pos, 0.08); T.camLook.lerp(look, 0.1); }
@@ -555,7 +568,7 @@
     G.lastPhase = v.phase;
     const h = curHole(), me = myBall(), A = AREAS[baseC(v.course)] || AREAS.garten, HL = holes();
     stage.querySelector('[data-mghud]').innerHTML = `<span>${A.e} Bahn ${v.hole + 1}/${HL.length} · <b>${esc(h.name)}</b> · Par ${h.par}${v.mode === 'chaos' ? ' · 🌀 Chaos' : ''}</span><span>${me ? `Schlag ${me.s}` : '👀 Zuschauer'}</span><span class="cd" data-mgcd></span>`;
-    stage.querySelector('[data-mgchips]').innerHTML = v.balls.map((b, i) => `<span class="${i === v.me ? 'me' : ''} ${b.off ? 'off' : ''} ${b.in ? 'in' : ''}" style="--c:${b.c}"><i></i>${esc(b.n)}${i === v.me ? ' (du)' : ''} · ${b.in ? '✓' : b.done ? '✗' : '⛳'} ${b.s} · Σ ${b.tot}</span>`).join('');
+    G.watchShown = null; stage.querySelector('[data-mgchips]').innerHTML = v.balls.map((b, i) => `<span data-mgw="${i}" class="${i === v.me ? 'me' : ''} ${b.off ? 'off' : ''} ${b.in ? 'in' : ''}" style="--c:${b.c}"><i></i>${esc(b.n)}${i === v.me ? ' (du)' : ''} · ${b.in ? '✓' : b.done ? '✗' : '⛳'} ${b.s} · Σ ${b.tot}</span>`).join('');
     stage.querySelector('[data-mgtip]').textContent = v.me < 0 ? `Du schaust zu – ${A.n}` : v.mode === 'chaos' && v.phase === 'play' && !me.done ? 'Chaos: Oben deine Fähigkeiten – jede kannst du pro Bahn einmal jederzeit setzen. Alle 3 Bahnen kommt eine neue dazu.' : v.phase !== 'play' ? '' : me.in ? 'Eingelocht! Warte, bis die anderen fertig sind.' : me.done ? 'Maximum erreicht (8 Schläge) – warte auf die anderen.'
       : 'Tippe auf deinen Ball und zieh nach hinten (wie eine Schleuder). ' + (G.cam === 'free' ? 'Flugkamera: links der Steuerknüppel zum Fliegen, rechts ⬆️⬇️ für die Höhe, wischen schaut dich um, zwei Finger auseinander fliegen nach vorn.' : 'Daneben wischen dreht die Kamera, zwei Finger zoomen.') + ' Oben rechts: 🕹️ frei, 🎥 Ball, 🗺️ Draufsicht, ⛶ Vollbild.';
     stage.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam));
@@ -636,7 +649,8 @@
     const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode }); return; }
     const nx = e.target.closest('[data-mgnext]'); if (nx && isHost()) { act({ type: 'next' }); return; }
     if (e.target.closest('[data-mgfull]')) { setFull(!G.full); return; }
-    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; if (G.cam === 'free') initFree(); { const fl = document.querySelector('[data-mgfly]'); if (fl) fl.hidden = G.cam !== 'free'; } document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
+    const wc = e.target.closest('[data-mgchips] [data-mgw]'); if (wc && G.v) { const i = Number(wc.dataset.mgw), me = myBall(); if (i !== G.v.me && (!me || me.in || me.done)) { G.watch = i; G.watchShown = null; G.orb = 0; } return; }
+    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; G.camAng = null; if (G.cam === 'free') initFree(); { const fl = document.querySelector('[data-mgfly]'); if (fl) fl.hidden = G.cam !== 'free'; } document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   });
   window.addEventListener('resize', () => size());
   window.__mgScreen = (x, y) => (G.three ? screenOf(x, y) : null);
