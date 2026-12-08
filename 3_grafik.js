@@ -342,7 +342,8 @@
     { id: 124, title: 'Minigolf: lange Strecken, Tor-Wände und 19 Chaos-Fähigkeiten', date: '08.12.2026', items: [
       '🏞️ Neue Bahngröße „Groß“: 108 lange, verwinkelte Strecken wie in Golf It – mit Kurven, Rampen, Kanten zum Runterspringen, Sprüngen über Abgründe und Gabelungen mit zwei Spuren.',
       '🚪 Tor-Wände: Eine Wand mit drei farbigen Öffnungen versperrt den Weg. Eine führt einfach durch, eine weit nach vorn und eine zurück – du kommst am Ausgang in derselben Farbe raus.',
-      '🎥 Auf den langen Strecken folgt die Ball-Kamera automatisch dem Weg. Mit 🗺️ siehst du die ganze Bahn von oben.',
+      '🎥 Drei Ansichten oben rechts: 🕹️ freie Kamera (wischen dreht, zwei Finger verschieben und zoomen), 🎥 Ball-Kamera (folgt auf langen Strecken dem Weg) und 🗺️ Draufsicht schräg von oben mit dem Ball in der Mitte.',
+      '⛶ Vollbild-Knopf: Minigolf über den ganzen Bildschirm spielen.',
       '🧩 Die bisherigen Bahnen gibt es weiter als „Klein“ – im Menü umschaltbar.',
       '🌀 Chaos: Fähigkeiten jederzeit während der Bahn setzen, jede einmal pro Bahn. Start mit 2, alle 3 Bahnen eine neue – 19 verschiedene, z. B. Portal, Magnet, Bombe, Turbo-Ring, Gummiwand, Mini-Mühle.',
     ] },

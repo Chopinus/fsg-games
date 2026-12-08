@@ -49,8 +49,11 @@
   .mg-cv{width:100%;background:#0b1a10}
   .mg-cv canvas{width:100%;height:100%;touch-action:none}
   .mg-load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 16px var(--body)}
-  .mg-cam{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+  .mg-cam{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
   .mg-cam button{width:42px;height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(10,16,12,.6);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px)}
+  .mg.mg-full{position:fixed;inset:0;z-index:9999;max-width:none;width:100vw;height:100dvh;margin:0;padding:6px;gap:6px;background:#0b1a10;box-sizing:border-box}
+  .mg.mg-full .mg-tip{display:none} .mg.mg-full .mg-cv{border-radius:12px}
+  .mg-cam button[data-mgfull]{font-size:20px}
   .mg-cam button.on{background:rgba(255,226,122,.85);color:#2a1a00}
   .mg-pw{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(60%,280px);height:14px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.3);overflow:hidden;display:none;pointer-events:none}
   .mg-pw i{display:block;height:100%;background:linear-gradient(90deg,#5dff8a,#ffd23f,#ff5a5f)}
@@ -73,7 +76,7 @@
   `;
   const stl = document.createElement('style'); stl.textContent = css; document.head.appendChild(stl);
   const { W, H, BR, CUP, FPS, AREAS } = M;
-  const G = { id: null, v: null, vAt: 0, anim: {}, aim: null, pend: 0, hole: -1, ovKey: '', cam: 'over', orb: 0, zoom: 1, three: null, holeKey: '' };
+  const G = { id: null, v: null, vAt: 0, anim: {}, aim: null, pend: 0, hole: -1, ovKey: '', cam: 'top', orb: 0, free: null, full: 0, zoom: 1, three: null, holeKey: '' };
   const holes = () => M.course(G.v ? G.v.course : 'garten');
   const curHole = () => holes()[G.v ? G.v.hole : 0];
 
@@ -108,7 +111,7 @@
     stage.dataset.mode = 'minigolf';
     stage.innerHTML = `<div class="mg"><div class="mg-hud" data-mghud></div>
       <div class="mg-cv" data-mgcv><div class="mg-load">⛳ Lade 3D-Bahn …</div><div class="mg-ov" data-mgov></div><div data-mgfx></div>
-        <div class="mg-cam"><button data-mgcam="over" title="Übersicht">🗺️</button><button data-mgcam="ball" title="Ball-Kamera">🎥</button></div><div class="mg-pw" data-mgpw><i></i><b></b></div></div>
+        <div class="mg-cam"><button data-mgcam="free" title="Freie Kamera">🕹️</button><button data-mgcam="ball" title="Ball-Kamera">🎥</button><button data-mgcam="top" title="Draufsicht">🗺️</button><button data-mgfull title="Vollbild">⛶</button></div><div class="mg-pw" data-mgpw><i></i><b></b></div></div>
       <div class="mg-chips" data-mgchips></div><p class="mg-tip" data-mgtip></p><div data-mgagain></div></div>`;
     G.three = null; G.holeKey = '';
     loadThree().then(() => { if (stage.isConnected && G.v) init3D(stage.querySelector('[data-mgcv]')); }).catch(() => { const l = stage.querySelector('.mg-load'); if (l) l.textContent = '3D konnte nicht geladen werden.'; });
@@ -116,7 +119,7 @@
   }
   function size() {
     const box = document.querySelector('[data-mgcv]'); if (!box) return;
-    const w = box.clientWidth || 360, hMax = Math.max(300, window.innerHeight - 220), h = Math.round(Math.min(hMax, w * 1.25));
+    const w = box.clientWidth || 360, hMax = Math.max(300, window.innerHeight - 220), h = G.full ? Math.max(200, Math.round(window.innerHeight - box.getBoundingClientRect().top - 46)) : Math.round(Math.min(hMax, w * 1.25));
     box.style.height = h + 'px';
     const T = G.three; if (T) { T.r.setSize(w, h, false); T.cam.aspect = w / h; T.cam.updateProjectionMatrix(); }
   }
@@ -241,6 +244,7 @@
     T.bbox = { cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2, w: mxx - mnx, h: mxy - mny };
     { const ext = Math.max(T.bbox.w, T.bbox.h) / 2 + 160, sc = T.sun.shadow.camera; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); T.sun.target.position.set(X(T.bbox.cx), 0, Z(T.bbox.cy)); T.sun.position.set(X(T.bbox.cx) - 260, 560, Z(T.bbox.cy) + 300); }
     G.orb = 0; G.zoom = 1; T.snap = true;
+    if (G.cam === 'free') { const ba = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]); G.free = { x: h.start[0], y: h.start[1], z: 0, yaw: ba + Math.PI, pitch: 0.85, dist: h.long ? 420 : 340 }; }
     if (h.long && !G.camUser && G.cam !== 'ball') { G.cam = 'ball'; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   }
   const curH = () => M.withExtras(curHole(), G.v ? G.v.extras : []);
@@ -371,25 +375,35 @@
   /* ---------- Eingabe: Zielen am Ball, sonst Kamera drehen/zoomen ---------- */
   function groundAt(cx, cy) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(); const ndc = new T.T3.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); T.ray.setFromCamera(ndc, T.cam); const p = new T.T3.Vector3(); return T.ray.ray.intersectPlane(T.plane, p) ? [p.x + W / 2, p.z + H / 2] : null; }
   function screenOf(x, y) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(), p = new T.T3.Vector3(X(x), BR + (G.v ? Math.max(0, gz(curHole(), x, y)) : 0), Z(y)).project(T.cam); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }
+  const zc = z => G.cam === 'ball' ? Math.max(0.45, Math.min(2.2, z)) : Math.max(0.3, Math.min(3.5, z));
+  function initFree() { const T = G.three; if (!T) { G.free = null; return; } const L = T.camLook, P2 = T.camPos, dx = P2.x - L.x, dy = P2.y - L.y, dz = P2.z - L.z, d = Math.max(60, Math.hypot(dx, dy, dz));
+    G.free = { x: L.x + W / 2, y: L.z + H / 2, z: L.y, yaw: Math.atan2(dz, dx), pitch: Math.max(0.12, Math.min(1.5, Math.asin(dy / d))), dist: d }; G.zoom = 1; }
+  function setFull(on) { const m = document.querySelector('.mg'); if (!m) return; G.full = on ? 1 : 0; m.classList.toggle('mg-full', !!on);
+    const fe = document.fullscreenElement || document.webkitFullscreenElement;
+    try { if (on && !fe) { const rq = m.requestFullscreen || m.webkitRequestFullscreen; if (rq) { const p = rq.call(m); if (p && p.catch) p.catch(() => {}); } } else if (!on && fe) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } } } catch {}
+    const b = m.querySelector('[data-mgfull]'); if (b) b.classList.toggle('on', !!on); setTimeout(size, 60); setTimeout(size, 400); }
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement) && G.full) setFull(false); else size(); });
   function bindInput(el) {
     const P = new Map(); let pinch = null, orbit = null;
     el.addEventListener('pointerdown', e => {
       el.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
-      if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom }; orbit = null; return; }
+      if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, f: G.free ? { x: G.free.x, y: G.free.y } : null }; orbit = null; return; }
       if (G.v && G.v.phase === 'play' && G.place) { const g = groundAt(e.clientX, e.clientY); if (g) { const h = curHole(); G.place.x = Math.round(g[0]); G.place.y = Math.round(g[1]); if (G.place.a == null) G.place.a = Math.atan2(h.cup[1] - g[1], h.cup[0] - g[0]); placePreview(); buildPanel(document.getElementById('stage') || document.body, G.v); } return; }
       const me = myBall(), pos = me ? ballPosNow(G.v.me) : null; if (G.three) G.three.plane.constant = -(pos ? Math.max(0, gz(curHole(), pos[0], pos[1])) : 0) - 0.5;
       if (pos && canShoot()) { const [sx, sy] = screenOf(pos[0], pos[1]), g = groundAt(e.clientX, e.clientY); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 80 || (g && Math.hypot(g[0] - pos[0], g[1] - pos[1]) < 40)) { const r = el.getBoundingClientRect(); G.aim = { id: e.pointerId, bx: pos[0], by: pos[1], ang: null, px0: e.clientX, py0: e.clientY, px: e.clientX, py: e.clientY, full: Math.max(110, Math.min(r.width, r.height) * 0.42), camAng: G.camAng }; return; } }
-      orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom };
+      orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom, yaw: G.free ? G.free.yaw : 0, pit: G.free ? G.free.pitch : 0 };
     });
     el.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; G.zoom = Math.max(0.45, Math.min(2.2, pinch.z * pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])))); return; }
+      if (pinch && P.size >= 2) { const [a, b] = [...P.values()]; G.zoom = zc(pinch.z * pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])));
+        if (G.cam === 'free' && G.free && pinch.f) { const F = G.free, k = F.dist * G.zoom * 0.0018, dx = (a[0] + b[0]) / 2 - pinch.mx, dy = (a[1] + b[1]) / 2 - pinch.my, c = Math.cos(F.yaw), sn = Math.sin(F.yaw); F.x = pinch.f.x - sn * dx * k - c * dy * k; F.y = pinch.f.y + c * dx * k - sn * dy * k; } return; }
       if (G.aim && e.pointerId === G.aim.id) { const a = G.aim; a.px = e.clientX; a.py = e.clientY; // Richtung über den Boden, Stärke über die Wischlänge auf dem Bildschirm
         const g = groundAt(e.clientX, e.clientY), d = g ? Math.hypot(a.bx - g[0], a.by - g[1]) : 0;
         if (g && d > 3) a.ang = Math.atan2(a.by - g[1], a.bx - g[0]);
         else if (!g) { const sb = screenOf(a.bx, a.by), sa = screenOf(a.bx + 50, a.by), sc = screenOf(a.bx, a.by + 50), vx = sb[0] - e.clientX, vy = sb[1] - e.clientY; const m = [[sa[0] - sb[0], sc[0] - sb[0]], [sa[1] - sb[1], sc[1] - sb[1]]], det = m[0][0] * m[1][1] - m[0][1] * m[1][0]; if (Math.abs(det) > 1e-6) { const wx = (vx * m[1][1] - vy * m[0][1]) / det, wy = (m[0][0] * vy - m[1][0] * vx) / det; a.ang = Math.atan2(wy, wx); } }
         return; }
-      if (orbit) { G.orb = orbit.o - (e.clientX - orbit.x) * 0.008; G.zoom = Math.max(0.45, Math.min(2.2, orbit.z * Math.exp((e.clientY - orbit.y) * 0.004))); }
+      if (orbit && G.cam === 'free' && G.free) { G.free.yaw = orbit.yaw + (e.clientX - orbit.x) * 0.008; G.free.pitch = Math.max(0.12, Math.min(1.5, orbit.pit + (e.clientY - orbit.y) * 0.006)); }
+      else if (orbit) { G.orb = orbit.o - (e.clientX - orbit.x) * 0.008; G.zoom = zc(orbit.z * Math.exp((e.clientY - orbit.y) * 0.004)); }
     });
     const up = e => {
       P.delete(e.pointerId); if (P.size < 2) pinch = null; if (!P.size) orbit = null;
@@ -398,8 +412,8 @@
       G.pend = Date.now(); act({ type: 'shot', ang: s.ang, pow: s.pow });
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-    el.addEventListener('wheel', e => { e.preventDefault(); G.zoom = Math.max(0.45, Math.min(2.2, G.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
-    el.addEventListener('dblclick', () => { G.orb = 0; G.zoom = 1; });
+    el.addEventListener('wheel', e => { e.preventDefault(); G.zoom = zc(G.zoom * Math.exp(e.deltaY * 0.001)); }, { passive: false });
+    el.addEventListener('dblclick', () => { G.orb = 0; G.zoom = 1; if (G.cam === 'free') initFree(); });
   }
   // Zurückziehen wie bei einer Schleuder: der Ball rollt entgegen der Zugrichtung
   function shotOf(a) { if (a.ang == null) return null; const L = Math.hypot(a.px - a.px0, a.py - a.py0), pow = Math.min(1, L / a.full); return pow < 0.05 ? null : { ang: a.ang, pow }; }
@@ -466,12 +480,14 @@
     const B0 = T.bbox, aspect = T.cam.aspect;
     let look, pos;
     if (G.cam === 'ball' && mine) { const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : fwdAng(h, mine[0], mine[1]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */ let d = (h.long ? 190 : 150) * G.zoom; if (h.long) { let k = 10; while (k < d && M.inPoly(h.poly, mine[0] - Math.cos(ang) * k, mine[1] - Math.sin(ang) * k)) k += 10; d = Math.max(80, Math.min(d, k + 25)); } look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, mineZ, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, (h.long ? Math.max(d * 0.62, 75 + ((h.long ? 190 : 150) * G.zoom - d) * 0.7) : 85 * G.zoom) + 20 + mineZ, Z(mine[1]) - Math.sin(ang) * d); }
-    else { // Übersicht: vom Abschlag aus Richtung Loch, so weit weg, dass die ganze Bahn passt
-      const base = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, span = Math.max(B0.h * Math.abs(Math.sin(base)) + B0.w * Math.abs(Math.cos(base)), (B0.w * Math.abs(Math.sin(base)) + B0.h * Math.abs(Math.cos(base))) / Math.max(0.6, aspect));
-      const d = (span * 0.78 + 190) * G.zoom; const flat = h.big ? 0.85 : h.h3d ? 0.62 : 1; look = new T3.Vector3(X(B0.cx), h.h3d ? 6 : 0, Z(B0.cy)); pos = new T3.Vector3(look.x - Math.cos(ang) * d * (h.h3d ? 0.95 : 0.75), d * 0.95 * flat, look.z - Math.sin(ang) * d * (h.h3d ? 0.95 : 0.75)); }
+    else if (G.cam === 'free' && G.free) { // freie Kamera: drehen, kippen, verschieben, zoomen
+      const F = G.free, d = F.dist * G.zoom, cp = Math.cos(F.pitch); look = new T3.Vector3(X(F.x), F.z || 0, Z(F.y)); pos = new T3.Vector3(look.x + Math.cos(F.yaw) * cp * d, look.y + Math.sin(F.pitch) * d, look.z + Math.sin(F.yaw) * cp * d); }
+    else { // Draufsicht: schräg von oben, Ball in der Mitte, mit Zoom
+      const base = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, d = (h.long ? 520 : h.big ? 440 : 360) * G.zoom;
+      const c = mine || [B0.cx, B0.cy]; look = new T3.Vector3(X(c[0]), mine ? mineZ : 0, Z(c[1])); pos = new T3.Vector3(look.x - Math.cos(ang) * d * 0.6, look.y + d * 0.82, look.z - Math.sin(ang) * d * 0.6); }
     if (T.snap) { T.camPos.copy(pos); T.camLook.copy(look); T.snap = false; } else { T.camPos.lerp(pos, 0.08); T.camLook.lerp(look, 0.1); }
     T.cam.position.copy(T.camPos); T.cam.lookAt(T.camLook);
-    if (h.long) { const sc = T.sun.shadow.camera, e2 = G.cam === 'ball' ? 520 : Math.max(T.bbox.w, T.bbox.h) / 2 + 160; if (sc.right !== e2) { sc.left = sc.bottom = -e2; sc.right = sc.top = e2; sc.updateProjectionMatrix(); } const tx = G.cam === 'ball' ? T.camLook.x : X(T.bbox.cx), tz = G.cam === 'ball' ? T.camLook.z : Z(T.bbox.cy); T.sun.target.position.set(tx, 0, tz); T.sun.position.set(tx - 260, 560, tz + 300); }
+    if (h.long) { const sc = T.sun.shadow.camera, e2 = Math.round(G.cam === 'ball' ? 520 : Math.min(Math.max(T.bbox.w, T.bbox.h) / 2 + 160, Math.max(520, T.camPos.distanceTo(T.camLook) * 1.1)) / 40) * 40; if (sc.right !== e2) { sc.left = sc.bottom = -e2; sc.right = sc.top = e2; sc.updateProjectionMatrix(); } const tx = T.camLook.x, tz = T.camLook.z; T.sun.target.position.set(tx, 0, tz); T.sun.position.set(tx - 260, 560, tz + 300); }
     T.r.render(T.scene, T.cam);
     clock();
   }
@@ -493,7 +509,7 @@
     stage.querySelector('[data-mghud]').innerHTML = `<span>${A.e} Bahn ${v.hole + 1}/${HL.length} · <b>${esc(h.name)}</b> · Par ${h.par}${v.mode === 'chaos' ? ' · 🌀 Chaos' : ''}</span><span>${me ? `Schlag ${me.s}` : '👀 Zuschauer'}</span><span class="cd" data-mgcd></span>`;
     stage.querySelector('[data-mgchips]').innerHTML = v.balls.map((b, i) => `<span class="${i === v.me ? 'me' : ''} ${b.off ? 'off' : ''} ${b.in ? 'in' : ''}" style="--c:${b.c}"><i></i>${esc(b.n)}${i === v.me ? ' (du)' : ''} · ${b.in ? '✓' : b.done ? '✗' : '⛳'} ${b.s} · Σ ${b.tot}</span>`).join('');
     stage.querySelector('[data-mgtip]').textContent = v.me < 0 ? `Du schaust zu – ${A.n}` : v.mode === 'chaos' && v.phase === 'play' && !me.done ? 'Chaos: Oben deine Fähigkeiten – jede kannst du pro Bahn einmal jederzeit setzen. Alle 3 Bahnen kommt eine neue dazu.' : v.phase !== 'play' ? '' : me.in ? 'Eingelocht! Warte, bis die anderen fertig sind.' : me.done ? 'Maximum erreicht (8 Schläge) – warte auf die anderen.'
-      : 'Tippe auf deinen Ball und zieh nach hinten (wie eine Schleuder). Daneben wischen dreht die Kamera, zwei Finger zoomen.';
+      : 'Tippe auf deinen Ball und zieh nach hinten (wie eine Schleuder). ' + (G.cam === 'free' ? 'Freie Kamera: wischen dreht und kippt, zwei Finger verschieben und zoomen.' : 'Daneben wischen dreht die Kamera, zwei Finger zoomen.') + ' Oben rechts: 🕹️ frei, 🎥 Ball, 🗺️ Draufsicht, ⛶ Vollbild.';
     stage.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam));
     overlay(stage, v); buildPanel(stage, v);
     const ag = stage.querySelector('[data-mgagain]');
@@ -570,7 +586,8 @@
     const sz = e.target.closest('[data-mgsize]'); if (sz) { pickSize = sz.dataset.mgsize; try { localStorage.setItem('fsg.mgSize', pickSize); } catch {} document.querySelectorAll('[data-mgsize]').forEach(b => b.classList.toggle('on', b.dataset.mgsize === pickSize)); return; }
     const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode }); return; }
     const nx = e.target.closest('[data-mgnext]'); if (nx && isHost()) { act({ type: 'next' }); return; }
-    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
+    if (e.target.closest('[data-mgfull]')) { setFull(!G.full); return; }
+    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; if (G.cam === 'free') initFree(); document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   });
   window.addEventListener('resize', () => size());
   window.__mgScreen = (x, y) => (G.three ? screenOf(x, y) : null);
