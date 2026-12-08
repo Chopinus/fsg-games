@@ -325,7 +325,8 @@ function api(req, res, action) {
   });
 }
 
-const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+// perMessageDeflate: Nachrichten (Spielstände, Rundenlisten) komprimiert senden – spart viel Datenvolumen
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024, perMessageDeflate: { threshold: 600, zlibDeflateOptions: { level: 5 }, serverNoContextTakeover: false, clientNoContextTakeover: true } });
 const clients = new Set();
 const rooms = new Map();
 
@@ -348,13 +349,21 @@ function broadcastRooms() {
   roomsTimer = setTimeout(() => {
     roomsTimer = null;
     // Nur Runden zeigen, in denen gerade wirklich jemand sitzt (nicht nur irgendwo im Hub online ist)
-    const list = [...rooms.values()].filter(r => !r.private && r.players.some(p => online(r, p.id)))
-      .sort((a, b) => b.created - a.created).map(summary);
-    // Wie viele Leute sind gerade auf der Seite? (pro Gerät gezählt, mehrere Tabs zählen einmal)
-    const nOnline = new Set([...clients].map(c => c.dev || c.pid || c)).size;
-    for (const c of clients) send(c, { t: 'rooms', rooms: list, online: nOnline });
-  }, 80);
+    const list = roomList(), js = JSON.stringify(list);
+    // Rundenliste nur an alle schicken, wenn sie sich wirklich geändert hat (sonst nur die kleine Online-Zahl)
+    if (js !== lastRoomsJs) { lastRoomsJs = js; const nOnline = onlineCount(); lastOnline = nOnline; lastOnlineAt = Date.now(); for (const c of clients) send(c, { t: 'rooms', rooms: list, online: nOnline }); }
+    else broadcastOnline();
+  }, 250);
 }
+let lastRoomsJs = '', lastOnline = -1, lastOnlineAt = 0, onlineTimer = null;
+const roomList = () => [...rooms.values()].filter(r => !r.private && r.players.some(p => online(r, p.id))).sort((a, b) => b.created - a.created).map(summary);
+// Wie viele Leute sind gerade auf der Seite? (pro Gerät gezählt, mehrere Tabs zählen einmal)
+const onlineCount = () => new Set([...clients].map(c => c.dev || c.pid || c)).size;
+function broadcastOnline() { // höchstens alle 10 s an alle
+  if (onlineTimer) return; const wait = Math.max(0, 10000 - (Date.now() - lastOnlineAt));
+  onlineTimer = setTimeout(() => { onlineTimer = null; const n = onlineCount(); lastOnlineAt = Date.now(); if (n === lastOnline) return; lastOnline = n; for (const c of clients) send(c, { t: 'online', n }); }, wait);
+}
+const sendRooms = c => send(c, { t: 'rooms', rooms: roomList(), online: onlineCount() });
 // Hub-Level: Wenn eine Runde endet, bekommt jeder Mitspieler mit Konto EP (Sieger mehr). Nur Runden ab 20 Sekunden.
 function winnersOf(r, G) {
   try { if (G.winners) return G.winners(r) || []; const s = r.state || {};
@@ -450,7 +459,7 @@ function handle(c, m) {
     send(c, { t: 'hi', pid: c.pid });
     const r = rooms.get(m.room);
     if (r && r.players.some(p => p.id === c.pid)) { c.room = r.id; pushRoom(r); sendChat(c, r); } else send(c, { t: 'closed' });
-    broadcastRooms();
+    sendRooms(c); broadcastRooms();
     return;
   }
   if (!c.pid) return;
@@ -585,7 +594,7 @@ wss.on('connection', (ws, req) => {
   { const dm = DEV_RE.exec((req && req.headers.cookie) || ''); ws._fsgDev = dm ? dm[1].slice(0, 6) : String((req && req.headers['x-forwarded-for']) || '').split(',')[0].trim(); }
   const c = { ws, pid: null, name: '', room: null, alive: true, dev: ((DEV_RE.exec((req && req.headers.cookie) || '') || [])[1]) || '' };
   { const bn = konten && konten.banOfDev && konten.banOfDev(c.dev); if (bn) { try { ws.send(JSON.stringify({ t: 'ban', msg: konten.banText(bn), until: bn.until, why: bn.why, min: bn.min })); ws.close(); } catch {} return; } }
-  clients.add(c); broadcastRooms();
+  clients.add(c);
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', buf => {
     let m;
