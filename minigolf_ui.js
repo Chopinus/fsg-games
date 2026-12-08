@@ -165,12 +165,12 @@
     const grp = new T3.Group(); T.hole = grp; T.scene.add(grp); T.dyn = { mills: [], movers: [], tele: [], water: [], slopes: [], flag: null, cupRing: null };
     // Himmel, Nebel, Licht
     T.scene.background = canvasTex(4, 256, (c, w, hh) => { const g = c.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, S.sky[0]); g.addColorStop(1, S.sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, hh); });
-    T.scene.fog = new T3.Fog(S.fog, 900, 2600); T.hemi.color.set(S.hemi[0]); T.hemi.groundColor.set(S.hemi[1]); T.sun.intensity = S.sun;
+    T.scene.fog = new T3.Fog(S.fog, h.long ? 1300 : 900, h.long ? 3800 : 2600); T.hemi.color.set(S.hemi[0]); T.hemi.groundColor.set(S.hemi[1]); T.sun.intensity = S.sun;
     // Boden ringsum
     const gtex = canvasTex(128, 128, (c, w, hh) => { c.fillStyle = S.ground; c.fillRect(0, 0, w, hh); for (let k = 0; k < 900; k++) { c.fillStyle = Math.random() < 0.5 ? S.ground2 : 'rgba(0,0,0,.06)'; const sz = 2 + Math.random() * 6; c.globalAlpha = 0.35; c.beginPath(); c.arc(Math.random() * w, Math.random() * hh, sz, 0, 7); c.fill(); } c.globalAlpha = 1; }, true); gtex.repeat.set(60, 60);
-    const gnd = new T3.Mesh(new T3.CircleGeometry(2400, 48), new T3.MeshLambertMaterial({ map: gtex }));
+    const bb0 = M.bbox(h.poly), ext0 = Math.max(bb0.x1 - bb0.x0, bb0.y1 - bb0.y0), gnd = new T3.Mesh(new T3.CircleGeometry(Math.max(2400, ext0 * 2.6), 48), new T3.MeshLambertMaterial({ map: gtex })); gtex.repeat.set(60 * Math.max(1, ext0 * 2.6 / 2400), 60 * Math.max(1, ext0 * 2.6 / 2400));
     if (S.clouds) { const ct = canvasTex(128, 64, (c, w, hh) => { for (let k = 0; k < 7; k++) { const g = c.createRadialGradient(20 + k * 14, 34 + Math.sin(k) * 6, 2, 20 + k * 14, 34 + Math.sin(k) * 6, 22); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, hh); } }); const R0 = rngS(v.hole + 99);
-      for (let k = 0; k < 9; k++) { const sp = new T3.Sprite(new T3.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, fog: false, opacity: 0.9 })); const a = R0() * 6.28, d = 900 + R0() * 700; sp.position.set(Math.cos(a) * d, 260 + R0() * 300, Math.sin(a) * d); sp.scale.set(420, 210, 1); grp.add(sp); } } gnd.rotation.x = -Math.PI / 2; gnd.position.y = -14; gnd.receiveShadow = true; grp.add(gnd);
+      for (let k = 0; k < 9; k++) { const sp = new T3.Sprite(new T3.SpriteMaterial({ map: ct, transparent: true, depthWrite: false, fog: false, opacity: 0.9 })); const a = R0() * 6.28, d = 900 + R0() * 700; sp.position.set(Math.cos(a) * d * (h.long ? 1.6 : 1), (h.long ? 1100 : 260) + R0() * 300, Math.sin(a) * d * (h.long ? 1.6 : 1)); sp.scale.set(420, 210, 1); grp.add(sp); } } gnd.rotation.x = -Math.PI / 2; gnd.position.set(X((bb0.x0 + bb0.x1) / 2), -14, Z((bb0.y0 + bb0.y1) / 2)); gnd.receiveShadow = true; grp.add(gnd);
     if (S.stars) { const g = new T3.BufferGeometry(), n = 900, a = new Float32Array(n * 3), R = rngS(7); for (let i = 0; i < n; i++) { const th = R() * Math.PI * 2, ph = R() * Math.PI * 0.45, d = 2200; a[i * 3] = Math.cos(th) * Math.sin(ph) * d; a[i * 3 + 1] = Math.cos(ph) * d * 0.6 + 200; a[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * d; } g.setAttribute('position', new T3.BufferAttribute(a, 3)); grp.add(new T3.Points(g, new T3.PointsMaterial({ color: 0xffffff, size: 4, fog: false }))); }
     // Bahnfläche (Plattform)
     const FL = { wueste: '#d9b46a', eis: '#a9dcf0', nacht: '#141c34', candy: '#ffb0d6', lava: '#3a2826', all: '#1c1444' }[v.fl];
@@ -187,8 +187,9 @@
     // Banden
     const capM = new T3.MeshStandardMaterial({ color: S.cap, roughness: 0.35, metalness: 0.1, emissive: S.glow || S.lava ? S.cap : '#000', emissiveIntensity: S.glow || S.lava ? 0.6 : 0 });
     const wallM = new T3.MeshStandardMaterial({ color: S.wall2, roughness: 0.6, emissive: S.glow ? S.wall2 : '#000', emissiveIntensity: S.glow ? 0.35 : 0 });
-    h.poly.forEach((p, i) => { const q = h.poly[(i + 1) % h.poly.length], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
-      const wh = h.h3d ? 30 : 9, m = new T3.Mesh(new T3.BoxGeometry(L + 6, wh, 6), wallM); m.position.set(X((p[0] + q[0]) / 2) + uy * 3, wh / 2, Z((p[1] + q[1]) / 2) - ux * 3); m.rotation.y = -Math.atan2(dy, dx); m.castShadow = m.receiveShadow = true; grp.add(m);
+    if (h.h3d) wallStrip(T3, h, grp, wallM, capM);
+    else h.poly.forEach((p, i) => { const q = h.poly[(i + 1) % h.poly.length], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const wh = 9, m = new T3.Mesh(new T3.BoxGeometry(L + 6, wh, 6), wallM); m.position.set(X((p[0] + q[0]) / 2) + uy * 3, wh / 2, Z((p[1] + q[1]) / 2) - ux * 3); m.rotation.y = -Math.atan2(dy, dx); m.castShadow = m.receiveShadow = true; grp.add(m);
       const cap = new T3.Mesh(new T3.CylinderGeometry(3.4, 3.4, L + 4, 10), capM); cap.rotation.z = Math.PI / 2; cap.rotation.y = -Math.atan2(dy, dx); cap.position.set(X((p[0] + q[0]) / 2) + uy * 3, wh + 0.5, Z((p[1] + q[1]) / 2) - ux * 3); cap.castShadow = true; grp.add(cap);
       const post = new T3.Mesh(new T3.SphereGeometry(4.6, 12, 8), capM); post.position.set(X(p[0]), wh + 0.8, Z(p[1])); grp.add(post); });
     // Zonen
@@ -203,7 +204,7 @@
     // Blöcke
     const blkM = new T3.MeshStandardMaterial({ color: S.block, roughness: 0.7, emissive: S.glow ? S.block : '#000', emissiveIntensity: S.glow ? 0.3 : 0 });
     const islM = new T3.MeshStandardMaterial({ color: S.wall2, roughness: 0.6, emissive: S.glow || S.lava ? S.cap : '#000', emissiveIntensity: S.glow || S.lava ? 0.15 : 0 });
-    for (const b of h.blocks) { const bb2 = M.bbox(b), big = (bb2.x1 - bb2.x0) * (bb2.y1 - bb2.y0) > 3000; const m = new T3.Mesh(new T3.ExtrudeGeometry(shapeOf(T3, b), { depth: big ? 24 : 12, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 1 }), big ? islM : blkM); m.rotation.x = -Math.PI / 2; m.scale.z = 1; m.position.y = Math.max(0, gz(h, (bb2.x0 + bb2.x1) / 2, (bb2.y0 + bb2.y1) / 2)); m.castShadow = m.receiveShadow = true;
+    for (const b of h.blocks) { if (h.pillars && h.pillars.includes(b)) continue; const bb2 = M.bbox(b), big = (bb2.x1 - bb2.x0) * (bb2.y1 - bb2.y0) > 3000; const m = new T3.Mesh(new T3.ExtrudeGeometry(shapeOf(T3, b), { depth: big ? 24 : 12, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 1 }), big ? islM : blkM); m.rotation.x = -Math.PI / 2; m.scale.z = 1; m.position.y = Math.max(0, gz(h, (bb2.x0 + bb2.x1) / 2, (bb2.y0 + bb2.y1) / 2)); m.castShadow = m.receiveShadow = true;
       m.geometry.scale(1, -1, 1); grp.add(m); }
     // Pilze / Bumper
     for (const b of h.bump) grp.add(bumper(T3, S, b));
@@ -217,15 +218,8 @@
     // Teleporter
     for (const tp of h.tele) for (const [p, col] of [[tp.a, '#c9a6ff'], [tp.b, '#7af0ff']]) { const g = new T3.Group(); g.position.set(X(p[0]), 0.5, Z(p[1])); const disc = new T3.Mesh(new T3.CircleGeometry(12, 32), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; g.add(disc);
       for (let k = 0; k < 3; k++) { const ring = new T3.Mesh(new T3.TorusGeometry(12 - k * 3, 0.8, 8, 32), new T3.MeshBasicMaterial({ color: col })); ring.rotation.x = Math.PI / 2; ring.position.y = 2 + k * 5; g.add(ring); } grp.add(g); T.dyn.tele.push(g); }
-    // Röhren: Eingang, gläserner Bogen zu jedem Ausgang
-    for (const tb of h.tubes || []) { const az = gz(h, tb.a[0], tb.a[1]), pipeM = new T3.MeshStandardMaterial({ color: S.glow ? '#3ff0ff' : '#8fd0ff', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.45, emissive: S.glow ? '#1a8aa0' : '#000' }), rimM = new T3.MeshStandardMaterial({ color: '#ff8a3a', roughness: 0.4 });
-      const ent = new T3.Mesh(new T3.TorusGeometry(15, 3.5, 10, 28), rimM); ent.rotation.x = Math.PI / 2; ent.position.set(X(tb.a[0]), az + 1, Z(tb.a[1])); grp.add(ent);
-      const hole = new T3.Mesh(new T3.CircleGeometry(14, 28), new T3.MeshBasicMaterial({ color: '#0a0a12' })); hole.rotation.x = -Math.PI / 2; hole.position.set(X(tb.a[0]), az + 0.5, Z(tb.a[1])); grp.add(hole);
-      tb.outs.forEach((o, k) => { const oz = gz(h, o[0], o[1]), mid = [(tb.a[0] + o[0]) / 2, (tb.a[1] + o[1]) / 2], top = Math.max(az, oz) + 45 + k * 12;
-        const curve = new T3.CatmullRomCurve3([new T3.Vector3(X(tb.a[0]), az + 2, Z(tb.a[1])), new T3.Vector3(X(tb.a[0]), az + 30, Z(tb.a[1])), new T3.Vector3(X(mid[0]), top, Z(mid[1])), new T3.Vector3(X(o[0] - Math.cos(o[2]) * 30), oz + 24, Z(o[1] - Math.sin(o[2]) * 30)), new T3.Vector3(X(o[0]), oz + 7, Z(o[1]))]);
-        grp.add(new T3.Mesh(new T3.TubeGeometry(curve, 40, 7, 10, false), pipeM));
-        const mouth = new T3.Mesh(new T3.TorusGeometry(8, 2.2, 8, 20), rimM); mouth.position.set(X(o[0]), oz + 7, Z(o[1])); mouth.lookAt(X(o[0] + Math.cos(o[2]) * 10), oz + 7, Z(o[1] + Math.sin(o[2]) * 10)); grp.add(mouth);
-        const tag = tagSprite(T3, ['🐢 langsam', '🐇 mittel', '🚀 schnell'][Math.min(2, k)], false); tag.scale.set(30, 7.5, 1); tag.position.set(X(o[0]), oz + 22, Z(o[1])); grp.add(tag); }); }
+    // Wand mit Öffnungen und die farbigen Ausgänge
+    if (h.doors && h.doors.length) doorMeshes(T3, h, grp, S, wallM, capM);
     // Chaos: von Spielern gesetzte Fähigkeiten
     T.dyn.extras = []; for (const e of v.extras || []) { const o = extraMesh(T3, e, S); if (o) { grp.add(o); T.dyn.extras.push(o); } }
     T.exKey = JSON.stringify(v.extras || []);
@@ -238,7 +232,7 @@
     const tee = new T3.Mesh(new T3.CircleGeometry(10, 24), new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 })); tee.rotation.x = -Math.PI / 2; tee.position.set(X(h.start[0]), gz(h, h.start[0], h.start[1]) + 0.3, Z(h.start[1])); grp.add(tee);
     // Deko rund um die Bahn
     const R = rngS(v.hole * 131 + v.course.length * 7 + 3); let placed = 0;
-    const bbP = M.bbox(h.poly); for (let k = 0; k < 500 && placed < (h.big ? 110 : 70); k++) { const x = bbP.x0 - 260 + R() * (bbP.x1 - bbP.x0 + 520), y = bbP.y0 - 260 + R() * (bbP.y1 - bbP.y0 + 520); if (M.inPoly(h.poly, x, y) || near(h.poly, x, y, 40)) continue; { const dx0 = h.start[0] - h.cup[0], dy0 = h.start[1] - h.cup[1], L0 = Math.hypot(dx0, dy0) || 1, ux0 = dx0 / L0, uy0 = dy0 / L0, rx = x - h.start[0], ry = y - h.start[1], fw = rx * ux0 + ry * uy0, lat = Math.abs(-rx * uy0 + ry * ux0); if (fw > 0 && fw < 700 && lat < 150 + fw * 0.5) continue; } /* nichts zwischen Kamera und Bahn */ const kind = S.props[Math.floor(R() * S.props.length)], o = prop(T3, kind, R, S); if (!o) continue; o.position.set(X(x), -14, Z(y)); o.rotation.y = R() * 6.28; const sc = 0.8 + R() * 0.6; o.scale.setScalar(sc); grp.add(o); placed++; }
+    const bbP = M.bbox(h.poly); for (let k = 0; k < 500 && placed < (h.long ? 170 : h.big ? 110 : 70); k++) { const x = bbP.x0 - 260 + R() * (bbP.x1 - bbP.x0 + 520), y = bbP.y0 - 260 + R() * (bbP.y1 - bbP.y0 + 520); if (M.inPoly(h.poly, x, y) || near(h.poly, x, y, h.long ? 75 : 40)) continue; if (!h.long) { const dx0 = h.start[0] - h.cup[0], dy0 = h.start[1] - h.cup[1], L0 = Math.hypot(dx0, dy0) || 1, ux0 = dx0 / L0, uy0 = dy0 / L0, rx = x - h.start[0], ry = y - h.start[1], fw = rx * ux0 + ry * uy0, lat = Math.abs(-rx * uy0 + ry * ux0); if (fw > 0 && fw < 700 && lat < 150 + fw * 0.5) continue; } /* nichts zwischen Kamera und Bahn */ const kind = S.props[Math.floor(R() * S.props.length)], o = prop(T3, kind, R, S); if (!o) continue; o.position.set(X(x), -14, Z(y)); o.rotation.y = R() * 6.28; const sc = 0.8 + R() * 0.6; o.scale.setScalar(sc); grp.add(o); placed++; }
     // Ziel-Hilfe
     const arrow = new T3.Mesh(new T3.PlaneGeometry(1, 6), new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false })); arrow.rotation.x = -Math.PI / 2; arrow.visible = false; grp.add(arrow); T.dyn.arrow = arrow;
     const ring = new T3.Mesh(new T3.RingGeometry(9, 11.5, 32), new T3.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; grp.add(ring); T.dyn.ring = ring;
@@ -247,8 +241,46 @@
     T.bbox = { cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2, w: mxx - mnx, h: mxy - mny };
     { const ext = Math.max(T.bbox.w, T.bbox.h) / 2 + 160, sc = T.sun.shadow.camera; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); T.sun.target.position.set(X(T.bbox.cx), 0, Z(T.bbox.cy)); T.sun.position.set(X(T.bbox.cx) - 260, 560, Z(T.bbox.cy) + 300); }
     G.orb = 0; G.zoom = 1; T.snap = true;
+    if (h.long && !G.camUser && G.cam !== 'ball') { G.cam = 'ball'; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   }
   const curH = () => M.withExtras(curHole(), G.v ? G.v.extras : []);
+  function fwdAng(h, x, y) { // Blickrichtung der Ball-Kamera: auf langen Bahnen entlang der Strecke, sonst zum Loch
+    const P = h.path; if (!P || Math.hypot(h.cup[0] - x, h.cup[1] - y) < 230) return Math.atan2(h.cup[1] - y, h.cup[0] - x);
+    let best = 1e9, bi = 0, bu = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; let u = ((x - a[0]) * dx + (y - a[1]) * dy) / L; u = Math.max(0, Math.min(1, u)); const d = Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u); if (d < best) { best = d; bi = i; bu = u; } }
+    let left = 220, i = bi, u = bu, px = 0, py = 0; while (true) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), rest = (1 - u) * L; if (rest >= left || i === P.length - 2) { const k = Math.min(1, u + left / L); px = a[0] + (b[0] - a[0]) * k; py = a[1] + (b[1] - a[1]) * k; break; } left -= rest; i++; u = 0; }
+    return Math.atan2(py - y, px - x);
+  }
+  function wallStrip(T3, h, grp, wallM, capM) { // Banden als ein Band, das den Höhen der Bahn folgt
+    const Pp = [], Pc = [], tri = (A, a, b, c) => A.push(...a, ...b, ...c), P = h.poly, B0 = -14; let NX = 0, NY = 1, NZ = 0;
+    const quad = (A, a, b, c, d) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx; if (cx * NX + cy * NY + cz * NZ < 0) { tri(A, a, c, b); tri(A, a, d, c); } else { tri(A, a, b, c); tri(A, a, c, d); } }, nrm = (x, y, z) => { NX = x; NY = y; NZ = z; };
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 0.5) return; const ux = dx / L, uy = dy / L, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+      const sg = M.inPoly(P, mx - uy * 6, my + ux * 6) ? 1 : -1, ix = -uy * sg, iy = ux * sg, n = Math.max(1, Math.ceil(L / 14)), top = [];
+      for (let k = 0; k <= n; k++) { const x = p[0] + dx * k / n + ix * 10, y = p[1] + dy * k / n + iy * 10, g = gz(h, x, y); top.push(g < -30 ? null : Math.max(0, g)); }
+      for (let k = 0; k <= n; k++) if (top[k] == null) { let f = null; for (let d = 1; d <= n && f == null; d++) f = (top[k - d] != null ? top[k - d] : null) ?? (top[k + d] != null ? top[k + d] : null); top[k] = f ?? 0; }
+      for (let k = 0; k < n; k++) { const ax = p[0] + dx * k / n, ay = p[1] + dy * k / n, bx = p[0] + dx * (k + 1) / n, by = p[1] + dy * (k + 1) / n, ta = top[k] + 26, tb = top[k + 1] + 26;
+        const I = (x, y, z) => [X(x), z, Z(y)], o = 6; // innen = Bahnkante, außen 6 weiter
+        const ai = [ax, ay], bi = [bx, by], ao = [ax - ix * o, ay - iy * o], bo = [bx - ix * o, by - iy * o];
+        nrm(ix, 0, iy); quad(Pp, I(...ai, B0), I(...bi, B0), I(...bi, tb), I(...ai, ta)); nrm(-ix, 0, -iy); quad(Pp, I(...bo, B0), I(...ao, B0), I(...ao, ta), I(...bo, tb)); nrm(0, 1, 0); quad(Pp, I(...ai, ta), I(...bi, tb), I(...bo, tb), I(...ao, ta));
+        const c1 = [ax + ix * 1, ay + iy * 1], c2 = [bx + ix * 1, by + iy * 1], c3 = [bx - ix * 7, by - iy * 7], c4 = [ax - ix * 7, ay - iy * 7];
+        nrm(0, 1, 0); quad(Pc, I(...c1, ta + 3), I(...c2, tb + 3), I(...c3, tb + 3), I(...c4, ta + 3)); nrm(ix, 0, iy); quad(Pc, I(...c1, ta), I(...c2, tb), I(...c2, tb + 3), I(...c1, ta + 3)); nrm(-ix, 0, -iy); quad(Pc, I(...c3, tb), I(...c4, ta), I(...c4, ta + 3), I(...c3, tb + 3)); } });
+    for (const [A, m] of [[Pp, wallM], [Pc, capM]]) { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(A, 3)); g.computeVertexNormals(); const me = new T3.Mesh(g, m); me.castShadow = me.receiveShadow = true; grp.add(me); }
+  }
+  function doorMeshes(T3, h, grp, S, wallM, capM) { // Wand mit Öffnungen: jede Öffnung hat eine Farbe, der Ausgang dieselbe
+    const stoneM = new T3.MeshStandardMaterial({ color: S.wall2, roughness: 0.75, emissive: S.glow ? S.wall2 : '#000', emissiveIntensity: S.glow ? 0.3 : 0 }), HT = 50;
+    for (const b of h.pillars || []) { const bb = M.bbox(b), g0 = Math.max(0, gz(h, (bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2)), m = new T3.Mesh(new T3.BoxGeometry(bb.x1 - bb.x0, HT + 14, bb.y1 - bb.y0), stoneM); m.position.set(X((bb.x0 + bb.x1) / 2), g0 + HT / 2 - 7, Z((bb.y0 + bb.y1) / 2)); m.castShadow = m.receiveShadow = true; grp.add(m); }
+    if (h.pillars && h.pillars.length) { const all = M.bbox(h.pillars.flat()), g0 = Math.max(0, gz(h, (all.x0 + all.x1) / 2, (all.y0 + all.y1) / 2)), m = new T3.Mesh(new T3.BoxGeometry(all.x1 - all.x0 + 4, 9, all.y1 - all.y0 + 4), capM); m.position.set(X((all.x0 + all.x1) / 2), g0 + HT - 2, Z((all.y0 + all.y1) / 2)); m.castShadow = true; grp.add(m); }
+    const portalTex = col => canvasTex(64, 64, (c, w, hh) => { const g = c.createRadialGradient(w / 2, hh * 0.62, 2, w / 2, hh * 0.62, w * 0.62); g.addColorStop(0, '#000'); g.addColorStop(0.55, '#06060c'); g.addColorStop(1, col); c.fillStyle = g; c.fillRect(0, 0, w, hh); });
+    const arch = (x, y, ang, col, wdt, big, pz) => { const g = new T3.Group(), g0 = Math.max(0, gz(h, x, y)); g.position.set(X(x), g0, Z(y)); g.rotation.y = Math.PI / 2 - ang; const r = wdt / 2;
+      const ring = new T3.Mesh(new T3.TorusGeometry(r + 2, 3, 8, 24, Math.PI), new T3.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, roughness: 0.4 })); ring.position.y = big ? 22 : r; g.add(ring);
+      for (const sx of [-1, 1]) { const leg = new T3.Mesh(new T3.BoxGeometry(5, big ? 22 : r, 5), ring.material); leg.position.set(sx * (r + 2), (big ? 22 : r) / 2, 0); g.add(leg); }
+      const sh = new T3.Shape(); sh.moveTo(-r, 0); sh.lineTo(-r, big ? 22 : r); sh.absarc(0, big ? 22 : r, r, Math.PI, 0, true); sh.lineTo(r, 0); sh.lineTo(-r, 0);
+      const pm = new T3.Mesh(new T3.ShapeGeometry(sh), new T3.MeshBasicMaterial({ map: portalTex(col), side: T3.DoubleSide })); pm.material.map.repeat.set(1 / (2 * r), 1 / (r * 2 + 22)); pm.material.map.offset.set(0.5, 0); pm.position.z = pz; ring.position.z = pz + 0.8; g.add(pm); return g; };
+    for (const d of h.doors) { const gx = d.g[0] + d.g[2] / 2, gy = d.g[1] + d.g[3] / 2;
+      grp.add(arch(d.at[0], d.at[1], d.at[2], d.c, 42, 1, 3)); grp.add(arch(d.back[0], d.back[1], d.at[2] + Math.PI, d.c, 42, 1, 3));
+      if (d.wall) { grp.add(arch(d.wall[0], d.wall[1], d.wall[2], d.c, 30, 0, 0.7));
+        const pad = new T3.Mesh(new T3.RingGeometry(9, 13, 28), new T3.MeshBasicMaterial({ color: d.c, transparent: true, opacity: 0.75, depthWrite: false })); pad.rotation.x = -Math.PI / 2; pad.position.set(X(d.to[0]), Math.max(0, gz(h, d.to[0], d.to[1])) + 0.5, Z(d.to[1])); grp.add(pad); }
+      void gx; void gy; }
+  }
   function gz(h, x, y) { if (!h.h3d) return 0; const g = M.groundOf(h)(x, y); return Number.isFinite(g) ? g : -60; }
   function rampMesh(T3, rp, top, sideM) { // schräger Block: oben schief, Seiten bis zum Boden
     const [x, y, w, hh] = rp.z, hz = (u, vv) => (rp.ax === 'x' ? rp.h0 + (rp.h1 - rp.h0) * u : rp.h0 + (rp.h1 - rp.h0) * vv);
@@ -338,14 +370,14 @@
 
   /* ---------- Eingabe: Zielen am Ball, sonst Kamera drehen/zoomen ---------- */
   function groundAt(cx, cy) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(); const ndc = new T.T3.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); T.ray.setFromCamera(ndc, T.cam); const p = new T.T3.Vector3(); return T.ray.ray.intersectPlane(T.plane, p) ? [p.x + W / 2, p.z + H / 2] : null; }
-  function screenOf(x, y) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(), p = new T.T3.Vector3(X(x), BR, Z(y)).project(T.cam); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }
+  function screenOf(x, y) { const T = G.three, el = T.r.domElement, r = el.getBoundingClientRect(), p = new T.T3.Vector3(X(x), BR + (G.v ? Math.max(0, gz(curHole(), x, y)) : 0), Z(y)).project(T.cam); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }
   function bindInput(el) {
     const P = new Map(); let pinch = null, orbit = null;
     el.addEventListener('pointerdown', e => {
       el.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
       if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom }; orbit = null; return; }
       if (G.v && G.v.phase === 'play' && G.place) { const g = groundAt(e.clientX, e.clientY); if (g) { const h = curHole(); G.place.x = Math.round(g[0]); G.place.y = Math.round(g[1]); if (G.place.a == null) G.place.a = Math.atan2(h.cup[1] - g[1], h.cup[0] - g[0]); placePreview(); buildPanel(document.getElementById('stage') || document.body, G.v); } return; }
-      const me = myBall(), pos = me ? ballPosNow(G.v.me) : null;
+      const me = myBall(), pos = me ? ballPosNow(G.v.me) : null; if (G.three) G.three.plane.constant = -(pos ? Math.max(0, gz(curHole(), pos[0], pos[1])) : 0) - 0.5;
       if (pos && canShoot()) { const [sx, sy] = screenOf(pos[0], pos[1]), g = groundAt(e.clientX, e.clientY); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 80 || (g && Math.hypot(g[0] - pos[0], g[1] - pos[1]) < 40)) { const r = el.getBoundingClientRect(); G.aim = { id: e.pointerId, bx: pos[0], by: pos[1], ang: null, px0: e.clientX, py0: e.clientY, px: e.clientX, py: e.clientY, full: Math.max(110, Math.min(r.width, r.height) * 0.42), camAng: G.camAng }; return; } }
       orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom };
     });
@@ -413,16 +445,16 @@
     for (const m of T.dyn.water) m.material.emissiveIntensity = (sty().lava ? 0.8 : 0.35) + Math.sin(t * 2) * 0.15;
     if (T.dyn.flag) { const p = T.dyn.flag.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k); p.setZ(k, Math.sin(x * 0.35 + t * 5) * x * 0.12); } p.needsUpdate = true; }
     // Bälle
-    let mine = null;
+    let mine = null, mineZ = 0;
     v.balls.forEach((b, i) => { const m = T.balls[i], tag = T.tags[i]; if (!m) return; const p = (b.off && !G.anim[i]) ? null : ballPos(i, now); m.visible = tag.visible = !!p; if (!p) return; const px = X(p[0]), pz = Z(p[1]);
       if (m.userData.lx != null) { const dx = px - m.userData.lx, dz = pz - m.userData.lz, d = Math.hypot(dx, dz); if (d > 0.01 && d < 30) m.rotateOnWorldAxis(new T3.Vector3(dz / d, 0, -dx / d), d / BR); }
-      const bz = p.length > 2 ? p[2] : gz(h, p[0], p[1]); m.userData.lx = px; m.userData.lz = pz; m.position.set(px, BR + bz, pz); tag.position.set(px, BR + 16 + bz, pz); if (i === v.me) mine = p;
+      const bz = p.length > 2 ? p[2] : gz(h, p[0], p[1]); m.userData.lx = px; m.userData.lz = pz; m.position.set(px, BR + bz, pz); tag.position.set(px, BR + 16 + bz, pz); if (i === v.me) { mine = p; mineZ = bz; }
       if (G.anim[i] && T.trail) { T.trail.push({ x: px, y: BR + bz, z: pz, c: b.c, t: now }); } });
     // Zielhilfe
     const ring = T.dyn.ring, arrow = T.dyn.arrow, pw = document.querySelector('[data-mgpw]');
-    ring.visible = !!(mine && canShoot() && !G.aim); if (ring.visible) { ring.position.set(X(mine[0]), 0.5, Z(mine[1])); ring.scale.setScalar(1 + Math.sin(now / 250) * 0.15); }
+    ring.visible = !!(mine && canShoot() && !G.aim); if (ring.visible) { ring.position.set(X(mine[0]), mineZ + 0.5, Z(mine[1])); ring.scale.setScalar(1 + Math.sin(now / 250) * 0.15); }
     const sh = mine && G.aim ? shotOf(G.aim) : null; arrow.visible = !!sh;
-    if (sh) { const L = 30 + sh.pow * 160, ux = Math.cos(sh.ang), uy = Math.sin(sh.ang); arrow.scale.set(L, 1, 1); arrow.position.set(X(mine[0] + ux * (L / 2 + 8)), 0.6, Z(mine[1] + uy * (L / 2 + 8))); arrow.rotation.z = -sh.ang; arrow.material.color.setHSL((120 - sh.pow * 120) / 360, 0.9, 0.6); }
+    if (sh) { const L = 30 + sh.pow * 160, ux = Math.cos(sh.ang), uy = Math.sin(sh.ang); arrow.scale.set(L, 1, 1); arrow.position.set(X(mine[0] + ux * (L / 2 + 8)), mineZ + 0.6, Z(mine[1] + uy * (L / 2 + 8))); arrow.rotation.z = -sh.ang; arrow.material.color.setHSL((120 - sh.pow * 120) / 360, 0.9, 0.6); }
     if (pw) { pw.style.display = sh ? 'block' : 'none'; if (sh) { pw.querySelector('i').style.width = Math.round(sh.pow * 100) + '%'; pw.querySelector('b').textContent = Math.round(sh.pow * 100) + ' %'; } }
     // Spur hinter rollenden Bällen
     if (!T.trail) { T.trail = []; T.trailM = []; }
@@ -433,12 +465,13 @@
     // Kamera
     const B0 = T.bbox, aspect = T.cam.aspect;
     let look, pos;
-    if (G.cam === 'ball' && mine) { const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : Math.atan2(h.cup[1] - mine[1], h.cup[0] - mine[0]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */ const d = 150 * G.zoom; look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, 0, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, 85 * G.zoom + 20, Z(mine[1]) - Math.sin(ang) * d); }
+    if (G.cam === 'ball' && mine) { const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : fwdAng(h, mine[0], mine[1]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */ let d = (h.long ? 190 : 150) * G.zoom; if (h.long) { let k = 10; while (k < d && M.inPoly(h.poly, mine[0] - Math.cos(ang) * k, mine[1] - Math.sin(ang) * k)) k += 10; d = Math.max(80, Math.min(d, k + 25)); } look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, mineZ, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, (h.long ? Math.max(d * 0.62, 75 + ((h.long ? 190 : 150) * G.zoom - d) * 0.7) : 85 * G.zoom) + 20 + mineZ, Z(mine[1]) - Math.sin(ang) * d); }
     else { // Übersicht: vom Abschlag aus Richtung Loch, so weit weg, dass die ganze Bahn passt
       const base = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, span = Math.max(B0.h * Math.abs(Math.sin(base)) + B0.w * Math.abs(Math.cos(base)), (B0.w * Math.abs(Math.sin(base)) + B0.h * Math.abs(Math.cos(base))) / Math.max(0.6, aspect));
       const d = (span * 0.78 + 190) * G.zoom; const flat = h.big ? 0.85 : h.h3d ? 0.62 : 1; look = new T3.Vector3(X(B0.cx), h.h3d ? 6 : 0, Z(B0.cy)); pos = new T3.Vector3(look.x - Math.cos(ang) * d * (h.h3d ? 0.95 : 0.75), d * 0.95 * flat, look.z - Math.sin(ang) * d * (h.h3d ? 0.95 : 0.75)); }
     if (T.snap) { T.camPos.copy(pos); T.camLook.copy(look); T.snap = false; } else { T.camPos.lerp(pos, 0.08); T.camLook.lerp(look, 0.1); }
     T.cam.position.copy(T.camPos); T.cam.lookAt(T.camLook);
+    if (h.long) { const sc = T.sun.shadow.camera, e2 = G.cam === 'ball' ? 520 : Math.max(T.bbox.w, T.bbox.h) / 2 + 160; if (sc.right !== e2) { sc.left = sc.bottom = -e2; sc.right = sc.top = e2; sc.updateProjectionMatrix(); } const tx = G.cam === 'ball' ? T.camLook.x : X(T.bbox.cx), tz = G.cam === 'ball' ? T.camLook.z : Z(T.bbox.cy); T.sun.target.position.set(tx, 0, tz); T.sun.position.set(tx - 260, 560, tz + 300); }
     T.r.render(T.scene, T.cam);
     clock();
   }
@@ -515,7 +548,7 @@
   let pickMode = 'klassisch'; try { pickMode = localStorage.getItem('fsg.mgMode') || 'klassisch'; } catch {}
   const modeBtns = () => `<div class="mg-modes"><button class="${pickMode === 'klassisch' ? 'on' : ''}" data-mgmode="klassisch">⛳ Klassisch<small>Ganz normal Minigolf</small></button><button class="${pickMode === 'chaos' ? 'on' : ''}" data-mgmode="chaos">🌀 Chaos <em style="font-style:normal;font-size:10px;background:#ff5fa2;padding:1px 6px;border-radius:99px">TEST</em><small>Alle 3 Bahnen neue Fähigkeiten zum Platzieren</small></button></div>`;
   let pickSize = 'gross'; try { pickSize = localStorage.getItem('fsg.mgSize') || 'gross'; } catch {}
-  const sizeBtns = () => `<div class="mg-modes"><button class="${pickSize === 'gross' ? 'on' : ''}" data-mgsize="gross">🏞️ Groß<small>Breite Bahnen, mehrere Wege, Höhen, Sprünge, Röhren</small></button><button class="${pickSize === 'klein' ? 'on' : ''}" data-mgsize="klein">🧩 Klein<small>Die bisherigen, kompakten Bahnen</small></button></div>`;
+  const sizeBtns = () => `<div class="mg-modes"><button class="${pickSize === 'gross' ? 'on' : ''}" data-mgsize="gross">🏞️ Groß<small>Lange Strecken mit Kurven, Höhen, Sprüngen, Gabelungen und Tor-Wänden</small></button><button class="${pickSize === 'klein' ? 'on' : ''}" data-mgsize="klein">🧩 Klein<small>Die bisherigen, kompakten Bahnen</small></button></div>`;
   const courseKey = () => pickArea + (pickSize === 'gross' && AREAS[pickArea] && !AREAS[pickArea].test ? ':g' : '');
   let pickArea = 'garten'; try { pickArea = localStorage.getItem('fsg.mgArea') || 'garten'; } catch {}
   if (!AREAS[pickArea]) pickArea = 'garten';
@@ -537,10 +570,11 @@
     const sz = e.target.closest('[data-mgsize]'); if (sz) { pickSize = sz.dataset.mgsize; try { localStorage.setItem('fsg.mgSize', pickSize); } catch {} document.querySelectorAll('[data-mgsize]').forEach(b => b.classList.toggle('on', b.dataset.mgsize === pickSize)); return; }
     const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode }); return; }
     const nx = e.target.closest('[data-mgnext]'); if (nx && isHost()) { act({ type: 'next' }); return; }
-    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.orb = 0; G.zoom = 1; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
+    const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.camUser = 1; G.orb = 0; G.zoom = 1; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   });
   window.addEventListener('resize', () => size());
   window.__mgScreen = (x, y) => (G.three ? screenOf(x, y) : null);
+  window.__mgTest = { G };
   window.LobbyExtra = Object.assign(window.LobbyExtra || {}, { minigolf: lobby });
   const S2 = window.Spiele2 || (window.Spiele2 = { cast() {} });
   const oldCast = S2.cast.bind(S2);

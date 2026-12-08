@@ -15,7 +15,7 @@ const BUILD_MS = 18000, ITEM_KEYS = Object.keys(B.ITEMS);
 const holeNow = s => B.withExtras(holesOf(s)[s.hole], s.extras);
 function startHole(r, i) {
   const s = r.state, h = holesOf(s)[i], now = Date.now();
-  s.hole = i; s.phase = 'play'; s.t0 = now; s.end = now + (h.big ? 150000 : HOLE_MS) / SPEED; s.extras = [];
+  s.hole = i; s.phase = 'play'; s.t0 = now; s.end = now + (h.long ? 180000 : h.big ? 150000 : HOLE_MS) / SPEED; s.extras = [];
   for (const b of s.balls) Object.assign(b, { x: h.start[0], y: h.start[1], lx: h.start[0], ly: h.start[1], st: 0, in: false, done: false, busy: 0, placed: false });
   if (s.mode === 'chaos') { // Chaos: Start mit 2 Fähigkeiten, alle 3 Bahnen eine dazu (höchstens 7). Jede darf pro Bahn einmal benutzt werden – jederzeit.
     for (const b of s.balls) { b.inv = b.inv || []; b.used = []; const add = i === 0 ? 2 : i % 3 === 0 ? 1 : 0; for (let k = 0; k < add && b.inv.length < 7; k++) { const pool = ITEM_KEYS.filter(x => !b.inv.includes(x)); b.inv.push(pool[Math.floor(Math.random() * pool.length)]); } }
@@ -24,7 +24,7 @@ function startHole(r, i) {
 function startPlay(s) { const now = Date.now(); s.phase = 'play'; s.t0 = now; s.end = now + HOLE_MS / SPEED; }
 function finishHole(r) {
   const s = r.state;
-  for (const b of s.balls) b.card[s.hole] = b.in ? Math.min(B.MAXS, b.st) : B.MAXS;
+  const mx = holesOf(s)[s.hole].maxs || B.MAXS; for (const b of s.balls) b.card[s.hole] = b.in ? Math.min(mx, b.st) : mx;
   if (s.hole >= holesOf(s).length - 1) { s.phase = 'end'; r.status = 'ended'; stopT(r); }
   else { s.phase = 'score'; s.next = Date.now() + SCORE_MS / SPEED; }
   r.push();
@@ -85,7 +85,7 @@ module.exports = {
     else if (res.o === 'water') { b.st++; b.x = b.lx; b.y = b.ly; } // +1 Strafschlag, zurück zum letzten Punkt
     else if (res.o === 'out') { b.x = b.lx; b.y = b.ly; }
     else { b.x = res.x; b.y = res.y; }
-    if (b.in || b.st >= B.MAXS) b.done = true;
+    if (b.in || b.st >= (holesOf(s)[s.hole].maxs || B.MAXS)) b.done = true;
     b.busy = now + res.d * 1000 / SPEED + 400;
     r.cast({ g: 'golf', c: s.course, h: s.hole, i, p: res.p, j: res.j, o: res.o, s: b.st, ...(res.z ? { z: res.z } : {}) });
   },

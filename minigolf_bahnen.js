@@ -218,68 +218,149 @@
   function portalExit(h, seed) { const R = rnd(seed); const bb = bbox(h.poly); for (let k = 0; k < 400; k++) { const x = bb.x0 + R() * (bb.x1 - bb.x0), y = bb.y0 + R() * (bb.y1 - bb.y0); if (inPoly(h.poly, x, y) && !h.blocks.some(b => inPoly(b, x, y)) && Math.hypot(x - h.cup[0], y - h.cup[1]) > 80 && (!h.h3d || Number.isFinite(groundOf(h)(x, y)))) return [Math.round(x), Math.round(y)]; } return h.start.slice(); }
   const bbox = P => ({ x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), y0: Math.min(...P.map(p => p[1])), y1: Math.max(...P.map(p => p[1])) });
 
-  // ---------- Große Bahnen: breit, lang, mehrere Wege, Höhen, Sprünge und Röhren ----------
-  // Jede Bahn entsteht aus einer von 8 Grundformen (gespiegelt/verschoben) plus gebietstypischen Hindernissen.
-  const BW = 560, BH = 900;
-  const ARCH = [
-    // 0 Zwei Wege: links sicher mit Hindernissen, rechts Sprung über einen Abgrund; oben Plateau mit dem Loch
-    R => { const ix = 200 + Math.round(R() * 30); return { poly: [[0, 40], [40, 0], [BW - 40, 0], [BW, 40], [BW, BH - 40], [BW - 40, BH], [40, BH], [0, BH - 40]], blocks: [rect(ix, 300, 150, 400)], start: [100 + R() * 40, 850], cup: [BW / 2 + (R() - 0.5) * 160, 90],
-      gaps: [[ix + 150, 430, BW - ix - 150, 90]], ramps: [{ z: [ix + 150, 520, BW - ix - 150, 70], ax: 'y', h0: 20, h1: 0 }, { z: [ix - 20, 190, 190, 80], ax: 'y', h0: 12, h1: 0 }], plats: [{ p: rect(0, 0, BW, 190), z: 12 }], free: [[20, 320, ix - 40, 360], [20, 720, BW - 40, 110]] }; },
-    // 1 Drei Bahnen: Mitte Röhre mit drei Ausgängen, links Wasser, rechts Hang
-    R => ({ poly: rect(0, 0, BW, BH), blocks: [rect(150, 260, 60, 420), rect(350, 260, 60, 420)], start: [BW / 2, 860], cup: [BW / 2 + (R() - 0.5) * 300, 80],
-      tubes: [{ a: [280, 560], outs: [[110, 200, -1.9], [280, 150, -1.57], [450, 200, -1.2]], step: 230 }], slopes: [{ z: [410, 300, 150, 300], ax: -120, ay: 0 }], free: [[10, 300, 130, 360], [420, 320, 130, 300], [30, 720, BW - 60, 120], [30, 40, BW - 60, 180]] }),
-    // 2 Terrassen: Start oben, drei Stufen hinunter – von jeder Kante darf man runterspringen
-    R => ({ poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [80 + R() * 400, 90], plats: [{ p: rect(0, 600, BW, 300), z: 26 }, { p: rect(0, 300, BW, 300), z: 13 }],
-      blocks: [rect(120 + R() * 60, 640, 90, 20), rect(320 + R() * 60, 700, 90, 20), rect(60 + R() * 80, 380, 120, 20), rect(300 + R() * 80, 450, 120, 20)], free: [[30, 620, BW - 60, 160], [30, 320, BW - 60, 240], [30, 40, BW - 60, 220]] }),
-    // 3 Insel: Loch auf einer Insel im Abgrund – zwei Rampenbrücken oder der direkte Sprung
-    R => ({ poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [BW / 2, 200], gaps: [[60, 70, 440, 330]], plats: [{ p: rect(190, 120, 180, 170), z: 10 }],
-      ramps: [{ z: [60, 170, 130, 60], ax: 'x', h0: 0, h1: 10 }, { z: [370, 170, 130, 60], ax: 'x', h0: 10, h1: 0 }, { z: [190, 470, 180, 80], ax: 'y', h0: 22, h1: 0 }], free: [[30, 560, BW - 60, 240], [10, 410, 60, 150], [490, 410, 60, 150]] }),
-    // 4 Kreisel: großer Platz, Mittelinsel, zwei Röhren von unten, Loch hinten
-    R => ({ poly: [[60, 0], [BW - 60, 0], [BW, 60], [BW, BH - 60], [BW - 60, BH], [60, BH], [0, BH - 60], [0, 60]], blocks: [rect(190, 330, 180, 240)], start: [BW / 2, 860], cup: [BW / 2 + (R() - 0.5) * 240, 80],
-      tubes: [{ a: [70, 760], outs: [[90, 260, -1.2], [200, 150, -0.9]], step: 300 }, { a: [490, 760], outs: [[470, 260, -1.9], [360, 150, -2.2]], step: 300 }], free: [[30, 600, BW - 60, 120], [20, 300, 150, 300], [390, 300, 150, 300], [40, 40, BW - 80, 220]] }),
-    // 5 Schlange mit Röhren-Abkürzung
-    R => ({ poly: rect(0, 0, BW, BH), blocks: [rect(0, 600, 400, 50), rect(160, 330, 400, 50)], start: [80, 860], cup: [470, 90], tubes: [{ a: [490, 780], outs: [[90, 470, -0.3], [250, 470, -0.2], [90, 260, -0.6]], step: 260 }], free: [[30, 680, BW - 60, 150], [30, 420, BW - 60, 150], [30, 40, BW - 60, 260]] }),
-    // 6 Großer Sprung: zwei Kicker, Abgrund quer, sichere Brücke ganz außen
-    R => { const side = R() < 0.5; return { poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [BW / 2 + (R() - 0.5) * 200, 90], gaps: [[0, 350, BW, 140]], plats: [{ p: rect(side ? 10 : BW - 60, 350, 50, 140), z: 0 }],
-      ramps: [{ z: [120, 490, 120, 70], ax: 'y', h0: 24, h1: 0 }, { z: [320, 490, 120, 70], ax: 'y', h0: 18, h1: 0 }], free: [[30, 600, BW - 60, 200], [30, 40, BW - 60, 280]] }; },
-    // 7 Doppel-Plateau: zwei erhöhte Wege mit Rampen, unten Mittelweg mit Hindernissen
-    R => ({ poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [BW / 2, 90], plats: [{ p: rect(0, 200, 160, 480), z: 16 }, { p: rect(400, 200, 160, 480), z: 16 }],
-      ramps: [{ z: [0, 680, 160, 80], ax: 'y', h0: 16, h1: 0 }, { z: [400, 680, 160, 80], ax: 'y', h0: 16, h1: 0 }, { z: [0, 120, 160, 80], ax: 'y', h0: 0, h1: 16 }, { z: [400, 120, 160, 80], ax: 'y', h0: 0, h1: 16 }], free: [[170, 220, 220, 440], [30, 760, BW - 60, 80], [30, 30, BW - 60, 80]] }),
-  ];
+  // ---------- Große Bahnen: lange, verwinkelte Strecken wie in Golf It ----------
+  // Ein Weg über ein Raster (Zellen 260 × 260): gerade Stücke, Kurven, Höhen (Rampen, Kanten zum Runterspringen),
+  // Sprünge über Abgründe, Gabelungen mit zwei Spuren und Wände mit Öffnungen, die an verschiedene Stellen führen.
+  const LC = 260, LNC = 5, LNR = 7, LW = 170, DOORC = ['#ffb020', '#3dd6ff', '#ff5ad0'];
+  function corridorW(pts, ws) { // wie corridor(), aber jede Stelle mit eigener Breite
+    const L = [], Rr = [], n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+      let d1x = p[0] - a[0], d1y = p[1] - a[1], d2x = b[0] - p[0], d2y = b[1] - p[1];
+      const l1 = Math.hypot(d1x, d1y) || 1, l2 = Math.hypot(d2x, d2y) || 1; d1x /= l1; d1y /= l1; d2x /= l2; d2y /= l2;
+      if (i === 0) { d1x = d2x; d1y = d2y; } if (i === n - 1) { d2x = d1x; d2y = d1y; }
+      let nx = -(d1y + d2y), ny = d1x + d2x; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      const cos = Math.max(0.35, nx * -d1y + ny * d1x), m = ws[i] / 2 / cos;
+      L.push([p[0] + nx * m, p[1] + ny * m]); Rr.push([p[0] - nx * m, p[1] - ny * m]);
+    }
+    return [...L, ...Rr.reverse()].map(q => [Math.round(q[0]), Math.round(q[1])]);
+  }
+  function lWalk(R, nCells) {
+    for (let tr = 0; tr < 600; tr++) {
+      let c = Math.floor(R() * LNC), r = LNR - 1, dir = [0, -1], run = 1, turns = 0; const cs = [[c, r]], seen = new Set([c * 10 + r]);
+      while (cs.length < nCells) {
+        const tt = R() < 0.5 ? [[dir[1], -dir[0]], [-dir[1], dir[0]]] : [[-dir[1], dir[0]], [dir[1], -dir[0]]];
+        const opts = run < 2 ? [dir] : (R() < 0.36 ? [dir, ...tt] : [...tt, dir]); let mv = false;
+        for (const d of opts) { if (d[1] === 1 && R() < 0.75) continue; const nc = c + d[0], nr = r + d[1]; if (nc < 0 || nr < 0 || nc >= LNC || nr >= LNR || seen.has(nc * 10 + nr)) continue;
+          if (d !== dir) { turns++; run = 1; } else run++; dir = d; c = nc; r = nr; cs.push([c, r]); seen.add(c * 10 + r); mv = true; break; }
+        if (!mv) break;
+      }
+      if (cs.length === nCells && run >= 2 && turns >= 2) return { cs, seen };
+    }
+    const cs = [[2, 6], [2, 5], [2, 4], [1, 4], [1, 3], [1, 2], [2, 2], [3, 2], [3, 1], [3, 0]].slice(0, nCells); return { cs, seen: new Set(cs.map(q => q[0] * 10 + q[1])) };
+  }
   function makeBig(area, idx, seed) {
-    const A = AREAS[area], R = rnd(seed * 7331 + idx * 17 + area.length * 3), ai = (seed + idx * 5 + Object.keys(AREAS).indexOf(area)) % ARCH.length;
-    const b = ARCH[ai](R), mir = R() < 0.5, M = mir ? (x => BW - x) : (x => x);
-    const mp = P => P.map(q => [Math.round(M(q[0])), Math.round(q[1])]), mz = z => { const x0 = M(z[0]), x1 = M(z[0] + z[2]); return [Math.round(Math.min(x0, x1)), z[1], z[2], z[3]]; };
-    const h = { name: A.names[idx], area, big: 1, h3d: 1, fr: A.fr, vmax: 900, poly: mp(b.poly), start: [Math.round(M(b.start[0])), Math.round(b.start[1])], cup: [Math.round(M(b.cup[0])), Math.round(b.cup[1])],
-      blocks: (b.blocks || []).map(mp), sand: [], water: [], ice: [], bump: [], mills: [], movers: [], tele: [], slopes: (b.slopes || []).map(sl => ({ z: mz(sl.z), ax: mir ? -sl.ax : sl.ax, ay: sl.ay })),
-      gaps: (b.gaps || []).map(mz), plats: (b.plats || []).map(pl => ({ p: mp(pl.p), z: pl.z })), ramps: (b.ramps || []).map(rp => { const z = mz(rp.z); return rp.ax === 'x' && mir ? { z, ax: 'x', h0: rp.h1, h1: rp.h0 } : { z, ax: rp.ax, h0: rp.h0, h1: rp.h1 }; }),
-      tubes: (b.tubes || []).map(tb => ({ a: [Math.round(M(tb.a[0])), tb.a[1]], outs: tb.outs.map(o => [Math.round(M(o[0])), o[1], mir ? Math.PI - o[2] : o[2]]), step: tb.step })) };
-    // gebietstypische Hindernisse in die freien Bereiche
-    const G = groundOf(h), free = (b.free || []).map(mz), weights = Object.entries(A.f), tot = weights.reduce((a, x) => a + x[1], 0);
-    const okAt = (x, y, r) => inPoly(h.poly, x, y) && !h.blocks.some(B => inPoly(B, x, y) || edges(B).some(e => segDist(x, y, e) < r + 8)) && Number.isFinite(G(x, y)) && Math.hypot(x - h.start[0], y - h.start[1]) > r + 40 && Math.hypot(x - h.cup[0], y - h.cup[1]) > r + 45 && !h.tubes.some(t => Math.hypot(x - t.a[0], y - t.a[1]) < r + 30 || t.outs.some(o => Math.hypot(x - o[0], y - o[1]) < r + 30)) && !(h.ramps || []).some(rp => inZone([rp.z[0] - r, rp.z[1] - r, rp.z[2] + 2 * r, rp.z[3] + 2 * r], x, y)) && !h.gaps.some(g => inZone([g[0] - r - 6, g[1] - r - 6, g[2] + 2 * r + 12, g[3] + 2 * r + 12], x, y));
-    const nF = 5 + Math.round(idx / 17 * 5 + R() * 2); let millDone = 0;
-    for (let k = 0, tries = 0; k < nF && tries < 200; tries++) {
-      if (!free.length) break; const Z = free[Math.floor(R() * free.length)], x = Z[0] + R() * Z[2], y = Z[1] + R() * Z[3];
-      let r = R() * tot, type = weights[0][0]; for (const [t, wt] of weights) { r -= wt; if (r <= 0) { type = t; break; } }
-      const rad = { sand: 30, water: 28, bump: 18, block: 26, mill: 46, mover: 40, slope: 50, ice: 50, tele: 20 }[type] || 24; if (!okAt(x, y, rad)) continue;
+    const A = AREAS[area], R = rnd(seed * 7331 + idx * 17 + area.length * 3);
+    const nCells = 8 + Math.floor(idx / 6) + Math.floor(R() * 2);
+    const { cs, seen } = lWalk(R, nCells), cx = c => 140 + c * LC;
+    // Eckpunkte der Mittellinie
+    const pts = [[cx(cs[0][0]), cx(cs[0][1])]];
+    for (let i = 1; i < cs.length - 1; i++) { const d1 = [cs[i][0] - cs[i - 1][0], cs[i][1] - cs[i - 1][1]], d2 = [cs[i + 1][0] - cs[i][0], cs[i + 1][1] - cs[i][1]]; if (d1[0] !== d2[0] || d1[1] !== d2[1]) pts.push([cx(cs[i][0]), cx(cs[i][1])]); }
+    pts.push([cx(cs[cs.length - 1][0]), cx(cs[cs.length - 1][1])]);
+    { const d0 = [Math.sign(pts[1][0] - pts[0][0]), Math.sign(pts[1][1] - pts[0][1])]; pts[0] = [pts[0][0] - d0[0] * 70, pts[0][1] - d0[1] * 70];
+      const n = pts.length, d1 = [Math.sign(pts[n - 1][0] - pts[n - 2][0]), Math.sign(pts[n - 1][1] - pts[n - 2][1])]; pts[n - 1] = [pts[n - 1][0] + d1[0] * 70, pts[n - 1][1] + d1[1] * 70]; }
+    const NS = pts.length - 1, segs = [];
+    for (let i = 0; i < NS; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      segs.push({ i, A: a, d, n: [-d[1], d[0]], L, prof: [], u0: i === 0 ? 100 : LW / 2 + 22, u1: i === NS - 1 ? L - 130 : L - LW / 2 - 22, parts: [], feat: 'none' }); }
+    const P = (s, t, l) => [s.A[0] + s.d[0] * t + s.n[0] * l, s.A[1] + s.d[1] * t + s.n[1] * l];
+    const hwAt = (s, t) => { const pr = s.prof; if (!pr.length || t <= pr[0][0] || t >= pr[pr.length - 1][0]) return LW / 2; for (let k = 0; k < pr.length - 1; k++) if (t >= pr[k][0] && t <= pr[k + 1][0]) { const u = (t - pr[k][0]) / ((pr[k + 1][0] - pr[k][0]) || 1); return pr[k][1] + (pr[k + 1][1] - pr[k][1]) * u; } return LW / 2; };
+    const zr = (s, t0, t1, l0, l1) => { const a = P(s, t0, l0), b = P(s, t1, l1), x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]); return [Math.round(x0), Math.round(y0), Math.round(Math.abs(a[0] - b[0])), Math.round(Math.abs(a[1] - b[1]))]; };
+    const cellFree = (x, y) => { const c = Math.round((x - 140) / LC), r = Math.round((y - 140) / LC); return c < 0 || r < 0 || c >= LNC || r >= LNR || !seen.has(c * 10 + r); };
+    const wideOK = (s, a, b) => { for (let t = a; t <= b; t += 40) for (const sd of [-1, 1]) { const q = P(s, t, sd * LC); if (!cellFree(q[0], q[1])) return false; } return true; };
+    const widen = (s, a, b, hw, tp = 60) => { s.prof.push([a - tp, LW / 2], [a, hw], [b, hw], [b + tp, LW / 2]); };
+    const h = { name: A.names[idx], area, big: 1, h3d: 1, long: 1, fr: A.fr, vmax: 900, maxs: 10, path: pts.map(p => p.slice()), blocks: [], sand: [], water: [], ice: [], bump: [], mills: [], movers: [], tele: [], slopes: [], gaps: [], plats: [], ramps: [], doors: [], pillars: [] };
+    const busy = []; // Bereiche ohne zusätzliche Hindernisse
+    const ramp = (s, t0, t1, z0, z1, l0, l1) => { const z = zr(s, t0, t1, l0, l1), ax = Math.abs(s.d[0]) > 0.5 ? 'x' : 'y', pos = (ax === 'x' ? s.d[0] : s.d[1]) > 0; h.ramps.push({ z, ax, h0: pos ? z0 : z1, h1: pos ? z1 : z0 }); busy.push([z[0] - 30, z[1] - 30, z[2] + 60, z[3] + 60]); };
+    let lev = R() < 0.3 ? 28 : 0, doorsDone = false; const doorSeg = [];
+    const wts = idx < 2 ? { none: 3, up: 1, drop: 1, jump: 0.6, fork: 0.6, doors: 1.4 } : { none: 1.2, up: 1.4, down: 1, drop: 1.4, jump: 2, fork: 3, doors: 7 };
+    for (const s of segs) {
+      const av0 = s.u1 - s.u0, L = s.L, slots = av0 >= 760 ? [[s.u0, s.u0 + av0 / 2 - 10], [s.u0 + av0 / 2 + 10, s.u1]] : [[s.u0, s.u1]];
+      let cur = 0; const flatTo = t => { if (t > cur) s.parts.push([cur, t, lev]); cur = Math.max(cur, t); };
+      for (const [sa, sb] of slots) {
+        const av = sb - sa, mid = (sa + sb) / 2, opts = [['none', wts.none]];
+        if (av >= 140 && lev <= 30) opts.push(['up', wts.up]);
+        if (av >= 140 && lev >= 16) opts.push(['down', wts.down]);
+        if (av >= 40 && lev >= 14) opts.push(['drop', wts.drop]);
+        if (av >= 330) opts.push(['jump', wts.jump]);
+        if (slots.length === 1 && av >= 300) opts.push(['fork', wts.fork * (av >= 540 ? 1 : 1.3)]);
+        if (!doorsDone && av >= 230 && s.i < NS - 1) opts.push(['doors', wts.doors]);
+        const tot = opts.reduce((q, o) => q + o[1], 0); let r = R() * tot, f = 'none'; for (const [k, w] of opts) { r -= w; if (r <= 0) { f = k; break; } }
+        if (f === 'up' || f === 'down') { const dz = f === 'up' ? 16 + Math.round(R() * 6) : -Math.min(lev, 16), nl = lev + dz; flatTo(mid - 60); ramp(s, mid - 60, mid + 60, lev, nl, -LW / 2 - 3, LW / 2 + 3); cur = mid + 60; lev = nl; }
+        else if (f === 'drop') { const dz = Math.min(lev, 14 + Math.round(R() * 12)); flatTo(mid); busy.push(zr(s, mid - 40, mid + 50, -LW / 2, LW / 2)); lev -= dz; }
+        else if (f === 'jump') { const gl = 100 + Math.round(R() * 40), m0 = Math.round(mid - (80 + gl) / 2 - 20); flatTo(m0); ramp(s, m0, m0 + 80, lev, lev + 22, -LW / 2 - 3, LW / 2 + 3);
+          const g = zr(s, m0 + 80, m0 + 80 + gl, -LW / 2 + 2, LW / 2 - 2); h.gaps.push(g); busy.push([g[0] - 40, g[1] - 40, g[2] + 80, g[3] + 80]); cur = m0 + 80 + gl; }
+        else if (f === 'fork' && av < 540) { // kurze Gabelung: zwei Spuren um eine Insel, jede mit eigenen Hindernissen
+          const hwF = 150, f0 = sa + 50, f1 = sb - 50; widen(s, f0, f1, hwF, 50);
+          { const isl = zr(s, f0 + 15, f1 - 15, -30, 30); h.blocks.push(rect(isl[0], isl[1], isl[2], isl[3])); }
+          busy.push(zr(s, f0 - 50, f1 + 50, -40, 40)); s.lanes = [{ sd: -1, f0, f1, hw: hwF }, { sd: 1, f0, f1, hw: hwF }]; }
+        else if (f === 'fork') { const hwF = 150, f0 = sa + 60, f1 = sb - 60, sd = R() < 0.5 ? -1 : 1; widen(s, f0, f1, hwF);
+          { const isl = zr(s, f0 + 20, f1 - 20, -30, 30); h.blocks.push(rect(isl[0], isl[1], isl[2], isl[3])); }
+          busy.push(zr(s, f0 - 60, f1 + 60, -40, 40));
+          const g0 = Math.round(f0 + 50 + R() * Math.max(0, (f1 - f0) - 300)), gl = 100 + Math.round(R() * 20), lo = sd > 0 ? 32 : -hwF + 2, hi = sd > 0 ? hwF - 2 : -32, rlo = sd > 0 ? 30 : -hwF - 3, rhi = sd > 0 ? hwF + 3 : -30;
+          flatTo(g0); s.parts.push([g0, g0 + 80 + gl, lev, sd > 0 ? -hwF - 4 : -32, sd > 0 ? 32 : hwF + 4]); cur = g0 + 80 + gl;
+          ramp(s, g0, g0 + 80, lev, lev + 22, rlo, rhi); const g = zr(s, g0 + 80, g0 + 80 + gl, lo, hi); h.gaps.push(g); busy.push(zr(s, g0 - 30, g0 + 80 + gl + 40, sd > 0 ? 20 : -hwF, sd > 0 ? hwF : -20));
+          s.lanes = [{ sd: -sd, f0, f1, hw: hwF }]; }
+        else if (f === 'doors') { doorsDone = true; const hwD = 130; widen(s, mid - 62, mid + 62, hwD, 50); doorSeg.push({ s, mid, hw: hwD, lev }); busy.push(zr(s, mid - 115, mid + 115, -hwD, hwD)); }
+        s.feat += ',' + f;
+      }
+      flatTo(L);
+    }
+    // Mittellinie mit Breiten -> Bahnumriss
+    const cl = [], cw = [];
+    segs.forEach((s, k) => { if (k === 0) { cl.push(s.A.slice()); cw.push(LW); } s.prof.sort((a, b) => a[0] - b[0]); for (const [t, hw] of s.prof) { cl.push(P(s, t, 0)); cw.push(hw * 2); } cl.push(pts[k + 1].slice()); cw.push(LW); });
+    h.poly = corridorW(cl, cw);
+    // Höhen: Plattformen für jedes Stück über 0
+    for (const s of segs) for (const pt of s.parts) { let [a, b, z, lo, hi] = pt; if (z <= 0 || b - a < 1) continue;
+      const first = s.i === 0, last = s.i === NS - 1; if (a <= 0) a = first ? 0 : -(LW / 2 + 4); if (b >= s.L) b = last ? s.L : s.L + LW / 2 + 4;
+      if (lo != null) { const q = zr(s, a, b, lo, hi); h.plats.push({ p: rect(q[0], q[1], q[2], q[3]), z }); continue; }
+      const ts = [a, ...s.prof.map(q => q[0]).filter(t => t > a && t < b), b], Lf = ts.map(t => P(s, t, hwAt(s, t) + 4)), Rt = ts.map(t => P(s, t, -hwAt(s, t) - 4)).reverse();
+      h.plats.push({ p: [...Lf, ...Rt].map(q => [Math.round(q[0]), Math.round(q[1])]), z }); }
+    const s0 = segs[0], sN = segs[NS - 1];
+    h.start = P(s0, 45, 0).map(Math.round); h.cup = P(sN, sN.L - 60 + Math.round((R() - 0.5) * 20), Math.round((R() - 0.5) * 70)).map(Math.round);
+    const G2 = groundOf(h); delete h._gnd;
+    // Wand mit Öffnungen: jede Öffnung führt woanders hin (durch / weit nach vorn / zurück)
+    const okExit = (x, y) => inPoly(h.poly, x, y) && Number.isFinite(G2(x, y)) && !busy.some(z => inZone(z, x, y)) && Math.hypot(x - h.cup[0], y - h.cup[1]) > 160 && Math.hypot(x - h.start[0], y - h.start[1]) > 60 && [[12, 0], [-12, 0], [0, 12], [0, -12]].every(([dx, dy]) => G2(x + dx, y + dy) === G2(x, y));
+    const sideExit = (j, pref) => { const s = segs[j]; for (let k = 0; k < 60; k++) { const t = s.u0 + 20 + R() * Math.max(10, s.u1 - s.u0 - 40), sd = k < 30 ? pref : -pref, hw = hwAt(s, t), e = P(s, t, sd * (hw - 16)); if (!okExit(e[0], e[1])) continue;
+      const ix = -sd * s.n[0] + s.d[0] * 0.45, iy = -sd * s.n[1] + s.d[1] * 0.45; const w = P(s, t, sd * hw); return { to: [Math.round(e[0]), Math.round(e[1]), Math.atan2(iy, ix)], wall: [Math.round(w[0]), Math.round(w[1]), Math.atan2(-sd * s.n[1], -sd * s.n[0])] }; } return null; };
+    for (const D of doorSeg) { const { s, mid, hw } = D, lat = [-83, 0, 83], kinds = ['durch', 'vor']; if (s.i > 0) kinds.push('zurueck');
+      while (kinds.length < 3) kinds.push(R() < 0.5 ? 'vor' : 'durch');
+      for (let k = kinds.length - 1; k > 0; k--) { const q = Math.floor(R() * (k + 1)); [kinds[k], kinds[q]] = [kinds[q], kinds[k]]; }
+      for (const [l0, l1] of [[-hw - 8, -104], [-62, -21], [21, 62], [104, hw + 8]]) { const q = zr(s, mid - 12, mid + 12, l0, l1), b = rect(q[0], q[1], q[2], q[3]); h.blocks.push(b); h.pillars.push(b); }
+      let usedFar = false;
+      lat.forEach((l, k) => { const g = zr(s, mid - 12, mid + 12, l - 21, l + 21), kind = kinds[k]; let ex = null;
+        if (kind === 'vor') { for (let j = Math.min(NS - 1, s.i + 2); j > s.i && !ex; j--) ex = sideExit(j, R() < 0.5 ? 1 : -1); if (ex && usedFar) ex = sideExit(Math.min(NS - 1, s.i + 1), R() < 0.5 ? 1 : -1) || ex; usedFar = true; }
+        if (kind === 'zurueck' && s.i > 0) ex = sideExit(s.i - 1, R() < 0.5 ? 1 : -1);
+        if (!ex) { const e = P(s, mid + 12 + 12, l); ex = { to: [Math.round(e[0]), Math.round(e[1]), Math.atan2(s.d[1], s.d[0])], wall: null }; }
+        const fr = P(s, mid - 12, l); h.doors.push({ g, c: DOORC[k], to: ex.to, wall: ex.wall, at: [Math.round(fr[0]), Math.round(fr[1]), Math.atan2(s.d[1], s.d[0])], back: P(s, mid + 12, l).map(Math.round) });
+        busy.push([ex.to[0] - 40, ex.to[1] - 40, 80, 80]); }); }
+    // gebietstypische Hindernisse entlang der Strecke
+    const weights = Object.entries(A.f), tot = weights.reduce((a, x) => a + x[1], 0), placed = [];
+    const flat = (x, y, r) => { const g0 = G2(x, y); return Number.isFinite(g0) && [[r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, r * 0.7]].every(([dx, dy]) => G2(x + dx, y + dy) === g0); };
+    const okAt = (x, y, r) => inPoly(h.poly, x, y) && flat(x, y, r + 8) && !h.blocks.some(B => inPoly(B, x, y) || edges(B).some(e => segDist(x, y, e) < r + 10)) && !edges(h.poly).some(e => segDist(x, y, e) < r + 12) && Math.hypot(x - h.start[0], y - h.start[1]) > r + 60 && Math.hypot(x - h.cup[0], y - h.cup[1]) > r + 50 && !busy.some(z => inZone([z[0] - r, z[1] - r, z[2] + 2 * r, z[3] + 2 * r], x, y)) && !placed.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 26);
+    const totalL = segs.reduce((a, s) => a + s.L, 0), nF = Math.round(totalL / 300) + Math.floor(idx / 5) + Math.floor(R() * 2); let millDone = 0;
+    const lanes = segs.flatMap(s => (s.lanes || []).map(l => ({ s, l }))), spot = () => { if (lanes.length && R() < 0.4) { const { s, l } = lanes[Math.floor(R() * lanes.length)], t = l.f0 + 30 + R() * Math.max(10, l.f1 - l.f0 - 60); return P(s, t, l.sd * (30 + (l.hw - 30) / 2) + (R() - 0.5) * 40); }
+      let r = R() * totalL, s = segs[0]; for (const q of segs) { r -= q.L; if (r <= 0) { s = q; break; } } const t = s.u0 - 40 + R() * (s.u1 - s.u0 + 80), hw = hwAt(s, t); return P(s, t, (R() - 0.5) * 2 * (hw - 34)); };
+    for (let k = 0, tries = 0; k < nF && tries < 400; tries++) {
+      const [x, y] = spot(); let r = R() * tot, type = weights[0][0]; for (const [t, wt] of weights) { r -= wt; if (r <= 0) { type = t; break; } }
+      const rad = { sand: 30, water: 26, bump: 18, block: 24, mill: 46, mover: 44, slope: 50, ice: 50, tele: 20 }[type] || 24; if (!okAt(x, y, rad)) continue;
       const X = Math.round(x), Y = Math.round(y);
-      if (type === 'sand') h.sand.push([X, Y, 20 + Math.round(R() * 14)]);
-      else if (type === 'water') h.water.push([X, Y, 18 + Math.round(R() * 10)]);
-      else if (type === 'bump') { h.bump.push([X, Y, 12 + Math.round(R() * 5)]); if (R() < 0.5 && okAt(X + 34, Y + 10, 18)) h.bump.push([X + 34, Y + 10, 12]); }
-      else if (type === 'block') { const s2 = 14 + R() * 10; h.blocks.push([[X, Y - s2], [X + s2, Y], [X, Y + s2], [X - s2, Y]].map(q => q.map(Math.round))); }
-      else if (type === 'mill' && millDone < 2) { millDone++; h.mills.push({ x: X, y: Y, len: 34 + Math.round(R() * 10), n: 3 + Math.floor(R() * 2), w: (R() < 0.5 ? -1 : 1) * (1.3 + R()) }); }
-      else if (type === 'mover') { const hor = R() < 0.5; h.movers.push({ r: hor ? [X - 20, Y - 7, 40, 14] : [X - 7, Y - 20, 14, 40], dx: hor ? 45 : 0, dy: hor ? 0 : 45, per: 2.2 + R() * 1.6 }); }
-      else if (type === 'slope') { const a = R() * 6.28, f = 60 + R() * 60; h.slopes.push({ z: [X - 45, Y - 45, 90, 90], ax: Math.round(Math.cos(a) * f), ay: Math.round(Math.sin(a) * f) }); }
-      else if (type === 'ice') h.ice.push([X - 50, Y - 40, 100, 80]);
-      else if (type === 'tele') { if (h.tele.length) continue; const ex = portalExit(h, seed * 13 + idx); h.tele.push({ a: [X, Y], b: ex }); }
+      if (type === 'sand') h.sand.push([X, Y, 20 + Math.round(R() * 12)]);
+      else if (type === 'water') h.water.push([X, Y, 16 + Math.round(R() * 9)]);
+      else if (type === 'bump') h.bump.push([X, Y, 12 + Math.round(R() * 5)]);
+      else if (type === 'block') { const s2 = 14 + R() * 8; h.blocks.push([[X, Y - s2], [X + s2, Y], [X, Y + s2], [X - s2, Y]].map(q => q.map(Math.round))); }
+      else if (type === 'mill' && millDone < 2) { millDone++; h.mills.push({ x: X, y: Y, len: 32 + Math.round(R() * 8), n: 3 + Math.floor(R() * 2), w: (R() < 0.5 ? -1 : 1) * (1.3 + R()) }); }
+      else if (type === 'mover') { const hor = R() < 0.5; h.movers.push({ r: hor ? [X - 20, Y - 7, 40, 14] : [X - 7, Y - 20, 14, 40], dx: hor ? 34 : 0, dy: hor ? 0 : 34, per: 2.2 + R() * 1.6 }); }
+      else if (type === 'slope') { const a = R() * 6.28, f = 60 + R() * 50; h.slopes.push({ z: [X - 40, Y - 40, 80, 80], ax: Math.round(Math.cos(a) * f), ay: Math.round(Math.sin(a) * f) }); }
+      else if (type === 'ice') h.ice.push([X - 45, Y - 45, 90, 90]);
+      else if (type === 'tele') { if (h.tele.length) continue; let b = null; for (let q = 0; q < 40 && !b; q++) { const c = spot(); if (Math.hypot(c[0] - X, c[1] - Y) > 300 && okAt(c[0], c[1], 24)) b = c.map(Math.round); } if (!b) continue; h.tele.push({ a: [X, Y], b }); placed.push([b[0], b[1], 24]); }
       else continue;
-      k++;
+      placed.push([X, Y, rad]); k++;
     }
     return h;
   }
   function segDist(x, y, e) { const dx = e[2] - e[0], dy = e[3] - e[1], L = dx * dx + dy * dy; let u = L ? ((x - e[0]) * dx + (y - e[1]) * dy) / L : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(x - e[0] - dx * u, y - e[1] - dy * u); }
-  // pro Gebiet 18 × [Samen, Par] für die großen Bahnen – offline geprüft (lösbar), Par = beste Lösung + 2
-  const SEEDS_BIG = {"garten":[[11,6],[12,4],[24,4],[14,5],[15,5],[16,4],[28,4],[18,4],[19,5],[20,4],[21,4],[22,4],[23,5],[35,4],[36,4],[26,5],[27,5],[28,4]],"pirat":[[11,4],[12,4],[13,4],[14,4],[15,4],[16,4],[17,4],[18,4],[19,4],[20,4],[21,5],[22,4],[23,4],[24,4],[25,4],[26,4],[38,4],[28,4]],"wueste":[[11,4],[12,5],[13,4],[36,4],[15,4],[16,5],[28,4],[29,4],[19,4],[20,5],[21,4],[33,4],[23,5],[24,6],[36,4],[37,4],[27,5],[28,5]],"eis":[[11,4],[45,4],[13,4],[25,5],[15,4],[38,4],[17,4],[18,4],[19,4],[42,4],[32,4],[22,5],[23,4],[24,4],[36,4],[26,4],[27,4],[28,4]],"all":[[22,4],[12,4],[13,5],[25,4],[26,4],[16,4],[17,5],[29,4],[30,4],[20,4],[21,5],[33,4],[34,4],[24,5],[25,5],[26,4],[38,4],[28,4]],"vulkan":[[11,4],[12,4],[13,4],[14,4],[15,5],[16,4],[17,4],[18,4],[19,5],[20,4],[21,4],[22,4],[34,5],[24,4],[25,4],[26,4],[27,4],[28,4]]};
+  // pro Gebiet 18 × [Samen, Par] für die langen Strecken – offline geprüft (lösbar), Par = beste gefundene Lösung + 2 (4–7)
+  const SEEDS_BIG = {"garten":[[44,6],[23,4],[13,4],[14,4],[15,4],[16,6],[17,5],[18,6],[19,5],[31,5],[32,5],[22,5],[34,5],[24,5],[25,6],[26,5],[27,5],[28,5]],"pirat":[[44,4],[45,5],[13,5],[14,5],[26,5],[27,5],[17,5],[18,5],[19,4],[20,4],[21,5],[22,4],[23,5],[24,5],[25,4],[26,5],[38,4],[28,6]],"wueste":[[44,5],[23,5],[13,5],[14,5],[15,4],[16,6],[17,5],[18,6],[19,6],[31,5],[32,5],[22,5],[34,5],[24,4],[25,6],[26,5],[27,5],[28,5]],"eis":[[33,5],[23,5],[24,4],[14,5],[15,5],[16,4],[28,5],[18,4],[19,4],[20,5],[21,4],[22,5],[23,5],[24,4],[25,5],[26,5],[27,4],[28,5]],"all":[[33,5],[23,4],[13,4],[14,4],[15,5],[16,4],[28,5],[18,5],[19,5],[20,5],[21,4],[22,5],[23,5],[24,4],[25,5],[26,5],[27,5],[28,4]],"vulkan":[[44,6],[23,5],[13,5],[14,5],[15,4],[16,6],[17,6],[18,6],[19,5],[31,6],[32,4],[22,5],[34,5],[24,5],[25,6],[26,5],[27,5],[28,5]]};
   function course(area) {
     if (typeof area === 'string' && area.endsWith(':g')) { const k = area.slice(0, -2), A = AREAS[k] && !AREAS[k].test ? AREAS[k] : AREAS.garten, key = AREAS[k] && !AREAS[k].test ? k : 'garten';
       if (!A._big) A._big = A.names.map((_, i) => { const sd = SEEDS_BIG[key] && SEEDS_BIG[key][i] ? SEEDS_BIG[key][i] : [i + 1, 4]; const h = makeBig(key, i, sd[0]); h.par = sd[1]; return h; }); return A._big; }
@@ -295,7 +376,7 @@
   // Schieber: Versatz und Geschwindigkeit zur Zeit t
   const moverAt = (m, t) => { const k = 2 * Math.PI / m.per, s = Math.sin(k * t), c = Math.cos(k * t); return [m.dx * s, m.dy * s, m.dx * k * c, m.dy * k * c]; };
   const edges = P => P.map((p, i) => [p[0], p[1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1]]);
-  function staticSegs(h) { if (!h._segs) h._segs = [...edges(h.poly), ...h.blocks.flatMap(edges)]; return h._segs; }
+  function staticSegs(h) { if (!h._segs) h._segs = [...edges(h.poly), ...h.blocks.flatMap(edges)].map(e => [...e, Math.min(e[0], e[2]) - BR - 2, Math.max(e[0], e[2]) + BR + 2, Math.min(e[1], e[3]) - BR - 2, Math.max(e[1], e[3]) + BR + 2]); return h._segs; }
 
   // Kreis (Ball) gegen Strecke mit Dicke; sv = Geschwindigkeit der Strecke (Windmühle, Schieber)
   function hit(S, ax, ay, bx, by, rad, svx, svy, e) {
@@ -315,7 +396,7 @@
     const VM = h.vmax || VMAX, S = { x: x0, y: y0, vx: Math.cos(ang) * pow * VM, vy: Math.sin(ang) * pow * VM, hits: 0 };
     const r1 = v => Math.round(v * 10) / 10, p = [r1(x0), r1(y0)], j = [];
     const D3 = !!h.h3d, G = D3 ? groundOf(h) : null, GR = 900; let z = D3 ? Math.max(0, G(x0, y0)) : 0, vz = 0, air = false; const pz = D3 ? [r1(z)] : null;
-    const grav = h.grav || [], swirl = h.swirl || [], push = h.push || [], speed = h.speed || [], springs = h.springs || [], tubes = h.tubes || [];
+    const grav = h.grav || [], swirl = h.swirl || [], push = h.push || [], speed = h.speed || [], springs = h.springs || [], doors = h.doors || [];
     const [cx, cy] = h.cup, segs = staticSegs(h);
     let t = t0, o = 'stop', tpOff = null;
     const N = Math.round(MAXT / DT);
@@ -352,7 +433,7 @@
           if (z < -40) { o = 'water'; break; } }
       }
       // Wände
-      for (const s of segs) hit(S, s[0], s[1], s[2], s[3], BR, 0, 0, 0.78);
+      for (const s of segs) { if (S.x < s[4] || S.x > s[5] || S.y < s[6] || S.y > s[7]) continue; hit(S, s[0], s[1], s[2], s[3], BR, 0, 0, 0.78); }
       for (const s of springs) if (hit(S, s[0], s[1], s[2], s[3], BR + 0.5, 0, 0, 1.25)) { const v = Math.hypot(S.vx, S.vy); if (v > 900) { S.vx *= 900 / v; S.vy *= 900 / v; } }
       const low = !D3 || z < 14; // Hindernisse am Boden erwischen nur Bälle, die nicht drüberfliegen
       if (low) for (const m of h.mills) {
@@ -375,9 +456,9 @@
       }
       // Teleporter
       if (tpOff && Math.hypot(S.x - tpOff[0], S.y - tpOff[1]) > 22) tpOff = null;
-      if (!tpOff && !air) for (const tb of tubes) if (Math.hypot(S.x - tb.a[0], S.y - tb.a[1]) < 14) { // Röhre: je nach Tempo kommt der Ball an einem anderen Ausgang raus
-        const v = Math.hypot(S.vx, S.vy), n = tb.outs.length, ix = Math.min(n - 1, Math.floor(v / (tb.step || 220))), out = tb.outs[ix], sp2 = Math.max(160, v * 0.85);
-        S.x = out[0]; S.y = out[1]; S.vx = Math.cos(out[2]) * sp2; S.vy = Math.sin(out[2]) * sp2; if (D3) z = Math.max(0, G(S.x, S.y)); tpOff = out; p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); j.push(p.length / 2 - 1); break; }
+      if (!tpOff) for (const dr of doors) if (inZone(dr.g, S.x, S.y)) { // Öffnung in der Wand: der Ball kommt am zugehörigen Ausgang wieder raus
+        const v = Math.hypot(S.vx, S.vy), sp2 = Math.max(140, v * 0.85), to = dr.to;
+        S.x = to[0]; S.y = to[1]; S.vx = Math.cos(to[2]) * sp2; S.vy = Math.sin(to[2]) * sp2; if (D3) { z = Math.max(0, G(S.x, S.y)); vz = 0; air = false; } tpOff = to; p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); j.push(p.length / 2 - 1); break; }
       if (!tpOff) for (const tp of h.tele) if (Math.hypot(S.x - tp.a[0], S.y - tp.a[1]) < 12) { S.x = tp.b[0]; S.y = tp.b[1]; tpOff = tp.b; p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); j.push(p.length / 2 - 1); break; }
       sp = Math.hypot(S.vx, S.vy);
       if (!air && h.water.some(zz => inZone(zz, S.x, S.y)) && !(h.bridge && inZone(h.bridge, S.x, S.y))) { o = 'water'; break; }
