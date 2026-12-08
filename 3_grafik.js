@@ -339,6 +339,12 @@
       '⚽ 8 Bälle für Hub-Taler: Fußball, Smiley, Eiskugel, Goldball, Feuerball, Regenbogen, Discokugel und Galaxie – alle sehen deinen Ball.',
       '🍭 6 Böden: Wüstensand, Eisfläche, Neon-Nacht, Zuckerwatte, Lavagestein und Weltall.',
     ] },
+    { id: 124, title: 'Minigolf: große Bahnen mit mehreren Wegen, Röhren und 19 Chaos-Fähigkeiten', date: '08.12.2026', items: [
+      '🏞️ Neue Bahngröße „Groß“: 108 breite, lange Bahnen mit mehreren Wegen, Plateaus, Terrassen, Sprüngen über Abgründe und Inseln.',
+      '🧪 Röhren: Je nachdem wie schnell dein Ball hineinrollt, kommt er an einem anderen Ausgang wieder raus.',
+      '🧩 Die bisherigen Bahnen gibt es weiter als „Klein“ – im Menü umschaltbar.',
+      '🌀 Chaos: Fähigkeiten jederzeit während der Bahn setzen, jede einmal pro Bahn. Start mit 2, alle 3 Bahnen eine neue – 19 verschiedene, z. B. Portal, Magnet, Bombe, Turbo-Ring, Gummiwand, Mini-Mühle.',
+    ] },
     { id: 123, title: 'Spieler-Idee: Hub-Taler und Taler-Laden', date: '04.12.2026', items: [
       '💰 Neue Währung für den ganzen Hub: Taler gibt es für Runden, Tages- und Wochen-Aufgaben und Level-Aufstiege.',
       '🛒 Im Taler-Laden (auf deiner Hub-Level-Karte) kaufst du Profilbilder und Titel – das Profilbild steht vor deinem Namen.',

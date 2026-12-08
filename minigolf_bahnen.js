@@ -166,28 +166,123 @@
   }
   // ---------- Chaos-Modus: von Spielern platzierte Dinge ----------
   const ITEMS = {
-    loch: { n: 'Schwarzes Loch', e: '🕳️', d: 'Zieht Bälle in der Nähe an – wer in die Mitte rollt, bekommt einen Strafschlag.' },
+    loch: { n: 'Schwarzes Loch', e: '🕳️', d: 'Zieht Bälle an – wer in die Mitte rollt, bekommt einen Strafschlag.' },
     tornado: { n: 'Tornado', e: '🌪️', d: 'Wirbelt vorbeirollende Bälle zur Seite.' },
-    boost: { n: 'Boost-Pad', e: '⚡', d: 'Schießt Bälle in die Pfeilrichtung.' },
-    mauer: { n: 'Mauer', e: '🧱', d: 'Eine kurze Wand, die du beliebig drehen kannst.' },
+    boost: { n: 'Boost-Pad', e: '⚡', d: 'Schießt Bälle in die Pfeilrichtung.', rot: 1 },
+    mauer: { n: 'Mauer', e: '🧱', d: 'Eine kurze Wand, frei drehbar.', rot: 1, solid: 1 },
     schleim: { n: 'Schleim', e: '🟢', d: 'Bremst Bälle stark ab.' },
-    pilz: { n: 'Flipper-Pilz', e: '🍄', d: 'Ein Bumper, der Bälle kräftig abprallen lässt.' },
+    pilz: { n: 'Flipper-Pilz', e: '🍄', d: 'Ein Bumper, der Bälle kräftig abprallen lässt.', solid: 1 },
+    eis: { n: 'Eisfläche', e: '🧊', d: 'Spiegelglatt – Bälle rutschen viel weiter.' },
+    wind: { n: 'Windstoß', e: '💨', d: 'Drückt Bälle in eine Richtung.', rot: 1 },
+    magnet: { n: 'Magnet', e: '🧲', d: 'Zieht Bälle sanft an – ohne Strafe.' },
+    abstoss: { n: 'Abstoßfeld', e: '🛡️', d: 'Drückt Bälle von sich weg.' },
+    portal: { n: 'Portal', e: '🌀', d: 'Wer hineinrollt, taucht irgendwo anders auf der Bahn auf.' },
+    treibsand: { n: 'Treibsand', e: '🏜️', d: 'Bremst und zieht Bälle in die Mitte.' },
+    wasser: { n: 'Pfütze', e: '💧', d: 'Ein kleiner Teich – reinrollen kostet einen Strafschlag.' },
+    riesenpilz: { n: 'Riesenpilz', e: '🍄‍🟫', d: 'Ein großer Bumper mitten im Weg.', solid: 1 },
+    muehle: { n: 'Mini-Mühle', e: '🎡', d: 'Drehende Flügel, die Bälle wegschlagen.', solid: 1 },
+    schieber: { n: 'Schieber', e: '🚧', d: 'Ein Block, der hin und her fährt.', rot: 1, solid: 1 },
+    turbo: { n: 'Turbo-Ring', e: '🔥', d: 'Beschleunigt Bälle in ihrer Laufrichtung.' },
+    gummi: { n: 'Gummiwand', e: '🪀', d: 'Eine Wand, von der Bälle schneller zurückfedern.', rot: 1, solid: 1 },
+    bombe: { n: 'Bombe', e: '💣', d: 'Schleudert Bälle in der Nähe kräftig weg.' },
   };
   function withExtras(h, ex) {
     if (!ex || !ex.length) return h;
-    const o = { ...h, blocks: [...h.blocks], sand: [...h.sand], slopes: [...h.slopes], bump: [...h.bump], grav: [...(h.grav || [])], swirl: [...(h.swirl || [])] }; delete o._segs; delete o._gnd;
+    const o = { ...h }; for (const k of ['blocks', 'sand', 'slopes', 'bump', 'water', 'ice', 'mills', 'movers', 'tele', 'grav', 'swirl', 'push', 'speed', 'springs']) o[k] = [...(h[k] || [])]; delete o._segs; delete o._gnd;
+    const wall = (e, L, t) => { const ca = Math.cos(e.a || 0), sa = Math.sin(e.a || 0); return [[e.x + ca * L - sa * t, e.y + sa * L + ca * t], [e.x + ca * L + sa * t, e.y + sa * L - ca * t], [e.x - ca * L + sa * t, e.y - sa * L - ca * t], [e.x - ca * L - sa * t, e.y - sa * L + ca * t]]; };
     for (const e of ex) {
       const ca = Math.cos(e.a || 0), sa = Math.sin(e.a || 0);
-      if (e.k === 'loch') o.grav.push({ x: e.x, y: e.y, r: 52, s: 1500 });
+      if (e.k === 'loch') o.grav.push({ x: e.x, y: e.y, r: 52, s: 1500, pen: 1 });
       else if (e.k === 'tornado') o.swirl.push({ x: e.x, y: e.y, r: 46, s: 1900 });
       else if (e.k === 'boost') o.slopes.push({ z: [e.x, e.y, 20], ax: Math.round(ca * 2600), ay: Math.round(sa * 2600), boost: 1 });
-      else if (e.k === 'mauer') o.blocks.push([[e.x + ca * 30 - sa * 5, e.y + sa * 30 + ca * 5], [e.x + ca * 30 + sa * 5, e.y + sa * 30 - ca * 5], [e.x - ca * 30 + sa * 5, e.y - sa * 30 - ca * 5], [e.x - ca * 30 - sa * 5, e.y - sa * 30 + ca * 5]]);
+      else if (e.k === 'mauer') o.blocks.push(wall(e, 30, 5));
       else if (e.k === 'schleim') o.sand.push([e.x, e.y, 26]);
       else if (e.k === 'pilz') o.bump.push([e.x, e.y, 13]);
+      else if (e.k === 'eis') o.ice.push([e.x, e.y, 40]);
+      else if (e.k === 'wind') o.slopes.push({ z: [e.x, e.y, 46], ax: Math.round(ca * 650), ay: Math.round(sa * 650), wind: 1 });
+      else if (e.k === 'magnet') o.grav.push({ x: e.x, y: e.y, r: 80, s: 520 });
+      else if (e.k === 'abstoss') o.push.push({ x: e.x, y: e.y, r: 50, s: 1600 });
+      else if (e.k === 'portal') o.tele.push({ a: [e.x, e.y], b: e.b || [e.x, e.y], portal: 1 });
+      else if (e.k === 'treibsand') { o.sand.push([e.x, e.y, 30]); o.grav.push({ x: e.x, y: e.y, r: 30, s: 500 }); }
+      else if (e.k === 'wasser') o.water.push([e.x, e.y, 20]);
+      else if (e.k === 'riesenpilz') o.bump.push([e.x, e.y, 22]);
+      else if (e.k === 'muehle') o.mills.push({ x: e.x, y: e.y, len: 30, n: 3, w: 2.2 });
+      else if (e.k === 'schieber') o.movers.push({ r: [Math.round(e.x - 12), Math.round(e.y - 7), 24, 14], dx: Math.round(ca * 40), dy: Math.round(sa * 40), per: 2.2 });
+      else if (e.k === 'turbo') o.speed.push({ x: e.x, y: e.y, r: 22, f: 1500 });
+      else if (e.k === 'gummi') { const P = wall(e, 30, 4); o.springs.push(...edges(P)); o.blocks.push(P); }
+      else if (e.k === 'bombe') o.push.push({ x: e.x, y: e.y, r: 34, s: 5200 });
     }
     return o;
   }
+  // Portal-Ausgang: zufälliger, aber für alle gleicher Punkt auf der Bahn (nicht direkt am Loch)
+  function portalExit(h, seed) { const R = rnd(seed); const bb = bbox(h.poly); for (let k = 0; k < 400; k++) { const x = bb.x0 + R() * (bb.x1 - bb.x0), y = bb.y0 + R() * (bb.y1 - bb.y0); if (inPoly(h.poly, x, y) && !h.blocks.some(b => inPoly(b, x, y)) && Math.hypot(x - h.cup[0], y - h.cup[1]) > 80 && (!h.h3d || Number.isFinite(groundOf(h)(x, y)))) return [Math.round(x), Math.round(y)]; } return h.start.slice(); }
+  const bbox = P => ({ x0: Math.min(...P.map(p => p[0])), x1: Math.max(...P.map(p => p[0])), y0: Math.min(...P.map(p => p[1])), y1: Math.max(...P.map(p => p[1])) });
+
+  // ---------- Große Bahnen: breit, lang, mehrere Wege, Höhen, Sprünge und Röhren ----------
+  // Jede Bahn entsteht aus einer von 8 Grundformen (gespiegelt/verschoben) plus gebietstypischen Hindernissen.
+  const BW = 560, BH = 900;
+  const ARCH = [
+    // 0 Zwei Wege: links sicher mit Hindernissen, rechts Sprung über einen Abgrund; oben Plateau mit dem Loch
+    R => { const ix = 200 + Math.round(R() * 30); return { poly: [[0, 40], [40, 0], [BW - 40, 0], [BW, 40], [BW, BH - 40], [BW - 40, BH], [40, BH], [0, BH - 40]], blocks: [rect(ix, 300, 150, 400)], start: [100 + R() * 40, 850], cup: [BW / 2 + (R() - 0.5) * 160, 90],
+      gaps: [[ix + 150, 430, BW - ix - 150, 90]], ramps: [{ z: [ix + 150, 520, BW - ix - 150, 70], ax: 'y', h0: 20, h1: 0 }, { z: [ix - 20, 190, 190, 80], ax: 'y', h0: 12, h1: 0 }], plats: [{ p: rect(0, 0, BW, 190), z: 12 }], free: [[20, 320, ix - 40, 360], [20, 720, BW - 40, 110]] }; },
+    // 1 Drei Bahnen: Mitte Röhre mit drei Ausgängen, links Wasser, rechts Hang
+    R => ({ poly: rect(0, 0, BW, BH), blocks: [rect(150, 260, 60, 420), rect(350, 260, 60, 420)], start: [BW / 2, 860], cup: [BW / 2 + (R() - 0.5) * 300, 80],
+      tubes: [{ a: [280, 560], outs: [[110, 200, -1.9], [280, 150, -1.57], [450, 200, -1.2]], step: 230 }], slopes: [{ z: [410, 300, 150, 300], ax: -120, ay: 0 }], free: [[10, 300, 130, 360], [420, 320, 130, 300], [30, 720, BW - 60, 120], [30, 40, BW - 60, 180]] }),
+    // 2 Terrassen: Start oben, drei Stufen hinunter – von jeder Kante darf man runterspringen
+    R => ({ poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [80 + R() * 400, 90], plats: [{ p: rect(0, 600, BW, 300), z: 26 }, { p: rect(0, 300, BW, 300), z: 13 }],
+      blocks: [rect(120 + R() * 60, 640, 90, 20), rect(320 + R() * 60, 700, 90, 20), rect(60 + R() * 80, 380, 120, 20), rect(300 + R() * 80, 450, 120, 20)], free: [[30, 620, BW - 60, 160], [30, 320, BW - 60, 240], [30, 40, BW - 60, 220]] }),
+    // 3 Insel: Loch auf einer Insel im Abgrund – zwei Rampenbrücken oder der direkte Sprung
+    R => ({ poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [BW / 2, 200], gaps: [[60, 70, 440, 330]], plats: [{ p: rect(190, 120, 180, 170), z: 10 }],
+      ramps: [{ z: [60, 170, 130, 60], ax: 'x', h0: 0, h1: 10 }, { z: [370, 170, 130, 60], ax: 'x', h0: 10, h1: 0 }, { z: [190, 470, 180, 80], ax: 'y', h0: 22, h1: 0 }], free: [[30, 560, BW - 60, 240], [10, 410, 60, 150], [490, 410, 60, 150]] }),
+    // 4 Kreisel: großer Platz, Mittelinsel, zwei Röhren von unten, Loch hinten
+    R => ({ poly: [[60, 0], [BW - 60, 0], [BW, 60], [BW, BH - 60], [BW - 60, BH], [60, BH], [0, BH - 60], [0, 60]], blocks: [rect(190, 330, 180, 240)], start: [BW / 2, 860], cup: [BW / 2 + (R() - 0.5) * 240, 80],
+      tubes: [{ a: [70, 760], outs: [[90, 260, -1.2], [200, 150, -0.9]], step: 300 }, { a: [490, 760], outs: [[470, 260, -1.9], [360, 150, -2.2]], step: 300 }], free: [[30, 600, BW - 60, 120], [20, 300, 150, 300], [390, 300, 150, 300], [40, 40, BW - 80, 220]] }),
+    // 5 Schlange mit Röhren-Abkürzung
+    R => ({ poly: rect(0, 0, BW, BH), blocks: [rect(0, 600, 400, 50), rect(160, 330, 400, 50)], start: [80, 860], cup: [470, 90], tubes: [{ a: [490, 780], outs: [[90, 470, -0.3], [250, 470, -0.2], [90, 260, -0.6]], step: 260 }], free: [[30, 680, BW - 60, 150], [30, 420, BW - 60, 150], [30, 40, BW - 60, 260]] }),
+    // 6 Großer Sprung: zwei Kicker, Abgrund quer, sichere Brücke ganz außen
+    R => { const side = R() < 0.5; return { poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [BW / 2 + (R() - 0.5) * 200, 90], gaps: [[0, 350, BW, 140]], plats: [{ p: rect(side ? 10 : BW - 60, 350, 50, 140), z: 0 }],
+      ramps: [{ z: [120, 490, 120, 70], ax: 'y', h0: 24, h1: 0 }, { z: [320, 490, 120, 70], ax: 'y', h0: 18, h1: 0 }], free: [[30, 600, BW - 60, 200], [30, 40, BW - 60, 280]] }; },
+    // 7 Doppel-Plateau: zwei erhöhte Wege mit Rampen, unten Mittelweg mit Hindernissen
+    R => ({ poly: rect(0, 0, BW, BH), start: [BW / 2, 860], cup: [BW / 2, 90], plats: [{ p: rect(0, 200, 160, 480), z: 16 }, { p: rect(400, 200, 160, 480), z: 16 }],
+      ramps: [{ z: [0, 680, 160, 80], ax: 'y', h0: 16, h1: 0 }, { z: [400, 680, 160, 80], ax: 'y', h0: 16, h1: 0 }, { z: [0, 120, 160, 80], ax: 'y', h0: 0, h1: 16 }, { z: [400, 120, 160, 80], ax: 'y', h0: 0, h1: 16 }], free: [[170, 220, 220, 440], [30, 760, BW - 60, 80], [30, 30, BW - 60, 80]] }),
+  ];
+  function makeBig(area, idx, seed) {
+    const A = AREAS[area], R = rnd(seed * 7331 + idx * 17 + area.length * 3), ai = (seed + idx * 5 + Object.keys(AREAS).indexOf(area)) % ARCH.length;
+    const b = ARCH[ai](R), mir = R() < 0.5, M = mir ? (x => BW - x) : (x => x);
+    const mp = P => P.map(q => [Math.round(M(q[0])), Math.round(q[1])]), mz = z => { const x0 = M(z[0]), x1 = M(z[0] + z[2]); return [Math.round(Math.min(x0, x1)), z[1], z[2], z[3]]; };
+    const h = { name: A.names[idx], area, big: 1, h3d: 1, fr: A.fr, vmax: 900, poly: mp(b.poly), start: [Math.round(M(b.start[0])), Math.round(b.start[1])], cup: [Math.round(M(b.cup[0])), Math.round(b.cup[1])],
+      blocks: (b.blocks || []).map(mp), sand: [], water: [], ice: [], bump: [], mills: [], movers: [], tele: [], slopes: (b.slopes || []).map(sl => ({ z: mz(sl.z), ax: mir ? -sl.ax : sl.ax, ay: sl.ay })),
+      gaps: (b.gaps || []).map(mz), plats: (b.plats || []).map(pl => ({ p: mp(pl.p), z: pl.z })), ramps: (b.ramps || []).map(rp => { const z = mz(rp.z); return rp.ax === 'x' && mir ? { z, ax: 'x', h0: rp.h1, h1: rp.h0 } : { z, ax: rp.ax, h0: rp.h0, h1: rp.h1 }; }),
+      tubes: (b.tubes || []).map(tb => ({ a: [Math.round(M(tb.a[0])), tb.a[1]], outs: tb.outs.map(o => [Math.round(M(o[0])), o[1], mir ? Math.PI - o[2] : o[2]]), step: tb.step })) };
+    // gebietstypische Hindernisse in die freien Bereiche
+    const G = groundOf(h), free = (b.free || []).map(mz), weights = Object.entries(A.f), tot = weights.reduce((a, x) => a + x[1], 0);
+    const okAt = (x, y, r) => inPoly(h.poly, x, y) && !h.blocks.some(B => inPoly(B, x, y) || edges(B).some(e => segDist(x, y, e) < r + 8)) && Number.isFinite(G(x, y)) && Math.hypot(x - h.start[0], y - h.start[1]) > r + 40 && Math.hypot(x - h.cup[0], y - h.cup[1]) > r + 45 && !h.tubes.some(t => Math.hypot(x - t.a[0], y - t.a[1]) < r + 30 || t.outs.some(o => Math.hypot(x - o[0], y - o[1]) < r + 30)) && !(h.ramps || []).some(rp => inZone([rp.z[0] - r, rp.z[1] - r, rp.z[2] + 2 * r, rp.z[3] + 2 * r], x, y)) && !h.gaps.some(g => inZone([g[0] - r - 6, g[1] - r - 6, g[2] + 2 * r + 12, g[3] + 2 * r + 12], x, y));
+    const nF = 5 + Math.round(idx / 17 * 5 + R() * 2); let millDone = 0;
+    for (let k = 0, tries = 0; k < nF && tries < 200; tries++) {
+      if (!free.length) break; const Z = free[Math.floor(R() * free.length)], x = Z[0] + R() * Z[2], y = Z[1] + R() * Z[3];
+      let r = R() * tot, type = weights[0][0]; for (const [t, wt] of weights) { r -= wt; if (r <= 0) { type = t; break; } }
+      const rad = { sand: 30, water: 28, bump: 18, block: 26, mill: 46, mover: 40, slope: 50, ice: 50, tele: 20 }[type] || 24; if (!okAt(x, y, rad)) continue;
+      const X = Math.round(x), Y = Math.round(y);
+      if (type === 'sand') h.sand.push([X, Y, 20 + Math.round(R() * 14)]);
+      else if (type === 'water') h.water.push([X, Y, 18 + Math.round(R() * 10)]);
+      else if (type === 'bump') { h.bump.push([X, Y, 12 + Math.round(R() * 5)]); if (R() < 0.5 && okAt(X + 34, Y + 10, 18)) h.bump.push([X + 34, Y + 10, 12]); }
+      else if (type === 'block') { const s2 = 14 + R() * 10; h.blocks.push([[X, Y - s2], [X + s2, Y], [X, Y + s2], [X - s2, Y]].map(q => q.map(Math.round))); }
+      else if (type === 'mill' && millDone < 2) { millDone++; h.mills.push({ x: X, y: Y, len: 34 + Math.round(R() * 10), n: 3 + Math.floor(R() * 2), w: (R() < 0.5 ? -1 : 1) * (1.3 + R()) }); }
+      else if (type === 'mover') { const hor = R() < 0.5; h.movers.push({ r: hor ? [X - 20, Y - 7, 40, 14] : [X - 7, Y - 20, 14, 40], dx: hor ? 45 : 0, dy: hor ? 0 : 45, per: 2.2 + R() * 1.6 }); }
+      else if (type === 'slope') { const a = R() * 6.28, f = 60 + R() * 60; h.slopes.push({ z: [X - 45, Y - 45, 90, 90], ax: Math.round(Math.cos(a) * f), ay: Math.round(Math.sin(a) * f) }); }
+      else if (type === 'ice') h.ice.push([X - 50, Y - 40, 100, 80]);
+      else if (type === 'tele') { if (h.tele.length) continue; const ex = portalExit(h, seed * 13 + idx); h.tele.push({ a: [X, Y], b: ex }); }
+      else continue;
+      k++;
+    }
+    return h;
+  }
+  function segDist(x, y, e) { const dx = e[2] - e[0], dy = e[3] - e[1], L = dx * dx + dy * dy; let u = L ? ((x - e[0]) * dx + (y - e[1]) * dy) / L : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(x - e[0] - dx * u, y - e[1] - dy * u); }
+  // pro Gebiet 18 × [Samen, Par] für die großen Bahnen – offline geprüft (lösbar), Par = beste Lösung + 2
+  const SEEDS_BIG = {"garten":[[11,6],[12,4],[24,4],[14,5],[15,5],[16,4],[28,4],[18,4],[19,5],[20,4],[21,4],[22,4],[23,5],[35,4],[36,4],[26,5],[27,5],[28,4]],"pirat":[[11,4],[12,4],[13,4],[14,4],[15,4],[16,4],[17,4],[18,4],[19,4],[20,4],[21,5],[22,4],[23,4],[24,4],[25,4],[26,4],[38,4],[28,4]],"wueste":[[11,4],[12,5],[13,4],[36,4],[15,4],[16,5],[28,4],[29,4],[19,4],[20,5],[21,4],[33,4],[23,5],[24,6],[36,4],[37,4],[27,5],[28,5]],"eis":[[11,4],[45,4],[13,4],[25,5],[15,4],[38,4],[17,4],[18,4],[19,4],[42,4],[32,4],[22,5],[23,4],[24,4],[36,4],[26,4],[27,4],[28,4]],"all":[[22,4],[12,4],[13,5],[25,4],[26,4],[16,4],[17,5],[29,4],[30,4],[20,4],[21,5],[33,4],[34,4],[24,5],[25,5],[26,4],[38,4],[28,4]],"vulkan":[[11,4],[12,4],[13,4],[14,4],[15,5],[16,4],[17,4],[18,4],[19,5],[20,4],[21,4],[22,4],[34,5],[24,4],[25,4],[26,4],[27,4],[28,4]]};
   function course(area) {
+    if (typeof area === 'string' && area.endsWith(':g')) { const k = area.slice(0, -2), A = AREAS[k] && !AREAS[k].test ? AREAS[k] : AREAS.garten, key = AREAS[k] && !AREAS[k].test ? k : 'garten';
+      if (!A._big) A._big = A.names.map((_, i) => { const sd = SEEDS_BIG[key] && SEEDS_BIG[key][i] ? SEEDS_BIG[key][i] : [i + 1, 4]; const h = makeBig(key, i, sd[0]); h.par = sd[1]; return h; }); return A._big; }
     if (area === 'hoch') { const A = AREAS.hoch; if (!A._holes) A._holes = HOCH.map(x => { const h = { area: 'hoch', fr: 1, h3d: 1, blocks: [], sand: [], water: [], slopes: [], bump: [], mills: [], movers: [], tele: [], ice: [], ramps: [], plats: [], gaps: [], ...x }; return h; }); return A._holes; }
     const A = AREAS[area] || AREAS.garten, key = AREAS[area] ? area : 'garten';
     if (!A._holes) A._holes = A.names.map((_, i) => { const sd = SEEDS[key] && SEEDS[key][i] ? SEEDS[key][i] : [i + 1, 3]; const h = makeHole(key, i, sd[0]); h.par = sd[1]; return h; });
@@ -217,10 +312,10 @@
   // Ein Schlag: Start (x, y), Winkel (Bogenmaß), Stärke 0–1, t0 = Bahnzeit in Sekunden beim Schlag.
   // Ergebnis: p = Pfad [x, y, x, y, …] (40 Punkte/s), j = Stellen mit Sprung (Teleporter), o = 'in' | 'water' | 'out' | 'stop', x/y = Endpunkt
   function simulate(h, x0, y0, ang, pow, t0) {
-    const S = { x: x0, y: y0, vx: Math.cos(ang) * pow * VMAX, vy: Math.sin(ang) * pow * VMAX, hits: 0 };
+    const VM = h.vmax || VMAX, S = { x: x0, y: y0, vx: Math.cos(ang) * pow * VM, vy: Math.sin(ang) * pow * VM, hits: 0 };
     const r1 = v => Math.round(v * 10) / 10, p = [r1(x0), r1(y0)], j = [];
     const D3 = !!h.h3d, G = D3 ? groundOf(h) : null, GR = 900; let z = D3 ? Math.max(0, G(x0, y0)) : 0, vz = 0, air = false; const pz = D3 ? [r1(z)] : null;
-    const grav = h.grav || [], swirl = h.swirl || [];
+    const grav = h.grav || [], swirl = h.swirl || [], push = h.push || [], speed = h.speed || [], springs = h.springs || [], tubes = h.tubes || [];
     const [cx, cy] = h.cup, segs = staticSegs(h);
     let t = t0, o = 'stop', tpOff = null;
     const N = Math.round(MAXT / DT);
@@ -229,6 +324,8 @@
       let ax = 0, ay = 0;
       if (!air) for (const s of h.slopes) if (inZone(s.z, S.x, S.y)) { ax += s.ax; ay += s.ay; }
       for (const g of grav) { const dx = g.x - S.x, dy = g.y - S.y, d = Math.hypot(dx, dy); if (d < g.r && d > 0.5) { const f = g.s * (1 - d / g.r) + 200; ax += dx / d * f; ay += dy / d * f; } }
+      for (const g of push) { const dx = S.x - g.x, dy = S.y - g.y, d = Math.hypot(dx, dy); if (d < g.r && d > 0.5) { const f = g.s * (1 - d / g.r); ax += dx / d * f; ay += dy / d * f; } }
+      for (const g of speed) { const d = Math.hypot(S.x - g.x, S.y - g.y), v = Math.hypot(S.vx, S.vy); if (d < g.r && v > 5) { ax += S.vx / v * g.f; ay += S.vy / v * g.f; } }
       for (const g of swirl) { const dx = S.x - g.x, dy = S.y - g.y, d = Math.hypot(dx, dy); if (d < g.r && d > 0.5) { const f = g.s * (1 - d / g.r); ax += (-dy / d) * f + dx / d * f * 0.25; ay += (dx / d) * f + dy / d * f * 0.25; } }
       if (D3 && !air) { const e = 2, gx = (G(S.x + e, S.y) - G(S.x - e, S.y)) / (2 * e), gy = (G(S.x, S.y + e) - G(S.x, S.y - e)) / (2 * e); if (Number.isFinite(gx)) ax -= GR * gx * 0.85; if (Number.isFinite(gy)) ay -= GR * gy * 0.85; }
       const slopeA = Math.hypot(ax, ay);
@@ -256,6 +353,7 @@
       }
       // Wände
       for (const s of segs) hit(S, s[0], s[1], s[2], s[3], BR, 0, 0, 0.78);
+      for (const s of springs) if (hit(S, s[0], s[1], s[2], s[3], BR + 0.5, 0, 0, 1.25)) { const v = Math.hypot(S.vx, S.vy); if (v > 900) { S.vx *= 900 / v; S.vy *= 900 / v; } }
       const low = !D3 || z < 14; // Hindernisse am Boden erwischen nur Bälle, die nicht drüberfliegen
       if (low) for (const m of h.mills) {
         const a = millAng(m, t);
@@ -277,10 +375,13 @@
       }
       // Teleporter
       if (tpOff && Math.hypot(S.x - tpOff[0], S.y - tpOff[1]) > 22) tpOff = null;
+      if (!tpOff && !air) for (const tb of tubes) if (Math.hypot(S.x - tb.a[0], S.y - tb.a[1]) < 14) { // Röhre: je nach Tempo kommt der Ball an einem anderen Ausgang raus
+        const v = Math.hypot(S.vx, S.vy), n = tb.outs.length, ix = Math.min(n - 1, Math.floor(v / (tb.step || 220))), out = tb.outs[ix], sp2 = Math.max(160, v * 0.85);
+        S.x = out[0]; S.y = out[1]; S.vx = Math.cos(out[2]) * sp2; S.vy = Math.sin(out[2]) * sp2; if (D3) z = Math.max(0, G(S.x, S.y)); tpOff = out; p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); j.push(p.length / 2 - 1); break; }
       if (!tpOff) for (const tp of h.tele) if (Math.hypot(S.x - tp.a[0], S.y - tp.a[1]) < 12) { S.x = tp.b[0]; S.y = tp.b[1]; tpOff = tp.b; p.push(r1(S.x), r1(S.y)); if (pz) pz.push(r1(z)); j.push(p.length / 2 - 1); break; }
       sp = Math.hypot(S.vx, S.vy);
       if (!air && h.water.some(zz => inZone(zz, S.x, S.y)) && !(h.bridge && inZone(h.bridge, S.x, S.y))) { o = 'water'; break; }
-      if (!air && grav.some(g => Math.hypot(S.x - g.x, S.y - g.y) < 9)) { o = 'water'; break; }
+      if (!air && grav.some(g => g.pen && Math.hypot(S.x - g.x, S.y - g.y) < 9)) { o = 'water'; break; }
       if (D3 && !air && G(S.x, S.y) === -Infinity) { air = true; }
       const dc2 = Math.hypot(S.x - cx, S.y - cy);
       if (dc2 < CUP * 0.7 && sp < 330 && !air) { o = 'in'; S.x = cx; S.y = cy; break; }
@@ -295,6 +396,6 @@
     if (s === 1) return 'Ass!';
     return { '-3': 'Albatros', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Doppel-Bogey', 3: 'Triple-Bogey' }[s - par] || (s - par > 0 ? '+' + (s - par) : String(s - par));
   }
-  const API = { W, H, BR, CUP, FPS, VMAX, MAXS, HOLES, AREAS, SEEDS, TPL, ITEMS, withExtras, groundOf, course, makeHole, inZone, inPoly, millAng, moverAt, simulate, label };
+  const API = { W, H, BR, CUP, FPS, VMAX, MAXS, HOLES, AREAS, SEEDS, SEEDS_BIG, TPL, ITEMS, makeBig, withExtras, portalExit, bbox, groundOf, course, makeHole, inZone, inPoly, millAng, moverAt, simulate, label };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MinigolfBahnen = API;
 })(typeof window !== 'undefined' ? window : this);

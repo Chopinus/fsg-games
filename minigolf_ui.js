@@ -60,6 +60,7 @@
   .mg-areas button span{font-size:30px;display:block;margin-bottom:2px}
   .mg-areas button small{display:block;font-weight:600;font-size:11.5px;opacity:.9;line-height:1.3;margin-top:3px}
   .mg-areas button.on{border-color:#ffe27a;box-shadow:0 0 0 3px rgba(255,226,122,.35),0 6px 16px rgba(0,0,0,.35)}
+  .mg-build .its button .nm{font-size:11px} @media (max-width:560px){.mg-build .its button .nm{display:none}}
   .mg-build{position:absolute;left:8px;right:60px;top:8px;z-index:3;background:rgba(14,10,26,.88);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:10px;color:#fff;backdrop-filter:blur(8px)}
   .mg-build b{display:block;font-size:14px;margin-bottom:6px} .mg-build .its{display:flex;gap:6px;flex-wrap:wrap}
   .mg-build .its button,.mg-build .ctl button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:8px 10px;font:800 13px var(--body);cursor:pointer}
@@ -95,7 +96,8 @@
     vulkan: { sky: ['#1e0404', '#ff5a1a'], fog: '#4a1408', ground: '#241410', ground2: '#2e1a14', turf: '#4e3830', turf2: '#46322b', wall: '#140c0c', wall2: '#6a524a', cap: '#ff6a2a', block: '#3e2c28', water: '#ff5a10', sand: '#6e5e54', props: ['lavarock', 'lavarock', 'rock', 'fire', 'deadtree', 'lavarock'], sun: 0.9, hemi: ['#ffb08a', '#2a0a00'], flag: '#ffb000', bumpC: '#ff6a2a', millC: '#6a524a', lava: 1 },
     hoch: { sky: ['#5aa8ff', '#e8f4ff'], fog: '#d6ecff', ground: '#6f9a58', ground2: '#82ab66', turf: '#6cc46a', turf2: '#62b860', wall: '#5a6470', wall2: '#eef2f6', cap: '#ff8a3a', block: '#9aa6b2', water: '#2f9ae8', sand: '#f3dea6', props: ['pine', 'rock', 'pine', 'tree', 'rock'], sun: 1.25, hemi: ['#ffffff', '#5a7a8a'], flag: '#ff8a3a', bumpC: '#ff8a3a', millC: '#ffffff', clouds: 1, chasm: 1 },
   };
-  const sty = () => STY[G.v ? G.v.course : 'garten'] || STY.garten;
+  const baseC = c => String(c || 'garten').replace(/:g$/, '');
+  const sty = () => STY[baseC(G.v ? G.v.course : 'garten')] || STY.garten;
 
   /* ---------- Three.js nachladen ---------- */
   let threeP = null;
@@ -136,7 +138,7 @@
     const scene = new T3.Scene(), cam = new T3.PerspectiveCamera(42, 1, 5, 6000);
     const hemi = new T3.HemisphereLight(0xffffff, 0x444444, 1.1); scene.add(hemi);
     const sun = new T3.DirectionalLight(0xffffff, 1.1); sun.position.set(-260, 520, 300); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 50, far: 1600 }); sun.shadow.bias = -0.0008; sun.shadow.radius = 4; scene.add(sun); const fill = new T3.DirectionalLight(0xffffff, 0.35); fill.position.set(300, 200, -300); scene.add(fill); scene.add(sun.target);
+    Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 50, far: 1600 }); sun.shadow.bias = -0.0015; sun.shadow.normalBias = 0.6; sun.shadow.radius = 4; scene.add(sun); const fill = new T3.DirectionalLight(0xffffff, 0.35); fill.position.set(300, 200, -300); scene.add(fill); scene.add(sun.target);
     G.three = { T3, r, scene, cam, hemi, sun, hole: null, balls: [], tags: [], parts: [], camPos: new T3.Vector3(0, 600, 700), camLook: new T3.Vector3(), ray: new T3.Raycaster(), plane: new T3.Plane(new T3.Vector3(0, 1, 0), -0.5) };
     bindInput(r.domElement); size(); loop();
   }
@@ -154,10 +156,10 @@
     }, true);
   }
   function shapeOf(T3, P) { const s = new T3.Shape(); P.forEach((p, i) => (i ? s.lineTo(X(p[0]), Z(p[1])) : s.moveTo(X(p[0]), Z(p[1])))); return s; }
-  function zoneMesh(T3, z, y, m) { let g; if (z.length === 3) { g = new T3.CircleGeometry(z[2], 40); } else { g = new T3.PlaneGeometry(z[2], z[3]); } const me = new T3.Mesh(g, m); me.rotation.x = -Math.PI / 2; me.position.set(z.length === 3 ? X(z[0]) : X(z[0] + z[2] / 2), y, z.length === 3 ? Z(z[1]) : Z(z[1] + z[3] / 2)); me.receiveShadow = true; return me; }
+  function zoneMesh(T3, z, y, m) { const hh0 = G.v ? curHole() : null; if (hh0 && hh0.h3d) { const cx0 = z.length === 3 ? z[0] : z[0] + z[2] / 2, cy0 = z.length === 3 ? z[1] : z[1] + z[3] / 2; y += Math.max(0, gz(hh0, cx0, cy0)); } let g; if (z.length === 3) { g = new T3.CircleGeometry(z[2], 40); } else { g = new T3.PlaneGeometry(z[2], z[3]); } const me = new T3.Mesh(g, m); me.rotation.x = -Math.PI / 2; me.position.set(z.length === 3 ? X(z[0]) : X(z[0] + z[2] / 2), y, z.length === 3 ? Z(z[1]) : Z(z[1] + z[3] / 2)); me.receiveShadow = true; return me; }
   const rngS = seed => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
   function buildHole() {
-    const T = G.three, T3 = T.T3, v = G.v, h = curHole(), S = sty(), key = v.course + ':' + v.hole + ':' + (v.fl || '');
+    const T = G.three, T3 = T.T3, v = G.v, h = curH(), S = sty(), key = v.course + ':' + v.hole + ':' + (v.fl || '') + ':' + JSON.stringify(v.extras || []);
     if (T.holeKey === key) return; T.holeKey = key;
     if (T.hole) { T.scene.remove(T.hole); T.hole.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     const grp = new T3.Group(); T.hole = grp; T.scene.add(grp); T.dyn = { mills: [], movers: [], tele: [], water: [], slopes: [], flag: null, cupRing: null };
@@ -177,7 +179,8 @@
     const side = new T3.MeshStandardMaterial({ color: S.wall, roughness: 0.8 });
     const shp = shapeOf(T3, h.poly); for (const g of h.gaps || []) shp.holes.push(shapeOf(T3, [[g[0], g[1]], [g[0] + g[2], g[1]], [g[0] + g[2], g[1] + g[3]], [g[0], g[1] + g[3]]]));
     const plat = new T3.Mesh(new T3.ExtrudeGeometry(shp, { depth: 14, bevelEnabled: false }), [top, side]); plat.rotation.x = Math.PI / 2; plat.receiveShadow = true; grp.add(plat);
-    for (const g of h.gaps || []) { const ab = new T3.Mesh(new T3.BoxGeometry(g[2], 120, g[3]), new T3.MeshStandardMaterial({ color: '#1a2230', side: T3.BackSide })); ab.position.set(X(g[0] + g[2] / 2), -74, Z(g[1] + g[3] / 2)); grp.add(ab); }
+    for (const g of h.gaps || []) { const ab = new T3.Mesh(new T3.BoxGeometry(g[2], 120, g[3]), new T3.MeshStandardMaterial({ color: '#1a2230', side: T3.BackSide })); ab.position.set(X(g[0] + g[2] / 2), -74, Z(g[1] + g[3] / 2)); grp.add(ab);
+      const fl = new T3.Mesh(new T3.PlaneGeometry(g[2], g[3]), new T3.MeshBasicMaterial({ map: canvasTex(4, 64, (c, w, hh) => { const gr = c.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#05070d'); gr.addColorStop(1, '#141b2a'); c.fillStyle = gr; c.fillRect(0, 0, w, hh); }) })); fl.rotation.x = -Math.PI / 2; fl.position.set(X(g[0] + g[2] / 2), -13.6, Z(g[1] + g[3] / 2)); grp.add(fl); }
     const sideM = new T3.MeshStandardMaterial({ color: S.wall, roughness: 0.85 });
     const topHi = top.clone(); topHi.color = new T3.Color('#f2fff0'); for (const pl of h.plats || []) { const m = new T3.Mesh(new T3.ExtrudeGeometry(shapeOf(T3, pl.p), { depth: pl.z + 14, bevelEnabled: false }), [pl.z > 0 ? topHi : top, sideM]); m.rotation.x = Math.PI / 2; m.position.y = pl.z; m.receiveShadow = m.castShadow = true; grp.add(m); }
     for (const rp of h.ramps || []) grp.add(rampMesh(T3, rp, top, sideM));
@@ -199,12 +202,13 @@
       t.center.set(0.5, 0.5); t.rotation = -ang; t.repeat.set(z[2] / 40, z[3] / 40); const m = zoneMesh(T3, z, 0.3, new T3.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.6, depthWrite: false })); grp.add(m); T.dyn.slopes.push({ t, ux: Math.cos(ang), uy: Math.sin(ang) }); }
     // Blöcke
     const blkM = new T3.MeshStandardMaterial({ color: S.block, roughness: 0.7, emissive: S.glow ? S.block : '#000', emissiveIntensity: S.glow ? 0.3 : 0 });
-    for (const b of h.blocks) { const m = new T3.Mesh(new T3.ExtrudeGeometry(shapeOf(T3, b), { depth: 12, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 1 }), blkM); m.rotation.x = -Math.PI / 2; m.scale.z = 1; m.position.y = 0; m.castShadow = m.receiveShadow = true;
+    const islM = new T3.MeshStandardMaterial({ color: S.wall2, roughness: 0.6, emissive: S.glow || S.lava ? S.cap : '#000', emissiveIntensity: S.glow || S.lava ? 0.15 : 0 });
+    for (const b of h.blocks) { const bb2 = M.bbox(b), big = (bb2.x1 - bb2.x0) * (bb2.y1 - bb2.y0) > 3000; const m = new T3.Mesh(new T3.ExtrudeGeometry(shapeOf(T3, b), { depth: big ? 24 : 12, bevelEnabled: true, bevelSize: 1, bevelThickness: 1, bevelSegments: 1 }), big ? islM : blkM); m.rotation.x = -Math.PI / 2; m.scale.z = 1; m.position.y = Math.max(0, gz(h, (bb2.x0 + bb2.x1) / 2, (bb2.y0 + bb2.y1) / 2)); m.castShadow = m.receiveShadow = true;
       m.geometry.scale(1, -1, 1); grp.add(m); }
     // Pilze / Bumper
     for (const b of h.bump) grp.add(bumper(T3, S, b));
     // Windmühlen
-    for (const ml of h.mills) { const g = new T3.Group(); g.position.set(X(ml.x), 0, Z(ml.y)); const hub = new T3.Mesh(new T3.CylinderGeometry(7, 8, 22, 16), new T3.MeshStandardMaterial({ color: S.millC, roughness: 0.6 })); hub.position.y = 11; hub.castShadow = true; g.add(hub);
+    for (const ml of h.mills) { const g = new T3.Group(); g.position.set(X(ml.x), Math.max(0, gz(h, ml.x, ml.y)), Z(ml.y)); const hub = new T3.Mesh(new T3.CylinderGeometry(7, 8, 22, 16), new T3.MeshStandardMaterial({ color: S.millC, roughness: 0.6 })); hub.position.y = 11; hub.castShadow = true; g.add(hub);
       const cap = new T3.Mesh(new T3.ConeGeometry(10, 12, 16), new T3.MeshStandardMaterial({ color: S.lava ? '#ff6a2a' : S.bumpC, emissive: S.lava || S.glow ? S.bumpC : '#000', emissiveIntensity: 0.5 })); cap.position.y = 28; cap.castShadow = true; g.add(cap);
       const rot = new T3.Group(); rot.position.y = 6; for (let k = 0; k < ml.n; k++) { const bl = new T3.Mesh(new T3.BoxGeometry(ml.len, 6, 5), new T3.MeshStandardMaterial({ color: S.lava ? '#3a2a26' : '#f4ede1', roughness: 0.5 })); bl.position.x = ml.len / 2; const arm = new T3.Group(); arm.rotation.y = -k * 2 * Math.PI / ml.n; bl.castShadow = true; arm.add(bl); rot.add(arm); }
       g.add(rot); grp.add(g); T.dyn.mills.push({ m: ml, rot }); }
@@ -213,6 +217,15 @@
     // Teleporter
     for (const tp of h.tele) for (const [p, col] of [[tp.a, '#c9a6ff'], [tp.b, '#7af0ff']]) { const g = new T3.Group(); g.position.set(X(p[0]), 0.5, Z(p[1])); const disc = new T3.Mesh(new T3.CircleGeometry(12, 32), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; g.add(disc);
       for (let k = 0; k < 3; k++) { const ring = new T3.Mesh(new T3.TorusGeometry(12 - k * 3, 0.8, 8, 32), new T3.MeshBasicMaterial({ color: col })); ring.rotation.x = Math.PI / 2; ring.position.y = 2 + k * 5; g.add(ring); } grp.add(g); T.dyn.tele.push(g); }
+    // Röhren: Eingang, gläserner Bogen zu jedem Ausgang
+    for (const tb of h.tubes || []) { const az = gz(h, tb.a[0], tb.a[1]), pipeM = new T3.MeshStandardMaterial({ color: S.glow ? '#3ff0ff' : '#8fd0ff', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.45, emissive: S.glow ? '#1a8aa0' : '#000' }), rimM = new T3.MeshStandardMaterial({ color: '#ff8a3a', roughness: 0.4 });
+      const ent = new T3.Mesh(new T3.TorusGeometry(15, 3.5, 10, 28), rimM); ent.rotation.x = Math.PI / 2; ent.position.set(X(tb.a[0]), az + 1, Z(tb.a[1])); grp.add(ent);
+      const hole = new T3.Mesh(new T3.CircleGeometry(14, 28), new T3.MeshBasicMaterial({ color: '#0a0a12' })); hole.rotation.x = -Math.PI / 2; hole.position.set(X(tb.a[0]), az + 0.5, Z(tb.a[1])); grp.add(hole);
+      tb.outs.forEach((o, k) => { const oz = gz(h, o[0], o[1]), mid = [(tb.a[0] + o[0]) / 2, (tb.a[1] + o[1]) / 2], top = Math.max(az, oz) + 45 + k * 12;
+        const curve = new T3.CatmullRomCurve3([new T3.Vector3(X(tb.a[0]), az + 2, Z(tb.a[1])), new T3.Vector3(X(tb.a[0]), az + 30, Z(tb.a[1])), new T3.Vector3(X(mid[0]), top, Z(mid[1])), new T3.Vector3(X(o[0] - Math.cos(o[2]) * 30), oz + 24, Z(o[1] - Math.sin(o[2]) * 30)), new T3.Vector3(X(o[0]), oz + 7, Z(o[1]))]);
+        grp.add(new T3.Mesh(new T3.TubeGeometry(curve, 40, 7, 10, false), pipeM));
+        const mouth = new T3.Mesh(new T3.TorusGeometry(8, 2.2, 8, 20), rimM); mouth.position.set(X(o[0]), oz + 7, Z(o[1])); mouth.lookAt(X(o[0] + Math.cos(o[2]) * 10), oz + 7, Z(o[1] + Math.sin(o[2]) * 10)); grp.add(mouth);
+        const tag = tagSprite(T3, ['🐢 langsam', '🐇 mittel', '🚀 schnell'][Math.min(2, k)], false); tag.scale.set(30, 7.5, 1); tag.position.set(X(o[0]), oz + 22, Z(o[1])); grp.add(tag); }); }
     // Chaos: von Spielern gesetzte Fähigkeiten
     T.dyn.extras = []; for (const e of v.extras || []) { const o = extraMesh(T3, e, S); if (o) { grp.add(o); T.dyn.extras.push(o); } }
     T.exKey = JSON.stringify(v.extras || []);
@@ -225,13 +238,14 @@
     const tee = new T3.Mesh(new T3.CircleGeometry(10, 24), new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35 })); tee.rotation.x = -Math.PI / 2; tee.position.set(X(h.start[0]), gz(h, h.start[0], h.start[1]) + 0.3, Z(h.start[1])); grp.add(tee);
     // Deko rund um die Bahn
     const R = rngS(v.hole * 131 + v.course.length * 7 + 3); let placed = 0;
-    for (let k = 0; k < 400 && placed < 70; k++) { const x = -240 + R() * 880, y = -260 + R() * 1120; if (x > -30 && x < 430 && y > -30 && y < 630 && (M.inPoly(h.poly, x, y) || near(h.poly, x, y, 40))) continue; { const dx0 = h.start[0] - h.cup[0], dy0 = h.start[1] - h.cup[1], L0 = Math.hypot(dx0, dy0) || 1, ux0 = dx0 / L0, uy0 = dy0 / L0, rx = x - h.start[0], ry = y - h.start[1], fw = rx * ux0 + ry * uy0, lat = Math.abs(-rx * uy0 + ry * ux0); if (fw > 0 && fw < 700 && lat < 150 + fw * 0.5) continue; } /* nichts zwischen Kamera und Bahn */ const kind = S.props[Math.floor(R() * S.props.length)], o = prop(T3, kind, R, S); if (!o) continue; o.position.set(X(x), -14, Z(y)); o.rotation.y = R() * 6.28; const sc = 0.8 + R() * 0.6; o.scale.setScalar(sc); grp.add(o); placed++; }
+    const bbP = M.bbox(h.poly); for (let k = 0; k < 500 && placed < (h.big ? 110 : 70); k++) { const x = bbP.x0 - 260 + R() * (bbP.x1 - bbP.x0 + 520), y = bbP.y0 - 260 + R() * (bbP.y1 - bbP.y0 + 520); if (M.inPoly(h.poly, x, y) || near(h.poly, x, y, 40)) continue; { const dx0 = h.start[0] - h.cup[0], dy0 = h.start[1] - h.cup[1], L0 = Math.hypot(dx0, dy0) || 1, ux0 = dx0 / L0, uy0 = dy0 / L0, rx = x - h.start[0], ry = y - h.start[1], fw = rx * ux0 + ry * uy0, lat = Math.abs(-rx * uy0 + ry * ux0); if (fw > 0 && fw < 700 && lat < 150 + fw * 0.5) continue; } /* nichts zwischen Kamera und Bahn */ const kind = S.props[Math.floor(R() * S.props.length)], o = prop(T3, kind, R, S); if (!o) continue; o.position.set(X(x), -14, Z(y)); o.rotation.y = R() * 6.28; const sc = 0.8 + R() * 0.6; o.scale.setScalar(sc); grp.add(o); placed++; }
     // Ziel-Hilfe
     const arrow = new T3.Mesh(new T3.PlaneGeometry(1, 6), new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false })); arrow.rotation.x = -Math.PI / 2; arrow.visible = false; grp.add(arrow); T.dyn.arrow = arrow;
     const ring = new T3.Mesh(new T3.RingGeometry(9, 11.5, 32), new T3.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; grp.add(ring); T.dyn.ring = ring;
     // Kamera für die Übersicht
     let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; for (const p of h.poly) { mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); }
     T.bbox = { cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2, w: mxx - mnx, h: mxy - mny };
+    { const ext = Math.max(T.bbox.w, T.bbox.h) / 2 + 160, sc = T.sun.shadow.camera; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); T.sun.target.position.set(X(T.bbox.cx), 0, Z(T.bbox.cy)); T.sun.position.set(X(T.bbox.cx) - 260, 560, Z(T.bbox.cy) + 300); }
     G.orb = 0; G.zoom = 1; T.snap = true;
   }
   const curH = () => M.withExtras(curHole(), G.v ? G.v.extras : []);
@@ -252,22 +266,27 @@
   let _stripe = null; const stripeTex = () => _stripe || (_stripe = canvasTex(64, 64, (c, w, hh) => { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 6; for (let k = -2; k < 4; k++) { c.beginPath(); c.moveTo(k * 24, 0); c.lineTo(k * 24 + 64, 64); c.stroke(); } }, true));
   function extraMesh(T3, e, S) {
     const g = new T3.Group(), h = curHole(); g.position.set(X(e.x), gz(h, e.x, e.y), Z(e.y));
-    const add = (geo, m, y) => { const me = new T3.Mesh(geo, m); me.position.y = y || 0; g.add(me); return me; };
-    if (e.k === 'loch') { const d = add(new T3.CircleGeometry(16, 40), new T3.MeshBasicMaterial({ color: '#000000' }), 0.4); d.rotation.x = -Math.PI / 2;
-      for (let k = 0; k < 4; k++) { const r = add(new T3.RingGeometry(18 + k * 9, 20 + k * 9, 48), new T3.MeshBasicMaterial({ color: k % 2 ? '#7a3dff' : '#c09aff', transparent: true, opacity: 0.55 - k * 0.1, depthWrite: false }), 0.45); r.rotation.x = -Math.PI / 2; }
-      g.userData.spin = 3; }
-    else if (e.k === 'tornado') { for (let k = 0; k < 6; k++) { const c = add(new T3.CylinderGeometry(6 + k * 4.5, 4 + k * 4.5, 7, 16, 1, true), new T3.MeshStandardMaterial({ color: '#dfe8f0', transparent: true, opacity: 0.45, side: T3.DoubleSide, depthWrite: false }), 4 + k * 7); c.userData.wob = k; } g.userData.spin = 6; }
-    else if (e.k === 'boost') { const pad = add(new T3.CircleGeometry(20, 32), new T3.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ffb000', emissiveIntensity: 0.7 }), 0.4); pad.rotation.x = -Math.PI / 2;
-      const ar = add(new T3.PlaneGeometry(26, 26), new T3.MeshBasicMaterial({ map: canvasTex(64, 64, (c) => { c.fillStyle = '#ff5a00'; c.beginPath(); c.moveTo(14, 18); c.lineTo(34, 32); c.lineTo(14, 46); c.lineTo(22, 32); c.closePath(); c.fill(); c.beginPath(); c.moveTo(32, 18); c.lineTo(52, 32); c.lineTo(32, 46); c.lineTo(40, 32); c.closePath(); c.fill(); }), transparent: true, depthWrite: false }), 0.6); ar.rotation.x = -Math.PI / 2; ar.rotation.z = -(e.a || 0); g.userData.pulse = pad; }
-    else if (e.k === 'mauer') { const w = add(new T3.BoxGeometry(60, 12, 10), new T3.MeshStandardMaterial({ color: '#b5543a', roughness: 0.8 }), 6); w.rotation.y = -(e.a || 0); w.castShadow = true; }
-    else if (e.k === 'schleim') { const s = add(new T3.SphereGeometry(26, 24, 10, 0, 6.3, 0, 1.2), new T3.MeshStandardMaterial({ color: '#5dff6a', roughness: 0.15, transparent: true, opacity: 0.8 }), -18); s.scale.y = 0.9; }
-    else if (e.k === 'pilz') { const b = bumper(T3, STY.garten, [0, 0, 13]); b.position.set(0, 0, 0); b.children.forEach(o => (o.material = o.material.clone())); g.add(b); }
+    const add = (geo, m, y) => { const me = new T3.Mesh(geo, m); me.position.y = y || 0; g.add(me); return me; }, flat = (geo, m, y) => { const me = add(geo, m, y); me.rotation.x = -Math.PI / 2; return me; };
+    const rings = (cols, n, r0, dr) => { for (let k = 0; k < n; k++) flat(new T3.RingGeometry(r0 + k * dr, r0 + k * dr + 2, 48), new T3.MeshBasicMaterial({ color: cols[k % cols.length], transparent: true, opacity: 0.6 - k * 0.1, depthWrite: false }), 0.45); };
+    const arrow = (col, sc) => { const a = flat(new T3.PlaneGeometry(26 * sc, 26 * sc), new T3.MeshBasicMaterial({ map: canvasTex(64, 64, c => { c.fillStyle = col; for (const o of [0, 18]) { c.beginPath(); c.moveTo(14 + o, 18); c.lineTo(34 + o, 32); c.lineTo(14 + o, 46); c.lineTo(22 + o, 32); c.closePath(); c.fill(); } }), transparent: true, depthWrite: false }), 0.6); a.rotation.z = -(e.a || 0); return a; };
+    if (e.k === 'loch') { flat(new T3.CircleGeometry(16, 40), new T3.MeshBasicMaterial({ color: '#000000' }), 0.4); rings(['#7a3dff', '#c09aff'], 4, 18, 9); g.userData.spin = 3; }
+    else if (e.k === 'tornado') { for (let k = 0; k < 6; k++) add(new T3.CylinderGeometry(6 + k * 4.5, 4 + k * 4.5, 7, 16, 1, true), new T3.MeshStandardMaterial({ color: '#dfe8f0', transparent: true, opacity: 0.45, side: T3.DoubleSide, depthWrite: false }), 4 + k * 7); g.userData.spin = 6; }
+    else if (e.k === 'boost') { g.userData.pulse = flat(new T3.CircleGeometry(20, 32), new T3.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ffb000', emissiveIntensity: 0.7 }), 0.4); arrow('#ff5a00', 1); }
+    else if (e.k === 'wind') { flat(new T3.CircleGeometry(46, 40), new T3.MeshBasicMaterial({ color: '#cfefff', transparent: true, opacity: 0.18, depthWrite: false }), 0.35); arrow('#ffffff', 2.4); }
+    else if (e.k === 'magnet') { rings(['#ff4d4d', '#4d7aff'], 5, 14, 14); const m = add(new T3.TorusGeometry(8, 3, 8, 16, Math.PI), new T3.MeshStandardMaterial({ color: '#e5484d', metalness: 0.5, roughness: 0.3 }), 12); m.rotation.z = Math.PI; g.userData.spin = 1; }
+    else if (e.k === 'abstoss') { const d = add(new T3.SphereGeometry(48, 24, 12, 0, 6.3, 0, 1.3), new T3.MeshBasicMaterial({ color: '#7ad7ff', transparent: true, opacity: 0.18, depthWrite: false }), -10); g.userData.pulse2 = d; }
+    else if (e.k === 'portal') { rings(['#ff7af0', '#7af0ff'], 3, 10, 5); g.userData.spin = 4; if (e.b) { const o = new T3.Group(); o.position.set(X(e.b[0]) - X(e.x), gz(h, e.b[0], e.b[1]) - gz(h, e.x, e.y), Z(e.b[1]) - Z(e.y)); const r = new T3.Mesh(new T3.RingGeometry(10, 14, 32), new T3.MeshBasicMaterial({ color: '#7af0ff', transparent: true, opacity: 0.7, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.5; o.add(r); g.add(o); } }
+    else if (e.k === 'treibsand') { rings(['#b08a4a', '#8a6a3a'], 3, 8, 8); g.userData.spin = -1.5; }
+    else if (e.k === 'turbo') { const t = add(new T3.TorusGeometry(20, 3, 10, 32), new T3.MeshStandardMaterial({ color: '#ff6a1a', emissive: '#ff4a00', emissiveIntensity: 0.9 }), 1.5); t.rotation.x = Math.PI / 2; g.userData.pulse = t; }
+    else if (e.k === 'bombe') { add(new T3.SphereGeometry(9, 16, 12), new T3.MeshStandardMaterial({ color: '#222', roughness: 0.4, metalness: 0.3 }), 9); add(new T3.CylinderGeometry(1, 1, 7, 6), new T3.MeshStandardMaterial({ color: '#c9a26a' }), 20); g.userData.pulse = add(new T3.SphereGeometry(2.2, 8, 6), new T3.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ff8a00', emissiveIntensity: 1 }), 24); rings(['#ff5a1f'], 1, 33, 0); }
+    else if (e.k === 'gummi') { const w = add(new T3.BoxGeometry(62, 13, 9), new T3.MeshStandardMaterial({ color: '#ff5fa2', roughness: 0.3, emissive: '#ff2a7a', emissiveIntensity: 0.25 }), 6); w.rotation.y = -(e.a || 0); }
+    else if (e.k === 'riesenpilz' || e.k === 'pilz') { /* zeichnet die Bahn als Bumper */ }
     const tag = tagSprite(T3, (M.ITEMS[e.k] ? M.ITEMS[e.k].e + ' ' : '') + (e.by || ''), false); tag.scale.set(34, 8.5, 1); tag.position.y = 30; tag.material.opacity = 0.8; g.add(tag);
     return g;
   }
   function near(P, x, y, d) { for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; let u = ((x - a[0]) * dx + (y - a[1]) * dy) / L; u = Math.max(0, Math.min(1, u)); if (Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u) < d) return true; } return false; }
   function bumper(T3, S, b) {
-    const g = new T3.Group(); g.position.set(X(b[0]), 0, Z(b[1])); const r = b[2];
+    const g = new T3.Group(); g.position.set(X(b[0]), Math.max(0, gz(curHole(), b[0], b[1])), Z(b[1])); const r = b[2];
     if (STY.eis === S) { const s1 = new T3.Mesh(new T3.SphereGeometry(r, 20, 14), new T3.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 })); s1.position.y = r * 0.8; const s2 = new T3.Mesh(new T3.SphereGeometry(r * 0.65, 18, 12), s1.material); s2.position.y = r * 1.9; const nose = new T3.Mesh(new T3.ConeGeometry(1.4, 6, 8), new T3.MeshStandardMaterial({ color: '#ff8a1f' })); nose.rotation.z = -Math.PI / 2; nose.position.set(r * 0.65, r * 1.9, 0); s1.castShadow = s2.castShadow = true; g.add(s1, s2, nose); return g; }
     const stem = new T3.Mesh(new T3.CylinderGeometry(r * 0.55, r * 0.7, 8, 16), new T3.MeshStandardMaterial({ color: S.glow ? '#2a1a6a' : '#f4ede1', roughness: 0.7 })); stem.position.y = 4; stem.castShadow = true;
     const cap = new T3.Mesh(new T3.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new T3.MeshStandardMaterial({ color: S.bumpC, roughness: 0.4, emissive: S.glow || S.lava ? S.bumpC : '#000', emissiveIntensity: 0.45 })); cap.position.y = 7; cap.castShadow = true; g.add(stem, cap);
@@ -325,7 +344,7 @@
     el.addEventListener('pointerdown', e => {
       el.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
       if (P.size === 2) { G.aim = null; const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: G.zoom }; orbit = null; return; }
-      if (G.v && G.v.phase === 'build' && G.place) { const g = groundAt(e.clientX, e.clientY); if (g) { const h = curHole(); G.place.x = Math.round(g[0]); G.place.y = Math.round(g[1]); if (G.place.a == null) G.place.a = Math.atan2(h.cup[1] - g[1], h.cup[0] - g[0]); placePreview(); buildPanel(document.getElementById('stage') || document.body, G.v); } return; }
+      if (G.v && G.v.phase === 'play' && G.place) { const g = groundAt(e.clientX, e.clientY); if (g) { const h = curHole(); G.place.x = Math.round(g[0]); G.place.y = Math.round(g[1]); if (G.place.a == null) G.place.a = Math.atan2(h.cup[1] - g[1], h.cup[0] - g[0]); placePreview(); buildPanel(document.getElementById('stage') || document.body, G.v); } return; }
       const me = myBall(), pos = me ? ballPosNow(G.v.me) : null;
       if (pos && canShoot()) { const [sx, sy] = screenOf(pos[0], pos[1]), g = groundAt(e.clientX, e.clientY); if (Math.hypot(sx - e.clientX, sy - e.clientY) < 80 || (g && Math.hypot(g[0] - pos[0], g[1] - pos[1]) < 40)) { const r = el.getBoundingClientRect(); G.aim = { id: e.pointerId, bx: pos[0], by: pos[1], ang: null, px0: e.clientX, py0: e.clientY, px: e.clientX, py: e.clientY, full: Math.max(110, Math.min(r.width, r.height) * 0.42), camAng: G.camAng }; return; } }
       orbit = { x: e.clientX, y: e.clientY, o: G.orb, z: G.zoom };
@@ -384,11 +403,11 @@
   function loop() { if (raf) return; const go = () => { raf = null; if (!room || room.game !== 'minigolf' || !G.three || !G.three.r.domElement.isConnected) { if (G.three && !G.three.r.domElement.isConnected) { G.three.r.dispose(); G.three = null; } return; } frame(); raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go); }
   function frame() {
     const T = G.three, T3 = T.T3, v = G.v; if (!v) return;
-    if (T.exKey != null && T.exKey !== JSON.stringify(v.extras || [])) T.holeKey = ''; buildHole(); syncBalls();
-    for (const o of T.dyn.extras || []) { if (o.userData.spin) o.rotation.y += 0.016 * o.userData.spin; if (o.userData.pulse) o.userData.pulse.material.emissiveIntensity = 0.5 + Math.sin(performance.now() / 160) * 0.3; }
+    buildHole(); syncBalls();
+    for (const o of T.dyn.extras || []) { if (o.userData.spin) o.rotation.y += 0.016 * o.userData.spin; if (o.userData.pulse) o.userData.pulse.material.emissiveIntensity = 0.5 + Math.sin(performance.now() / 160) * 0.3; if (o.userData.pulse2) o.userData.pulse2.scale.setScalar(1 + Math.sin(performance.now() / 300) * 0.05); }
     const now = performance.now(), t = v.el / 1000 + (Date.now() - G.vAt) / 1000, h = curHole();
     for (const d of T.dyn.mills) d.rot.rotation.y = -M.millAng(d.m, t);
-    for (const d of T.dyn.movers) { const [ox, oy] = M.moverAt(d.m, t); d.mesh.position.set(X(d.m.r[0] + ox + d.m.r[2] / 2), 5.5, Z(d.m.r[1] + oy + d.m.r[3] / 2)); }
+    for (const d of T.dyn.movers) { const [ox, oy] = M.moverAt(d.m, t), mx = d.m.r[0] + ox + d.m.r[2] / 2, my = d.m.r[1] + oy + d.m.r[3] / 2; d.mesh.position.set(X(mx), 5.5 + Math.max(0, gz(h, mx, my)), Z(my)); }
     for (const g of T.dyn.tele) g.rotation.y = t * 2;
     for (const s of T.dyn.slopes) { s.t.offset.x = -(t * 0.6) % 1; }
     for (const m of T.dyn.water) m.material.emissiveIntensity = (sty().lava ? 0.8 : 0.35) + Math.sin(t * 2) * 0.15;
@@ -417,7 +436,7 @@
     if (G.cam === 'ball' && mine) { const ang = G.aim && G.aim.camAng != null ? G.aim.camAng : Math.atan2(h.cup[1] - mine[1], h.cup[0] - mine[0]) + G.orb; G.camAng = ang; /* beim Zielen bleibt die Kamera stehen */ const d = 150 * G.zoom; look = new T3.Vector3(X(mine[0]) + Math.cos(ang) * 60, 0, Z(mine[1]) + Math.sin(ang) * 60); pos = new T3.Vector3(X(mine[0]) - Math.cos(ang) * d, 85 * G.zoom + 20, Z(mine[1]) - Math.sin(ang) * d); }
     else { // Übersicht: vom Abschlag aus Richtung Loch, so weit weg, dass die ganze Bahn passt
       const base = Math.atan2(h.cup[1] - h.start[1], h.cup[0] - h.start[0]), ang = base + G.orb, span = Math.max(B0.h * Math.abs(Math.sin(base)) + B0.w * Math.abs(Math.cos(base)), (B0.w * Math.abs(Math.sin(base)) + B0.h * Math.abs(Math.cos(base))) / Math.max(0.6, aspect));
-      const d = (span * 0.78 + 190) * G.zoom; const flat = h.h3d ? 0.62 : 1; look = new T3.Vector3(X(B0.cx), h.h3d ? 6 : 0, Z(B0.cy)); pos = new T3.Vector3(look.x - Math.cos(ang) * d * (h.h3d ? 0.95 : 0.75), d * 0.95 * flat, look.z - Math.sin(ang) * d * (h.h3d ? 0.95 : 0.75)); }
+      const d = (span * 0.78 + 190) * G.zoom; const flat = h.big ? 0.85 : h.h3d ? 0.62 : 1; look = new T3.Vector3(X(B0.cx), h.h3d ? 6 : 0, Z(B0.cy)); pos = new T3.Vector3(look.x - Math.cos(ang) * d * (h.h3d ? 0.95 : 0.75), d * 0.95 * flat, look.z - Math.sin(ang) * d * (h.h3d ? 0.95 : 0.75)); }
     if (T.snap) { T.camPos.copy(pos); T.camLook.copy(look); T.snap = false; } else { T.camPos.lerp(pos, 0.08); T.camLook.lerp(look, 0.1); }
     T.cam.position.copy(T.camPos); T.cam.lookAt(T.camLook);
     T.r.render(T.scene, T.cam);
@@ -437,33 +456,31 @@
     if (fresh) { G.id = room.id; G.anim = {}; G.hole = -1; G.ovKey = ''; build(stage); }
     if (v.hole !== G.hole || (G.lastPhase === 'build' && v.phase === 'play')) { if (v.hole !== G.hole) { G.anim = {}; G.pend = 0; G.aim = null; G.place = null; } G.hole = v.hole; if (v.phase === 'play' || v.phase === 'build') banner(); if (G.three) placePreview(); }
     G.lastPhase = v.phase;
-    const h = curHole(), me = myBall(), A = AREAS[v.course] || AREAS.garten, HL = holes();
+    const h = curHole(), me = myBall(), A = AREAS[baseC(v.course)] || AREAS.garten, HL = holes();
     stage.querySelector('[data-mghud]').innerHTML = `<span>${A.e} Bahn ${v.hole + 1}/${HL.length} · <b>${esc(h.name)}</b> · Par ${h.par}${v.mode === 'chaos' ? ' · 🌀 Chaos' : ''}</span><span>${me ? `Schlag ${me.s}` : '👀 Zuschauer'}</span><span class="cd" data-mgcd></span>`;
     stage.querySelector('[data-mgchips]').innerHTML = v.balls.map((b, i) => `<span class="${i === v.me ? 'me' : ''} ${b.off ? 'off' : ''} ${b.in ? 'in' : ''}" style="--c:${b.c}"><i></i>${esc(b.n)}${i === v.me ? ' (du)' : ''} · ${b.in ? '✓' : b.done ? '✗' : '⛳'} ${b.s} · Σ ${b.tot}</span>`).join('');
-    stage.querySelector('[data-mgtip]').textContent = v.me < 0 ? `Du schaust zu – ${A.n}` : v.phase === 'build' ? 'Chaos-Modus: Jeder darf jetzt eine Fähigkeit auf die Bahn setzen – um anderen zu schaden oder sich selbst zu helfen.' : v.phase !== 'play' ? '' : me.in ? 'Eingelocht! Warte, bis die anderen fertig sind.' : me.done ? 'Maximum erreicht (8 Schläge) – warte auf die anderen.'
+    stage.querySelector('[data-mgtip]').textContent = v.me < 0 ? `Du schaust zu – ${A.n}` : v.mode === 'chaos' && v.phase === 'play' && !me.done ? 'Chaos: Oben deine Fähigkeiten – jede kannst du pro Bahn einmal jederzeit setzen. Alle 3 Bahnen kommt eine neue dazu.' : v.phase !== 'play' ? '' : me.in ? 'Eingelocht! Warte, bis die anderen fertig sind.' : me.done ? 'Maximum erreicht (8 Schläge) – warte auf die anderen.'
       : 'Tippe auf deinen Ball und zieh nach hinten (wie eine Schleuder). Daneben wischen dreht die Kamera, zwei Finger zoomen.';
     stage.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam));
     overlay(stage, v); buildPanel(stage, v);
     const ag = stage.querySelector('[data-mgagain]');
-    ag.innerHTML = v.phase === 'end' ? `<div style="text-align:center">${isHost() ? `<div style="margin-bottom:8px">${modeBtns()}</div><div class="mg-areas" style="margin-bottom:8px">${areaBtns()}</div><button class="btn" data-mgstart="1">Neue Runde</button>` : `<p class="note">${esc(nameOf(room.host))} kann eine neue Runde starten.</p>`}</div>` : '';
+    ag.innerHTML = v.phase === 'end' ? `<div style="text-align:center">${isHost() ? `<div style="margin-bottom:8px">${modeBtns()}</div><div style="margin-bottom:8px">${sizeBtns()}</div><div class="mg-areas" style="margin-bottom:8px">${areaBtns()}</div><button class="btn" data-mgstart="1">Neue Runde</button>` : `<p class="note">${esc(nameOf(room.host))} kann eine neue Runde starten.</p>`}</div>` : '';
     size(); if (G.three) loop();
   }
-  function buildPanel(stage, v) {
+  function buildPanel(stage, v) { // Chaos: Fähigkeiten-Leiste während der Bahn – jede Fähigkeit einmal pro Bahn
     const box = stage.querySelector('[data-mgcv]'); let el = box.querySelector('.mg-build');
-    if (v.phase !== 'build' || v.me < 0) { if (el) el.remove(); G.place = null; return; }
+    if (v.mode !== 'chaos' || v.phase !== 'play' || v.me < 0 || !(v.inv || []).length) { if (el) el.remove(); if (G.place) { G.place = null; placePreview(); } return; }
     if (!el) { el = document.createElement('div'); el.className = 'mg-build'; box.appendChild(el); }
-    const key = JSON.stringify([v.inv, v.placed, G.place && G.place.k, G.place && G.place.x != null]); if (el.dataset.k === key) return; el.dataset.k = key;
-    if (v.placed || !v.inv.length) { el.innerHTML = `<b>🛠 Bauphase</b><small>${v.placed ? '✅ Gesetzt!' : 'Du hast gerade keine Fähigkeit.'} Warte auf die anderen … <span data-mgcdb></span></small>`; return; }
+    const used = v.used || [], key = JSON.stringify([v.inv, used, G.place && G.place.k, G.place && G.place.x != null]); if (el.dataset.k === key) return; el.dataset.k = key;
     const it = G.place && M.ITEMS[G.place.k];
-    el.innerHTML = `<b>🛠 Bauphase – setze eine Fähigkeit auf die Bahn</b><div class="its">${v.inv.map(k => `<button class="${G.place && G.place.k === k ? 'on' : ''}" data-mgit="${k}">${M.ITEMS[k].e} ${M.ITEMS[k].n}</button>`).join('')}</div>
-      <small>${it ? (G.place.x == null ? `Tippe auf die Bahn, wo ${it.n} hin soll. ${it.d}` : it.d) : 'Wähle eine Fähigkeit aus. Nicht zu nah ans Loch!'}</small>
-      <div class="ctl">${it && G.place.x != null && (G.place.k === 'boost' || G.place.k === 'mauer') ? '<button data-mgrot="-1">↺ Drehen</button><button data-mgrot="1">↻ Drehen</button>' : ''}${it && G.place.x != null ? '<button class="ok" data-mgput="1">✅ Setzen</button>' : ''}<button data-mgskip="1">Diesmal nichts</button></div>`;
+    el.innerHTML = `<div class="its">${v.inv.map(k => `<button class="${G.place && G.place.k === k ? 'on' : ''}" data-mgit="${k}" ${used.includes(k) ? 'disabled style="opacity:.35"' : ''} title="${esc(M.ITEMS[k].n)}">${M.ITEMS[k].e}<span class="nm"> ${M.ITEMS[k].n}</span></button>`).join('')}</div>
+      ${it ? `<small>${G.place.x == null ? `Tippe auf die Bahn: ${esc(it.n)} – ${esc(it.d)}` : esc(it.d)}</small><div class="ctl">${G.place.x != null && it.rot ? '<button data-mgrot="-1">↺</button><button data-mgrot="1">↻</button>' : ''}${G.place.x != null ? '<button class="ok" data-mgput="1">✅ Setzen</button>' : ''}<button data-mgcancel="1">✕</button></div>` : ''}`;
   }
   function placePreview() {
     const T = G.three; if (!T) return; if (T.prev) { T.scene.remove(T.prev); T.prev = null; }
     if (!G.place || G.place.x == null) return; const o = extraMesh(T.T3, { k: G.place.k, x: G.place.x, y: G.place.y, a: G.place.a, by: 'Vorschau' }, sty()); o.traverse(m => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = Math.min(m.material.opacity, 0.7); } }); T.prev = o; T.scene.add(o);
   }
-  function banner() { const fx = document.querySelector('[data-mgfx]'); if (!fx || !G.v) return; const h = curHole(), A = AREAS[G.v.course] || AREAS.garten; fx.innerHTML = `<div class="mg-ban"><b>${G.v.phase === 'build' ? '🛠 Bauphase' : 'Bahn ' + (G.v.hole + 1)}</b><small>${A.e} ${esc(A.n)} · ${esc(h.name)} · Par ${h.par}</small></div>`; }
+  function banner() { const fx = document.querySelector('[data-mgfx]'); if (!fx || !G.v) return; const h = curHole(), A = AREAS[baseC(G.v.course)] || AREAS.garten; fx.innerHTML = `<div class="mg-ban"><b>${G.v.phase === 'build' ? '🛠 Bauphase' : 'Bahn ' + (G.v.hole + 1)}</b><small>${A.e} ${esc(A.n)} · ${esc(h.name)} · Par ${h.par}</small></div>`; }
   function pop(txt, bad) { const fx = document.querySelector('[data-mgfx]'); if (!fx) return; const d = document.createElement('div'); d.className = 'mg-pop' + (bad ? ' bad' : ''); d.textContent = txt; fx.appendChild(d); setTimeout(() => d.remove(), 1900); }
   const rel = n => (n > 0 ? '+' + n : n === 0 ? '±0' : String(n));
   function overlay(stage, v) {
@@ -497,24 +514,28 @@
   /* ---------- Lobby: Gebiet wählen ---------- */
   let pickMode = 'klassisch'; try { pickMode = localStorage.getItem('fsg.mgMode') || 'klassisch'; } catch {}
   const modeBtns = () => `<div class="mg-modes"><button class="${pickMode === 'klassisch' ? 'on' : ''}" data-mgmode="klassisch">⛳ Klassisch<small>Ganz normal Minigolf</small></button><button class="${pickMode === 'chaos' ? 'on' : ''}" data-mgmode="chaos">🌀 Chaos <em style="font-style:normal;font-size:10px;background:#ff5fa2;padding:1px 6px;border-radius:99px">TEST</em><small>Alle 3 Bahnen neue Fähigkeiten zum Platzieren</small></button></div>`;
+  let pickSize = 'gross'; try { pickSize = localStorage.getItem('fsg.mgSize') || 'gross'; } catch {}
+  const sizeBtns = () => `<div class="mg-modes"><button class="${pickSize === 'gross' ? 'on' : ''}" data-mgsize="gross">🏞️ Groß<small>Breite Bahnen, mehrere Wege, Höhen, Sprünge, Röhren</small></button><button class="${pickSize === 'klein' ? 'on' : ''}" data-mgsize="klein">🧩 Klein<small>Die bisherigen, kompakten Bahnen</small></button></div>`;
+  const courseKey = () => pickArea + (pickSize === 'gross' && AREAS[pickArea] && !AREAS[pickArea].test ? ':g' : '');
   let pickArea = 'garten'; try { pickArea = localStorage.getItem('fsg.mgArea') || 'garten'; } catch {}
   if (!AREAS[pickArea]) pickArea = 'garten';
   const AREA_BG = { hoch: 'linear-gradient(135deg,#5aa8ff,#4a5a6a)', garten: 'linear-gradient(135deg,#3f9a4a,#1f5a2c)', pirat: 'linear-gradient(135deg,#2a8fbf,#7a4a22)', wueste: 'linear-gradient(135deg,#e0a050,#9a5a24)', eis: 'linear-gradient(135deg,#7fc4ff,#3a6a9a)', all: 'linear-gradient(135deg,#3a1a8a,#0b0820)', vulkan: 'linear-gradient(135deg,#ff6a2a,#3a0a06)' };
   const areaBtns = () => Object.entries(AREAS).map(([k, a]) => `<button class="${k === pickArea ? 'on' : ''}" data-mgarea="${k}" style="background:${AREA_BG[k]}"><em>${a.test ? '🧪 TEST · 9 Bahnen' : '18 Bahnen'}</em><span>${a.e}</span>${esc(a.n)}<small>${esc(a.d)}</small></button>`).join('');
   const lobby = () => `<div class="rt-lobby" style="margin-top:14px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;align-items:center">
-    <b>⛳ Modus</b>${isHost() ? modeBtns() : ''}<b>🗺️ Gebiet</b><div class="mg-areas">${isHost() ? areaBtns() : Object.values(AREAS).map(a => `<button disabled style="opacity:.85;background:#2a2a3a"><span>${a.e}</span>${esc(a.n)}</button>`).join('')}</div>
+    <b>⛳ Modus</b>${isHost() ? modeBtns() : ''}${isHost() ? `<b>📏 Bahngröße</b>${sizeBtns()}` : ''}<b>🗺️ Gebiet</b><div class="mg-areas">${isHost() ? areaBtns() : Object.values(AREAS).map(a => `<button disabled style="opacity:.85;background:#2a2a3a"><span>${a.e}</span>${esc(a.n)}</button>`).join('')}</div>
     <small class="note" style="text-align:center">Alle spielen gleichzeitig mit eigenem Ball. 90 Sekunden pro Bahn, höchstens 8 Schläge. ${isHost() ? '' : 'Der Gastgeber wählt das Gebiet.'}</small>
     ${isHost() && room.players.length < 2 ? '<button class="btn" data-mgstart="1">⛳ Allein spielen</button>' : ''}</div>`;
-  window.LobbyOpt = Object.assign(window.LobbyOpt || {}, { minigolf: () => ({ course: pickArea, mode: pickMode }) });
+  window.LobbyOpt = Object.assign(window.LobbyOpt || {}, { minigolf: () => ({ course: courseKey(), mode: pickMode }) });
   document.addEventListener('click', e => {
     if (!room || room.game !== 'minigolf') return;
     const ar = e.target.closest('[data-mgarea]'); if (ar) { pickArea = ar.dataset.mgarea; try { localStorage.setItem('fsg.mgArea', pickArea); } catch {} document.querySelectorAll('[data-mgarea]').forEach(b => b.classList.toggle('on', b.dataset.mgarea === pickArea)); return; }
     const md = e.target.closest('[data-mgmode]'); if (md) { pickMode = md.dataset.mgmode; try { localStorage.setItem('fsg.mgMode', pickMode); } catch {} document.querySelectorAll('[data-mgmode]').forEach(b => b.classList.toggle('on', b.dataset.mgmode === pickMode)); return; }
-    const it = e.target.closest('[data-mgit]'); if (it) { G.place = { k: it.dataset.mgit, x: null, y: null, a: null }; placePreview(); buildPanel(document.getElementById('stage'), G.v); return; }
+    const it = e.target.closest('[data-mgit]'); if (it) { G.place = G.place && G.place.k === it.dataset.mgit ? null : { k: it.dataset.mgit, x: null, y: null, a: null }; G.aim = null; placePreview(); buildPanel(document.getElementById('stage'), G.v); return; }
+    if (e.target.closest('[data-mgcancel]')) { G.place = null; placePreview(); buildPanel(document.getElementById('stage'), G.v); return; }
     const ro = e.target.closest('[data-mgrot]'); if (ro && G.place) { G.place.a = (G.place.a || 0) + Number(ro.dataset.mgrot) * Math.PI / 4; placePreview(); return; }
     if (e.target.closest('[data-mgput]') && G.place && G.place.x != null) { act({ type: 'place', k: G.place.k, x: G.place.x, y: G.place.y, a: G.place.a || 0 }); G.place = null; placePreview(); return; }
-    if (e.target.closest('[data-mgskip]')) { act({ type: 'skip' }); G.place = null; placePreview(); return; }
-    const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: pickArea, mode: pickMode }); return; }
+    const sz = e.target.closest('[data-mgsize]'); if (sz) { pickSize = sz.dataset.mgsize; try { localStorage.setItem('fsg.mgSize', pickSize); } catch {} document.querySelectorAll('[data-mgsize]').forEach(b => b.classList.toggle('on', b.dataset.mgsize === pickSize)); return; }
+    const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode }); return; }
     const nx = e.target.closest('[data-mgnext]'); if (nx && isHost()) { act({ type: 'next' }); return; }
     const cm = e.target.closest('[data-mgcam]'); if (cm) { G.cam = cm.dataset.mgcam; G.orb = 0; G.zoom = 1; document.querySelectorAll('[data-mgcam]').forEach(b => b.classList.toggle('on', b.dataset.mgcam === G.cam)); }
   });
