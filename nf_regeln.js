@@ -183,7 +183,7 @@
       S.stats.raids++;
       if (stars && !prev && enc.boss) Object.assign(out, addItem(S, 0.3), addEgg(S));
       if (h >= 10 && stars) { S.legend += stars; }
-    } else if (F.mode === 'tut') { Object.assign(out, gain(S, 600, 600)); }
+    } else if (F.mode === 'tut') { if (stars && !S.tips['sieg' + F.ref]) { S.tips['sieg' + F.ref] = 1; Object.assign(out, gain(S, 600, 600)); } } // Beute nur beim ersten Sieg
     else if (F.mode === 'fahrt') {
       const Fa = S.fahrt; bump(S, 'mode', 1);
       if (stars) {
@@ -325,6 +325,7 @@
     },
     bossClaim(S, a) { const x = D.LOOT[9], t = [20000, 60000, 150000]; const n = t.filter(v => S.boss.v >= v).length; if (n <= S.boss.claimed) return 'Noch keine neue Belohnung.'; const out = {}; for (let i = S.boss.claimed; i < n; i++) { Object.assign(out, gain(S, x, x), addItem(S, 0.2 + i * 0.2)); S.split += 10; } S.boss.claimed = n; return { out }; },
     fightStart(S, a) {
+      if (String(a.mode).startsWith('tut') && S.tut < 0) return 'Das Tutorial ist schon vorbei.';
       const e = encounter(S, a.mode, a.ref, a.now); if (!e) return 'Dieser Kampf ist gerade nicht möglich.';
       if (!e.defense && !e.fixed && !spaceOf(S.army) && !(Object.keys(S.held).length && a.mode !== 'tut')) return 'Heuere zuerst Krieger an.';
       S.fight = { mode: a.mode, ref: e.ref, t: a.now };
@@ -343,29 +344,12 @@
     bless(S, a) { const C = S.cave; if (!C || !C.pick || !C.pick.includes(a.k)) return 'Unbekannt.'; C.bless.push(a.k); C.pick = null; },
     caveStop(S) { S.cave = null; },
     tut(S, a) { const s = a.s | 0; if (S.tut >= 0 && (s === -1 || s > S.tut)) { S.tut = s; if (s === -1) { gain(S, 1500, 1500); } } },
-    tip(S, a) { S.tips[String(a.k).slice(0, 24)] = 1; },
+    tip(S, a) { if (Object.keys(S.tips).length < 30) S.tips[String(a.k).slice(0, 24)] = 1; },
     banner(S, a) { const i = a.i | 0; if (i < 0 || i >= D.BANNERS.length || i > 1 + Math.floor(S.legend / 20) + D.REGIONS.filter((_, r) => S.stars[r * 10 + 9] > 0).length) return 'Noch nicht freigeschaltet.'; S.banner = i; },
     ragnarok(S, a) {
       if (hallLv(S) < 10) return 'Erst ab Jarlshalle 10.';
       const keep = { rag: S.rag + 1, meister: S.meister, beast: S.beast, inv: S.inv, banner: S.banner, legend: S.legend, stats: S.stats, tower: S.tower, tips: S.tips, seed: S.seed, nid: S.nid, eier: S.eier, split: S.split };
       Object.assign(S, fresh(a.now), keep, { tut: -1, b: [{ id: keep.nid + 1, k: 'halle', x: 15, y: 15, l: 1, up: 0, buf: 0 }], nid: keep.nid + 1 });
-    },
-    // Nur während der Testphase (Konto Chop): Abkürzungen zum Ausprobieren
-    test(S, a) {
-      if (a.what === 'res') { S.g = S.m = cap(S); S.holz = 60; S.split += 200; S.futter += 200; for (const k of D.UKEYS) if (U[k].art === 'Bestie' && U[k].hall <= hallLv(S)) S.eier[k] = (S.eier[k] || 0) + 1; }
-      else if (a.what === 'time') { for (const o of S.b) if (o.up) o.up = a.now; if (S.forsch) S.forsch.up = a.now; if (S.brut) S.brut.up = a.now; for (const k in S.held) if (S.held[k].up) S.held[k].up = a.now; tick(S, a.now); }
-      else if (a.what === 'hall') {
-        if (!hallB(S)) S.b.push({ id: ++S.nid, k: 'halle', x: 15, y: 15, l: 1, up: 0, buf: 0 });
-        else if (hallB(S).l < 10) { hallB(S).l++; hallB(S).up = 0; }
-        const h = hallLv(S); S.tut = -1;
-        for (const o of S.b) if (o.k !== 'halle') { o.l = Math.max(o.l, D.maxLevel(o.k, h)); o.up = 0; }
-        const order = ['kriegerhalle', 'schmiede', 'brutstaette', 'heldenhalle', 'hain', 'werft', 'thing', 'hoehle', 'horn', 'hafen', 'leuchtturm', 'trophaeen', 'heerlager', 'speicher', 'mine', 'brauerei', 'bogenturm', 'katapult', 'harpune', 'runenstein', 'speer', 'frost', 'feuer', 'strudel', 'falle'];
-        const spot = k => { const s = B[k].s, cx = N / 2 - s / 2; const want = B[k].def ? 6 : B[k].trap ? 9 : 10; let best = null, bd = 1e9; for (let x = LO; x <= HI - s; x++) for (let y = LO; y <= HI - s; y++) { const d = Math.abs(Math.hypot(x - cx, y - cx) - want); if (d < bd && canPlace(S, k, x, y)) { bd = d; best = [x, y]; } } return best; };
-        for (const k of order) while (count(S, k) < B[k].c[h - 1]) { const p = spot(k); if (!p) break; S.b.push({ id: ++S.nid, k, x: p[0], y: p[1], l: D.maxLevel(k, h), up: 0, buf: 0 }); }
-        for (const k of D.UKEYS) if (U[k].art === 'Bestie' && U[k].hall <= h && !S.beast[k]) S.beast[k] = { bond: 0, variant: 0 };
-        tick(S, a.now);
-      } else if (a.what === 'reset') { const f = fresh(a.now); for (const k in S) delete S[k]; Object.assign(S, f); }
-      else return 'Unbekannt.';
     },
   };
   function apply(S, a, now) {

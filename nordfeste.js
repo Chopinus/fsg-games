@@ -1,7 +1,7 @@
 // Nordfeste – Wikingerdorf bauen und Festungen im Nordmeer angreifen. Oberfläche und Ablauf.
 // Zahlen: nf_daten.js · Regeln: nf_regeln.js · Kampf: nf_kampf.js · Modelle: nf_modelle.js, nf_gebaeude.js · Welt: nf_welt.js
 (() => {
-  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=2';
+  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=3';
   let D, R, K, W;
   const konto = () => { try { const k = JSON.parse(localStorage.getItem('fsg.konto') || 'null'); return k && k.name && k.token ? k : null; } catch { return null; } };
   const say = m => (typeof toast === 'function' ? toast(m) : console.log(m));
@@ -147,7 +147,7 @@
   .nf-line>div:first-child{flex:1;min-width:150px}.nf-prog{height:8px;border-radius:6px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:5px}.nf-prog i{display:block;height:100%;background:linear-gradient(90deg,#ffb020,#ffe45a)}
   .nf-stars{color:#ffd23f;letter-spacing:1px;text-shadow:0 1px 3px rgba(0,0,0,.6)}.nf-stars i{color:#6a5030;font-style:normal}
   .nf-tbtn{display:flex;flex-direction:column;align-items:center;min-width:64px;padding:2px 4px 3px;flex:none;position:relative;gap:0}.nf-tbtn img{width:52px;height:44px;pointer-events:none}.nf-tbtn b{font-size:13px}.nf-tbtn em{position:absolute;inset:0;border-radius:12px;background:rgba(20,10,4,.62);pointer-events:none;transform-origin:top}
-  .nf-tut{position:absolute;left:8px;right:8px;top:100px;margin:0 auto;max-width:430px;display:flex;gap:9px;align-items:flex-start;pointer-events:none;z-index:3}.nf-tut[hidden]{display:none}
+  .nf-tut{position:absolute;left:8px;right:56px;top:100px;margin:0 auto;max-width:430px;display:flex;gap:9px;align-items:flex-start;pointer-events:none;z-index:3}.nf-tut[hidden]{display:none}
   .nf-tut img{width:66px;height:62px;border-radius:50%;background:radial-gradient(#8a6ac8,#3a2a58);border:3px solid #ffd98a;flex:none;object-fit:cover}
   .nf-bubble{background:#fff4d8;color:#3a2410;border:3px solid #c0904c;border-radius:16px;padding:9px 12px;font-weight:700;font-size:14px;line-height:1.35;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}.nf-bubble .nf-b{margin-top:7px}
   .nf-banner{position:absolute;left:0;right:0;top:28%;text-align:center;font:900 38px var(--body,system-ui);color:#ffe45a;text-shadow:0 3px 0 #7a2a10,0 0 24px rgba(0,0,0,.7);pointer-events:none;animation:nfb 2.2s forwards}@keyframes nfb{0%{opacity:0;transform:scale(2)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
@@ -383,7 +383,7 @@
     const b = R.builders(S), req = D.BUILDER_REQ[b];
     return [`Jarlshalle Stufe ${h}`, `<div class="nf-list">${h < 10 ? `<div class="nf-line"><div>Mit Stufe ${next} kommt dazu<br><small>${news.join(' · ')}</small>${un.length ? `<br><small style="color:#9fe06a">Neu: ${un.join(', ')}</small>` : ''}</div></div>` : ''}<div class="nf-line"><div>Baumeister ${b}/5<br><small>${req ? `Nächster ab Halle ${req.hall} und ${req.stars} Sternen (du hast ${R.starSum(S)}).` : 'Alle da.'}</small></div></div><div class="nf-line"><div>Lagergrenze</div><b>${num(R.cap(S))}</b></div></div>`];
   };
-  SHEETS.settings = () => ['Einstellungen', `<div class="nf-list"><div class="nf-line"><div>Klänge</div>${btn('data-a="sound"', soundOn ? 'An' : 'Aus', 'sm' + (soundOn ? ' on' : ''))}</div><div class="nf-line"><div>Grafik<br><small>„Sparsam“ schaltet Schatten und Rauch ab.</small></div>${btn('data-a="quality"', quality === 'hoch' ? 'Schön' : 'Sparsam', 'sm on')}</div><div class="nf-line"><div>🧪 Testmenü <small>(nur während der Testphase)</small><br><small>Abkürzungen zum Ausprobieren, ändern deinen Spielstand.</small></div>${btn('data-test="res"', 'Alles auffüllen', 'sm')}${btn('data-test="time"', 'Wartezeiten beenden', 'sm')}${btn('data-test="hall"', 'Dorf +1 Hallenstufe', 'sm')}${btn('data-test="reset"', tab.reset ? 'Wirklich alles löschen?' : 'Neu anfangen', 'sm' + (tab.reset ? ' go' : ''))}</div></div>`];
+  SHEETS.settings = () => ['Einstellungen', `<div class="nf-list"><div class="nf-line"><div>Klänge</div>${btn('data-a="sound"', soundOn ? 'An' : 'Aus', 'sm' + (soundOn ? ' on' : ''))}</div><div class="nf-line"><div>Grafik<br><small>„Sparsam“ schaltet Schatten und Rauch ab.</small></div>${btn('data-a="quality"', quality === 'hoch' ? 'Schön' : 'Sparsam', 'sm on')}</div></div>`];
   SHEETS.result = () => {
     const r = result, win = r.mode === 'nacht' ? r.waves > 0 : r.mode === 'tutdef' ? true : r.mode === 'boss' ? true : r.stars > 0;
     let more = '';
@@ -507,11 +507,10 @@
     if (d.bless) { act('bless', { k: d.bless }); snd('magic'); return ui(); }
     if (d.god) { if (act('god', { k: d.god })) snd('magic'); return ui(); }
     if (d.banner != null) { act('banner', { i: +d.banner }); return ui(); }
-    if (d.test) { if (d.test === 'reset' && !tab.reset) { tab.reset = 1; return ui(); } tab.reset = 0; if (act('test', { what: d.test })) { snd('magic'); sel = null; if (d.test === 'reset') { sheet = null; startIntro(); } else say('Erledigt.'); } return ui(); }
     if (a === 'turnl' || a === 'turnr') { W.cam.yaw += (a === 'turnl' ? -1 : 1) * Math.PI / 4; camMoved++; return; }
     if (a === 'back') return close();
     if (a === 'settings') return openSheet('settings');
-    if (a === 'close') { sheet = null; tipQueue = []; tab.rag = tab.reset = 0; return ui(); }
+    if (a === 'close') { sheet = null; tipQueue = []; tab.rag = 0; return ui(); }
     if (a === 'cancel') { placing = moving = ghost = null; return ui(); }
     if (a === 'confirm') return place();
     if (a === 'desel') { sel = null; return ui(); }
@@ -620,12 +619,12 @@
   let opening = false;
   async function open() {
     if (opening) return;
-    if (!konto()) return say('Nordfeste ist noch im Test.');
+    if (!konto()) return say('Melde dich im Game Hub an, um Nordfeste zu spielen.');
     opening = true;
     try {
       await libs();
       const r = await load();
-      if (r.error) { say(r.locked ? 'Nordfeste ist noch im Test.' : r.error); return; }
+      if (r.error) { say(r.error); return; }
       ensureDom();
       page.hidden = false; document.documentElement.style.overflow = 'hidden'; document.body.classList.add('nf-open');
       battle = null; sel = placing = moving = ghost = null; sheet = null; hudCache = {}; tipQueue = []; tutSeen = {};
