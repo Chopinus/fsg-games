@@ -307,6 +307,11 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 133, title: 'Spieler-Idee: Neues Spiel Galgenmännchen', date: '11.12.2026', items: [
+      '🪢 Neu im Game Hub unter „Party & Raten“: Errate das Wort Buchstabe für Buchstabe. Nach 10 falschen Buchstaben hängt das Strichmännchen am Galgen.',
+      '🎲 Solo mit rund 250 Wörtern in 8 Kategorien (Tiere, Essen, Berufe, Fantasie …) und eigener Serien-Statistik.',
+      '👥 Zu zweit an einem Gerät: Einer gibt heimlich ein Wort ein, der andere rät.'
+    ] },
     { id: 132, title: 'Spieler-Idee: Turmwacht speichert deinen Spielstand', date: '11.12.2026', items: [
       '💾 Turmwacht merkt sich jetzt deine laufende Runde: Karte, Schwierigkeit, Türme mit allen Ausbauten, Gold, Leben und Welle.',
       'Nach einem Neuladen oder Website-Update erscheint im Startbildschirm „Weiterspielen“. Gesichert wird immer der Stand vor einer Welle – wer mitten in einer Welle neu lädt, startet diese Welle noch einmal von vorn.'

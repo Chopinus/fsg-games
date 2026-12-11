@@ -172,7 +172,7 @@
   const TAG = { brett: 'Brett & Karten', party: 'Party', action: 'Action', taeglich: 'Täglich', welten: 'Solo', kreativ: 'Kreativ' };
   const CAT_OF = {
     uno: 'brett', schach: 'brett', vier: 'brett', maedn: 'brett', kniffel: 'brett', siedler: 'brett', schiffe: 'brett', turnier: 'brett', duell: 'brett', tycoon: 'brett',
-    quiz: 'party', werwolf: 'party', agenten: 'party', maler: 'party', slf: 'party', spion: 'party', party: 'party',
+    quiz: 'party', galgen: 'party', werwolf: 'party', agenten: 'party', maler: 'party', slf: 'party', spion: 'party', party: 'party',
     lichtrad: 'action', arena: 'action', minigolf: 'action', casino: 'action',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich',
     wortle: 'taeglich', sudoku: 'taeglich', nono: 'taeglich', verb: 'taeglich', mathe: 'taeglich', tief: 'taeglich', memory: 'taeglich', kasten: 'taeglich', kreuz: 'taeglich', mwoche: 'taeglich',
@@ -201,6 +201,7 @@
       { k: 'mwoche', t: 'Mathe-Wochenprüfung', s: 'Einmal pro Woche: 90 Sekunden schwere Rechenaufgaben – eigene Wochen-Rangliste und 150 EP.', art: '<span style="font:400 34px var(--display);color:#ff8a3d;text-shadow:0 0 18px rgba(255,138,61,.6)">17×13</span>', act: 'data-rx-open="mwoche"', btn: 'Antreten', neu: 1, g: 'linear-gradient(135deg,#7a2a00,#2a0e00)', cats: ['taeglich'] },
       { k: 'verb', t: 'Verbindungen', s: '16 Wörter, 4 geheime Gruppen. Finde die Gemeinsamkeiten!', art: '<span class="rx-art" style="grid-template-columns:repeat(4,20px)">' + ['#f9df6d', '#a0c35a', '#b0c4ef', '#ba81c5'].map(c => `<i style="background:${c}"></i>`.repeat(2)).join('') + '</span>', act: 'data-rx-open="verb"', btn: 'Los', day: 1, neu: 1, g: 'linear-gradient(135deg,#5a3d8a,#241840)', cats: ['taeglich'] },
       { ...room('quiz'), g: 'linear-gradient(135deg,#3b2a8a,#1a1440)', cats: ['freunde', 'party', 'top'], big: 1 },
+      { k: 'galgen', t: 'Galgenmännchen', s: 'Errate das Wort Buchstabe für Buchstabe, bevor das Strichmännchen am Galgen hängt – solo mit 8 Kategorien oder zu zweit an einem Gerät.', art: '<span style="font:400 26px var(--display);letter-spacing:4px;color:#fff;text-shadow:0 0 14px rgba(255,255,255,.4)">G_LG_N</span>', act: 'data-gg-open="1"', btn: 'Raten', neu: 1, g: 'linear-gradient(135deg,#3a4a5a,#141c26)' }, // Spieler-Idee v110
       { ...room('werwolf'), g: 'linear-gradient(160deg,#1c2a6a,#0a0d24)', cats: ['freunde', 'party', 'top'] },
       { ...room('arena'), g: 'radial-gradient(circle at 30% 30%,#1a2060,#05060f)', cats: ['freunde', 'party', 'top'] },
       { ...room('minigolf'), g: 'linear-gradient(135deg,#2f7d3a,#123d1c)', cats: ['freunde', 'party', 'top'] },
@@ -266,6 +267,13 @@
     const b = e.target.closest('[data-tw-open]'); if (!b || window.Turmwacht) return;
     e.stopImmediatePropagation(); b.disabled = true; b.textContent = 'Lädt …';
     const sc = document.createElement('script'); sc.src = 'turmwacht.js?v=3'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Turmwacht && Turmwacht.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Turmwacht konnte nicht geladen werden.'); }; document.body.appendChild(sc);
+  }, true);
+
+  // Galgenmännchen erst beim ersten Öffnen laden (Spieler-Idee v110)
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-gg-open]'); if (!b || window.Galgen) return;
+    e.stopImmediatePropagation(); b.disabled = true; b.textContent = 'Lädt …';
+    const sc = document.createElement('script'); sc.src = 'galgen.js?v=1'; sc.onload = () => { b.disabled = false; b.textContent = 'Raten'; window.Galgen && Galgen.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Raten'; toast('Galgenmännchen konnte nicht geladen werden.'); }; document.body.appendChild(sc);
   }, true);
 
   // Nordfeste erst beim ersten Öffnen laden
