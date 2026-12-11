@@ -1095,6 +1095,14 @@ async function handle(action, body, ip) {
     }
     return RX.action(action, key, acc, body, accounts, markDirty, isTester, kind => { HUB.event(acc, 'raetsel', 1, markDirty); HUB.event(acc, 'raetsel:' + kind, 1, markDirty); });
   }
+  if (action === 'nf_load' || action === 'nf_save') { // Nordfeste: Spielstand im Konto
+    if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
+    if (action === 'nf_load') return [200, { save: acc.nf || null }];
+    const s = body.save;
+    if (!s || typeof s !== 'object' || s.v !== 1 || !Array.isArray(s.b) || s.b.length > 200 || JSON.stringify(s).length > 16384) return [400, { error: 'Ungültiger Spielstand.' }];
+    if (!acc.nf || (Number(s.t) || 0) >= (acc.nf.t || 0)) { acc.nf = { ...s, t: Math.min(Date.now() + 60000, Number(s.t) || 0) }; markDirty(); }
+    return [200, { ok: true }];
+  }
   if (action === 'chess_top') { // Schach-Elo: Rangliste der Saison (öffentlich), eigene Wertung nur mit gültiger Anmeldung
     const me = acc && (acc.tokens || []).includes(sha256(String(body.token || ''))) ? CHESS.mine(key) : null;
     return [200, { ...CHESS.top(), me }];

@@ -307,6 +307,9 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 131, title: 'Neues Spiel: Nordfeste', date: '11.12.2026', items: [
+      '🐉 Im Game Hub unter „Welten & Solo“: Baue dein Wikingerdorf in 3D, heuere Berserker, Trolle, Seedrachen und die Landkrake an und stürme 12 Festungen.'
+    ] },
     { id: 130, title: 'Spieler-Idee: Eigenes Profil mit Namensänderung', date: '07.12.2026', items: [
       '👤 Im Game Hub gibt es neben „Abmelden“ jetzt den Knopf „Profil“: Level, Konto-Alter, Freunde, Gilde und Hub-Taler auf einen Blick.',
       '✏️ Namen ändern, ohne das Konto zu verlieren: Spielstände, Freunde, Gilde, Level und Taler bleiben. Anmelden geht danach mit dem neuen und mit den alten Namen, und niemand anderes kann deine alten Namen belegen.',
