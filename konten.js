@@ -3,6 +3,7 @@
 // Ohne diese Variablen landet alles nur in einer lokalen Datei, die beim Neustart von Render verloren geht.
 const crypto = require('crypto');
 const WORTLE = require('./wortle.js');
+const NF = require('./nf_regeln.js'); // Nordfeste: dieselben Regeln wie im Browser
 const HUB = require('./hublevel.js'); // Hub-Level und Wochen-Aufgaben
 const RX = require('./raetsel.js'); // Tagesrätsel
 const KD = require('./kd_konto.js'); // Kristallduell: Sammlung, Packs, Decks
@@ -1095,14 +1096,26 @@ async function handle(action, body, ip) {
     }
     return RX.action(action, key, acc, body, accounts, markDirty, isTester, kind => { HUB.event(acc, 'raetsel', 1, markDirty); HUB.event(acc, 'raetsel:' + kind, 1, markDirty); });
   }
-  if (action === 'nf_load' || action === 'nf_save') { // Nordfeste: Spielstand im Konto
+  if (action === 'nf_load' || action === 'nf_do' || action === 'nf_rank') { // Nordfeste: Spielstand im Konto, der Server rechnet jede Aktion selbst nach
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
     if (key !== 'chop') return [403, { locked: 1, error: 'Nordfeste ist noch im Test.' }];
-    if (action === 'nf_load') return [200, { save: acc.nf || null }];
-    const s = body.save;
-    if (!s || typeof s !== 'object' || s.v !== 1 || !Array.isArray(s.b) || s.b.length > 200 || JSON.stringify(s).length > 16384) return [400, { error: 'Ungültiger Spielstand.' }];
-    if (!acc.nf || (Number(s.t) || 0) >= (acc.nf.t || 0)) { acc.nf = { ...s, t: Math.min(Date.now() + 60000, Number(s.t) || 0) }; markDirty(); }
-    return [200, { ok: true }];
+    const now = Date.now();
+    if (action === 'nf_rank') {
+      const top = (f) => Object.values(accounts).map(a => ({ n: a.name, v: a.nf && a.nf.v === 2 ? f(a.nf) : 0 })).filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 20);
+      return [200, { tower: top(s => s.tower), boss: top(s => (s.boss.w === NF.weekOf(now) ? s.boss.v : 0)) }];
+    }
+    if (!acc.nf || acc.nf.v !== 2) { if (acc.nf && acc.nf.v === 1) acc.nfAlt = acc.nf; acc.nf = acc.nf && acc.nf.v === 1 ? NF.migrate(acc.nf, now) : NF.fresh(now); markDirty(); }
+    if (action === 'nf_load') { NF.tick(acc.nf, now); markDirty(); return [200, { save: acc.nf, now }]; }
+    let failed = '';
+    for (const a of Array.isArray(body.acts) ? body.acts.slice(0, 40) : []) {
+      const copy = JSON.parse(JSON.stringify(acc.nf)); // eine abgelehnte Aktion darf nichts halb ändern
+      let r;
+      try { r = a && a.op === 'test' && key !== 'chop' ? { error: 'Nur für Tester.' } : NF.apply(copy, a, now); } catch (e) { console.error('Nordfeste:', e); r = { error: 'Das hat nicht geklappt.' }; }
+      if (r.error) { failed = r.error; break; }
+      acc.nf = copy;
+    }
+    markDirty();
+    return [200, { save: acc.nf, now, failed }];
   }
   if (action === 'chess_top') { // Schach-Elo: Rangliste der Saison (öffentlich), eigene Wertung nur mit gültiger Anmeldung
     const me = acc && (acc.tokens || []).includes(sha256(String(body.token || ''))) ? CHESS.mine(key) : null;
