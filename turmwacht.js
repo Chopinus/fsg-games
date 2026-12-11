@@ -225,6 +225,36 @@
     const lastP = path[path.length - 1], inside = lastP[0] >= 0 && lastP[1] >= 0 && lastP[0] < COLS && lastP[1] < ROWS;
     G = { path, onPath, deco, castle: inside ? lastP : path[path.length - 2], towers: [], en: [], shots: [], fx: [], txt: [], gold: 650, lives: DIFF[opt.diff].lives, wave: 0, spawn: [], spawnT: 0, gap: 0.5, speed: 1, over: false, run: false, started: false, score: 0, kills: 0, tid: 0, rallyT: 0, storm: null };
   }
+  // Spieler-Idee v107: Spielstand zwischen den Wellen im Browser sichern, damit ein Neuladen (z. B. nach einem Website-Update) die Runde nicht zurücksetzt.
+  // Gesichert wird immer der Stand VOR einer Welle – wer mitten in einer Welle neu lädt, beginnt diese Welle von vorn.
+  const SAVE = 'fsg.tw.save';
+  function save() {
+    if (!G || !G.started || G.over || G.run) return;
+    try { localStorage.setItem(SAVE, JSON.stringify({ v: 1, map: opt.map, diff: opt.diff, gold: Math.floor(G.gold), lives: G.lives, wave: G.wave, score: G.score, kills: G.kills, tid: G.tid, speed: G.speed, deco: G.deco, ts: Date.now(),
+      towers: G.towers.map(t => ({ id: t.id, k: t.k, x: t.x, y: t.y, up: t.up, spent: t.spent, pops: t.pops, mode: t.mode, abK: t.abK || null, abCd: Math.max(0, t.abCd || 0) })) })); } catch {}
+  }
+  const clearSave = () => { try { localStorage.removeItem(SAVE); } catch {} };
+  function readSave() {
+    try { const d = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (d && d.v === 1 && MAPS[d.map] && DIFF[d.diff] && Array.isArray(d.towers) && d.lives > 0) return d; } catch {}
+    return null;
+  }
+  function loadSave() {
+    const d = readSave(); if (!d) return false;
+    opt.map = d.map; opt.diff = d.diff; try { localStorage.setItem('fsg.tw.opt', JSON.stringify(opt)); } catch {}
+    newGame();
+    Object.assign(G, { gold: +d.gold || 0, lives: +d.lives, wave: d.wave | 0, score: +d.score || 0, kills: d.kills | 0, tid: d.tid | 0, speed: [1, 2, 3].includes(d.speed) ? d.speed : 1, started: true });
+    if (Array.isArray(d.deco)) G.deco = d.deco;
+    G.towers = [];
+    for (const o of d.towers) {
+      if (!o || !TW[o.k] || !Array.isArray(o.up) || G.onPath.has(o.x + ',' + o.y) || G.towers.some(t => t.x === o.x && t.y === o.y)) continue;
+      const up = [Math.min(4, Math.max(0, o.up[0] | 0)), Math.min(4, Math.max(0, o.up[1] | 0))];
+      const nt = { id: o.id | 0, k: o.k, x: o.x | 0, y: o.y | 0, up, cd: 0, ang: -Math.PI / 2, spent: +o.spent || 0, pops: o.pops | 0, mode: MODE[o.mode] ? o.mode : 'first', abCd: +o.abCd || 0, boostT: 0 };
+      nt.s = calc(nt); if (nt.s.ab) nt.abK = nt.s.ab; G.towers.push(nt);
+    }
+    buffs(); return true;
+  }
+  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   const pathLen = () => G.path.length - 1;
   function posAt(d) { const i = Math.min(G.path.length - 2, Math.max(0, Math.floor(d))), f = Math.min(1, d - i), a = G.path[i], b = G.path[i + 1]; return [a[0] + (b[0] - a[0]) * f + 0.5, a[1] + (b[1] - a[1]) * f + 0.5]; }
   function waveList(w) {
@@ -254,7 +284,7 @@
   const spK = w => 1 + Math.min(0.5, Math.max(0, w - 50) * 0.01);
   function startWave() {
     if (!G || !G.started || G.run || G.over) return;
-    G.wave++; G.run = true; const w = G.wave;
+    save(); G.wave++; G.run = true; const w = G.wave;
     G.spawn = waveList(w); G.spawnT = 0; G.gap = Math.max(0.1, 0.55 - w * 0.012);
     const b = page.querySelector('.tw-cv'); const el = document.createElement('div'); el.className = 'tw-wave'; el.textContent = w % 10 === 0 ? `Welle ${w} – BOSS!` : `Welle ${w}`; b.appendChild(el); setTimeout(() => el.remove(), 1700);
     hud();
@@ -397,7 +427,7 @@
     G.gold += bonus + mine + intr; G.score += G.wave * 100;
     G.txt.push({ x: COLS / 2, y: ROWS / 2, t: 2, s: `Welle geschafft! +${bonus + mine + intr} 💰`, c: '#3dff8a', big: 1 });
     if (auto) setTimeout(() => { if (G && !G.run && !G.over && auto) startWave(); }, 1200);
-    hud();
+    save(); hud();
   }
   let shake = 0, auto = false;
   function draw(t) {
@@ -513,7 +543,8 @@
       ov.innerHTML = `<h2>🏰 Turmwacht</h2><p>Wähle Karte und Schwierigkeit.</p>
         <div class="tw-opt">${MAPS.map((m, i) => `<button class="btn small ghost ${i === opt.map ? 'on' : ''}" data-twmap="${i}">${m.n}<small>${m.lvl}</small></button>`).join('')}</div>
         <div class="tw-opt">${Object.entries(DIFF).map(([k, D]) => `<button class="btn small ghost ${k === opt.diff ? 'on' : ''}" data-twdiff="${k}">${D.n}<small>${D.lives} ❤️ · Preise ${D.pm < 1 ? '−15 %' : D.pm > 1 ? '+8 %' : 'normal'}</small></button>`).join('')}</div>
-        <button class="btn" data-tw="go">▶ Los geht's</button><p class="note" style="color:#ddd">Rangliste: nur „Mittel“ und „Schwer“ zählen.</p>`;
+        ${(() => { const d = readSave(); return d ? `<button class="btn" data-tw="resume">💾 Weiterspielen<small style="display:block;font-weight:400;opacity:.85">${h(MAPS[d.map].n)} · ${h(DIFF[d.diff].n)} · Welle ${d.wave} geschafft · ${Math.ceil(d.lives)} ❤️</small></button>` : ''; })()}
+        <button class="btn${readSave() ? ' ghost' : ''}" data-tw="go">▶ ${readSave() ? 'Neues Spiel' : "Los geht's"}</button><p class="note" style="color:#ddd">Rangliste: nur „Mittel“ und „Schwer“ zählen.</p>`;
     };
     paint(); box.appendChild(ov); ov._paint = paint;
   }
@@ -526,7 +557,7 @@
     box.appendChild(ov);
   }
   async function gameOver() {
-    hud(); const box = page.querySelector('.tw-cv'); const D = DIFF[opt.diff];
+    clearSave(); hud(); const box = page.querySelector('.tw-cv'); const D = DIFF[opt.diff];
     const ov = document.createElement('div'); ov.className = 'tw-ov'; ov.innerHTML = `<h2>🏰 Die Burg ist gefallen!</h2><p>Du hast <b>Welle ${G.wave}</b> erreicht (${D.n}, ${MAPS[opt.map].n}) · ${G.kills} Gegner besiegt · ⭐ ${Math.round(G.score * D.sc)}</p><div data-twtop class="tw-top10">Rangliste wird geladen …</div><button class="btn" data-tw="new">Nochmal spielen</button>`;
     box.appendChild(ov);
     const ranked = konto() && opt.diff !== 'leicht';
@@ -545,7 +576,7 @@
     if (!pick || upState(pick, p) !== 'ok') return; const u = TW[pick.k].up[p][pick.up[p]], c = price(u.c); if (G.gold < c) return;
     G.gold -= c; pick.spent += c; pick.up[p]++; pick.s = calc(pick); if (pick.s.ab && pick.abK !== pick.s.ab) { pick.abK = pick.s.ab; pick.abCd = AB[pick.s.ab].cd * 0.5; } buffs();
     const [x, y] = [pick.x + 0.5, pick.y + 0.5]; for (let i = 0; i < 16; i++) { const a = Math.random() * 6.28; G.fx.push({ x, y, vx: Math.cos(a) * 0.05, vy: Math.sin(a) * 0.05, l: 0.9, c: p ? '#5fd4ff' : '#ffd23f' }); }
-    hud();
+    save(); hud();
   }
   function open() {
     if (!page) {
@@ -568,7 +599,7 @@
         G.gold -= c; const nt = { id: ++G.tid, k: sel, x, y, up: [0, 0], cd: 0, ang: -Math.PI / 2, spent: c, pops: 0, mode: 'first', abCd: 0, boostT: 0 }; nt.s = calc(nt); G.towers.push(nt); buffs();
         G.deco = G.deco.filter(d => d[0] !== x || d[1] !== y);
         for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28; G.fx.push({ x: x + 0.5, y: y + 0.5, vx: Math.cos(a) * 0.04, vy: Math.sin(a) * 0.04, l: 0.8, c: '#fff6c8' }); }
-        hud();
+        save(); hud();
       });
       page.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
@@ -578,10 +609,11 @@
         if (b.dataset.twmap || b.dataset.twdiff) { if (b.dataset.twmap) opt.map = +b.dataset.twmap; else opt.diff = b.dataset.twdiff; try { localStorage.setItem('fsg.tw.opt', JSON.stringify(opt)); } catch {} newGame(); renderShop(); const ov = b.closest('.tw-ov'); if (ov && ov._paint) ov._paint(); hud(); return; }
         const a = b.dataset.tw;
         if (a === 'back') close(); else if (a === 'wave') startWave(); else if (a === 'speed') { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1; hud(); } else if (a === 'auto') { auto = !auto; hud(); if (auto && !G.run) startWave(); }
-        else if (a === 'go') { b.closest('.tw-ov').remove(); G.started = true; hud(); }
+        else if (a === 'go') { b.closest('.tw-ov').remove(); clearSave(); G.started = true; save(); hud(); }
+        else if (a === 'resume') { if (loadSave()) { b.closest('.tw-ov').remove(); pick = null; auto = false; renderShop(); hud(); say('Spielstand geladen – weiter geht\'s!'); } else { say('Kein Spielstand gefunden.'); startScreen(); } }
         else if (a === 'help') helpScreen(); else if (a === 'closehelp') b.closest('.tw-ov').remove();
         else if (a === 'mode' && pick) { const ks = Object.keys(MODE); pick.mode = ks[(ks.indexOf(pick.mode) + 1) % ks.length]; hud(); }
-        else if (a === 'sell' && pick) { G.gold += value(pick); G.towers = G.towers.filter(t => t !== pick); pick = null; buffs(); hud(); }
+        else if (a === 'sell' && pick) { G.gold += value(pick); G.towers = G.towers.filter(t => t !== pick); pick = null; buffs(); save(); hud(); }
         else if (a === 'desel') { pick = null; hud(); }
         else if (a === 'new') { newGame(); pick = null; auto = false; startScreen(); hud(); }
       });
@@ -597,7 +629,7 @@
     const hub = q('#hub'); if (hub) hub.hidden = true;
     page.hidden = false; scrollTo(0, 0); size(); hud(); last = 0; if (!raf) raf = requestAnimationFrame(frame);
   }
-  function close() { if (page) page.hidden = true; const hub = q('#hub'); if (hub) hub.hidden = false; }
+  function close() { save(); if (page) page.hidden = true; const hub = q('#hub'); if (hub) hub.hidden = false; }
   document.addEventListener('click', e => { if (e.target.closest('[data-tw-open]')) open(); });
   window.Turmwacht = { open, isOpen: () => !!(page && !page.hidden), _dbg: () => ({ G, opt, TW, upgrade, startWave, step, buffs, calc, setPick: t => { pick = t; } }) };
 })();

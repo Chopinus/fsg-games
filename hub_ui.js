@@ -265,7 +265,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-tw-open]'); if (!b || window.Turmwacht) return;
     e.stopImmediatePropagation(); b.disabled = true; b.textContent = 'Lädt …';
-    const sc = document.createElement('script'); sc.src = 'turmwacht.js?v=2'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Turmwacht && Turmwacht.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Turmwacht konnte nicht geladen werden.'); }; document.body.appendChild(sc);
+    const sc = document.createElement('script'); sc.src = 'turmwacht.js?v=3'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Turmwacht && Turmwacht.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Turmwacht konnte nicht geladen werden.'); }; document.body.appendChild(sc);
   }, true);
 
   // Nordfeste erst beim ersten Öffnen laden

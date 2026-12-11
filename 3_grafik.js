@@ -307,6 +307,10 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 132, title: 'Spieler-Idee: Turmwacht speichert deinen Spielstand', date: '11.12.2026', items: [
+      '💾 Turmwacht merkt sich jetzt deine laufende Runde: Karte, Schwierigkeit, Türme mit allen Ausbauten, Gold, Leben und Welle.',
+      'Nach einem Neuladen oder Website-Update erscheint im Startbildschirm „Weiterspielen“. Gesichert wird immer der Stand vor einer Welle – wer mitten in einer Welle neu lädt, startet diese Welle noch einmal von vorn.'
+    ] },
     { id: 131, title: 'Neues Spiel: Nordfeste', date: '11.12.2026', items: [
       '🐉 Baue im Game Hub dein Wikingerdorf in 3D, vom leeren Feld bis Jarlshalle 10. Ein Tutorial zeigt dir alles.',
       '⚔️ 22 Einheiten, 4 Helden und 90 Festungen, dazu Wikingerfahrten, Höhlen, die Nacht der Ungeheuer und mehr.',
