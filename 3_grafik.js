@@ -307,6 +307,10 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 136, title: 'Spieler-Idee: Minigolf mit wählbarer Bahnanzahl', date: '11.12.2026', items: [
+      '🔢 Der Gastgeber wählt in der Minigolf-Lobby jetzt, wie viele Bahnen gespielt werden: 6, 9, 12 oder alle 18.',
+      'Gespielt werden die ersten Bahnen des gewählten Gebiets. Anzeige, Par und Ergebniskarte passen sich an.'
+    ] },
     { id: 135, title: 'Spieler-Idee: Neues Spiel Dart', date: '11.12.2026', items: [
       '🎯 Neu im Game Hub unter „Action & Glück“: eine echte Dartscheibe mit Doppel-, Triple-Ring und Bull.',
       'Drücken und halten, mit dem Finger zielen, loslassen = Wurf. Das Fadenkreuz wackelt – wer zu lange zielt, bekommt eine zittrige Hand.',

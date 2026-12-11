@@ -10,7 +10,10 @@ let API = { look: () => ({}) }; // Spieler-Idee v97: gekaufter Ball (gb) und Bod
 const lookOf = pid => { try { return API.look(pid) || {}; } catch { return {}; } };
 
 const okC = c => { c = String(c || ''); const base = c.replace(/:g$/, ''); return !!(B.AREAS[base] && !(c.endsWith(':g') && B.AREAS[base].test)); };
-const holesOf = s => B.course(s.course || 'garten');
+// Spieler-Idee v108: Der Gastgeber wählt, wie viele Bahnen gespielt werden (6, 9, 12 oder alle 18) – gespielt werden die ersten n Bahnen des Gebiets.
+const HOLE_OPTS = [6, 9, 12, 18];
+const holesAll = s => B.course(s.course || 'garten');
+const holesOf = s => { const L = holesAll(s); return s.n && s.n < L.length ? L.slice(0, s.n) : L; };
 const BUILD_MS = 18000, ITEM_KEYS = Object.keys(B.ITEMS);
 const holeNow = s => B.withExtras(holesOf(s)[s.hole], s.extras);
 function startHole(r, i) {
@@ -48,7 +51,8 @@ module.exports = {
     stopT(r);
     const ps = r.players.slice(0, 8), course = m && okC(m.course) ? m.course : (okC(r.mgCourse) ? r.mgCourse : 'garten'); r.mgCourse = course;
     const mode = m && m.mode === 'chaos' ? 'chaos' : (m && m.mode ? 'klassisch' : (r.mgMode || 'klassisch')); r.mgMode = mode;
-    r.state = { course, mode, extras: [], balls: ps.map((p, i) => ({ id: p.id, name: p.name, col: COLORS[i], sk: lookOf(p.id).gb || '', card: [], inv: [] })) };
+    const nReq = Number(m && m.holes) || Number(r.mgHoles) || 18, n = HOLE_OPTS.includes(nReq) ? nReq : 18; r.mgHoles = n;
+    r.state = { course, mode, n, extras: [], balls: ps.map((p, i) => ({ id: p.id, name: p.name, col: COLORS[i], sk: lookOf(p.id).gb || '', card: [], inv: [] })) };
     startHole(r, 0);
     r.status = 'playing';
     r.timer = setInterval(() => tick(r), TICK);
@@ -97,7 +101,7 @@ module.exports = {
   view(r, pid) {
     const s = r.state; if (!s) return null; const now = Date.now();
     return {
-      course: s.course || 'garten', mode: s.mode || 'klassisch', extras: s.extras || [], inv: (s.balls.find(b => b.id === pid) || {}).inv || [], used: (s.balls.find(b => b.id === pid) || {}).used || [], phase: s.phase, hole: s.hole, me: s.balls.findIndex(b => b.id === pid), fl: lookOf(pid).gf || '', el: Math.round((now - s.t0) * SPEED),
+      course: s.course || 'garten', mode: s.mode || 'klassisch', n: holesOf(s).length, extras: s.extras || [], inv: (s.balls.find(b => b.id === pid) || {}).inv || [], used: (s.balls.find(b => b.id === pid) || {}).used || [], phase: s.phase, hole: s.hole, me: s.balls.findIndex(b => b.id === pid), fl: lookOf(pid).gf || '', el: Math.round((now - s.t0) * SPEED),
       left: s.phase === 'play' || s.phase === 'build' ? Math.max(0, s.end - now) : s.phase === 'score' ? Math.max(0, s.next - now) : null,
       balls: s.balls.map(b => ({ n: b.name, c: b.col, sk: b.sk || '', x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, s: b.st, in: b.in, done: b.done, b: Math.max(0, b.busy - now), card: b.card, tot: total(b), off: !live(r, b) })),
     };

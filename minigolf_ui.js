@@ -88,7 +88,7 @@
   const stl = document.createElement('style'); stl.textContent = css; document.head.appendChild(stl);
   const { W, H, BR, CUP, FPS, AREAS } = M;
   const G = { id: null, v: null, vAt: 0, anim: {}, aim: null, pend: 0, hole: -1, ovKey: '', cam: 'top', orb: 0, free: null, full: 0, zoom: 1, three: null, holeKey: '' };
-  const holes = () => M.course(G.v ? G.v.course : 'garten');
+  const holes = () => { const L = M.course(G.v ? G.v.course : 'garten'); return G.v && G.v.n && G.v.n < L.length ? L.slice(0, G.v.n) : L; }; // v108: gewählte Bahnanzahl
   const curHole = () => holes()[G.v ? G.v.hole : 0];
 
   /* ---------- Töne ---------- */
@@ -575,7 +575,7 @@
     { const fl = stage.querySelector('[data-mgfly]'); if (fl) fl.hidden = G.cam !== 'free'; }
     overlay(stage, v); buildPanel(stage, v);
     const ag = stage.querySelector('[data-mgagain]');
-    ag.innerHTML = v.phase === 'end' ? `<div style="text-align:center">${isHost() ? `<div style="margin-bottom:8px">${modeBtns()}</div><div style="margin-bottom:8px">${sizeBtns()}</div><div class="mg-areas" style="margin-bottom:8px">${areaBtns()}</div><button class="btn" data-mgstart="1">Neue Runde</button>` : `<p class="note">${esc(nameOf(room.host))} kann eine neue Runde starten.</p>`}</div>` : '';
+    ag.innerHTML = v.phase === 'end' ? `<div style="text-align:center">${isHost() ? `<div style="margin-bottom:8px">${modeBtns()}</div><div style="margin-bottom:8px">${sizeBtns()}</div><div style="margin-bottom:8px">${holeBtns()}</div><div class="mg-areas" style="margin-bottom:8px">${areaBtns()}</div><button class="btn" data-mgstart="1">Neue Runde</button>` : `<p class="note">${esc(nameOf(room.host))} kann eine neue Runde starten.</p>`}</div>` : '';
     size(); if (G.three) loop();
   }
   function buildPanel(stage, v) { // Chaos: Fähigkeiten-Leiste während der Bahn – jede Fähigkeit einmal pro Bahn
@@ -609,7 +609,7 @@
       const best = order.length ? order[0].tot : 0, win = order.filter(b => b.tot === best && !b.off), pt = parTo(HL.length);
       const half = (from, to) => `<table class="sc"><tr><th>Name</th>${HL.slice(from, to).map((_, i) => `<th>${from + i + 1}</th>`).join('')}</tr><tr><th>Par</th>${HL.slice(from, to).map(h => `<th>${h.par}</th>`).join('')}</tr>
         ${order.map(b => `<tr class="${b.i === v.me ? 'me' : ''}"><td class="n">${esc(b.n)}</td>${HL.slice(from, to).map((h, k) => { const s = b.card[from + k]; return `<td class="${s < h.par ? 'u' : s > h.par ? 'o' : ''}">${s == null ? '–' : s}</td>`; }).join('')}</tr>`).join('')}</table>`;
-      ov.innerHTML = `<div class="mg-card"><h3>🏆 ${win.length ? win.map(b => esc(b.n)).join(' & ') : '–'} ${win.length > 1 ? 'gewinnen' : 'gewinnt'}!</h3><p class="note" style="margin:0 0 8px">${best} Schläge (${rel(best - pt)} zum Par ${pt})</p>${half(0, 9)}<div style="height:6px"></div>${half(9, 18)}
+      ov.innerHTML = `<div class="mg-card"><h3>🏆 ${win.length ? win.map(b => esc(b.n)).join(' & ') : '–'} ${win.length > 1 ? 'gewinnen' : 'gewinnt'}!</h3><p class="note" style="margin:0 0 8px">${best} Schläge (${rel(best - pt)} zum Par ${pt})</p>${half(0, Math.min(9, HL.length))}${HL.length > 9 ? '<div style="height:6px"></div>' + half(9, HL.length) : ''}
         <p class="note" style="margin:8px 0 0">${order.map(b => `${esc(b.n)}: <b>${b.tot}</b>`).join(' · ')}</p></div>`;
     }
   }
@@ -625,18 +625,22 @@
   /* ---------- Lobby: Gebiet wählen ---------- */
   let pickMode = 'klassisch'; try { pickMode = localStorage.getItem('fsg.mgMode') || 'klassisch'; } catch {}
   const modeBtns = () => `<div class="mg-modes"><button class="${pickMode === 'klassisch' ? 'on' : ''}" data-mgmode="klassisch">⛳ Klassisch<small>Ganz normal Minigolf</small></button><button class="${pickMode === 'chaos' ? 'on' : ''}" data-mgmode="chaos">🌀 Chaos <em style="font-style:normal;font-size:10px;background:#ff5fa2;padding:1px 6px;border-radius:99px">TEST</em><small>Alle 3 Bahnen neue Fähigkeiten zum Platzieren</small></button></div>`;
+  // Spieler-Idee v108: Anzahl der Bahnen wählbar
+  let pickHoles = 18; try { pickHoles = Number(localStorage.getItem('fsg.mgHoles')) || 18; } catch {}
+  if (![6, 9, 12, 18].includes(pickHoles)) pickHoles = 18;
+  const holeBtns = () => `<div class="mg-modes">${[6, 9, 12, 18].map(n => `<button class="${pickHoles === n ? 'on' : ''}" data-mgholes="${n}">${n === 18 ? '⛳' : n === 6 ? '⚡' : '🕒'} ${n} Bahnen<small>${n === 6 ? 'Kurze Runde' : n === 9 ? 'Halbe Runde' : n === 12 ? 'Mittellang' : 'Die volle Runde'}</small></button>`).join('')}</div>`;
   let pickSize = 'gross'; try { pickSize = localStorage.getItem('fsg.mgSize') || 'gross'; } catch {}
   const sizeBtns = () => `<div class="mg-modes"><button class="${pickSize === 'gross' ? 'on' : ''}" data-mgsize="gross">🏞️ Groß<small>Lange Strecken mit Kurven, Höhen, Sprüngen, Gabelungen und Tor-Wänden</small></button><button class="${pickSize === 'klein' ? 'on' : ''}" data-mgsize="klein">🧩 Klein<small>Die bisherigen, kompakten Bahnen</small></button></div>`;
   const courseKey = () => pickArea + (pickSize === 'gross' && AREAS[pickArea] && !AREAS[pickArea].test ? ':g' : '');
   let pickArea = 'garten'; try { pickArea = localStorage.getItem('fsg.mgArea') || 'garten'; } catch {}
   if (!AREAS[pickArea]) pickArea = 'garten';
   const AREA_BG = { hoch: 'linear-gradient(135deg,#5aa8ff,#4a5a6a)', garten: 'linear-gradient(135deg,#3f9a4a,#1f5a2c)', pirat: 'linear-gradient(135deg,#2a8fbf,#7a4a22)', wueste: 'linear-gradient(135deg,#e0a050,#9a5a24)', eis: 'linear-gradient(135deg,#7fc4ff,#3a6a9a)', all: 'linear-gradient(135deg,#3a1a8a,#0b0820)', vulkan: 'linear-gradient(135deg,#ff6a2a,#3a0a06)' };
-  const areaBtns = () => Object.entries(AREAS).map(([k, a]) => `<button class="${k === pickArea ? 'on' : ''}" data-mgarea="${k}" style="background:${AREA_BG[k]}"><em>${a.test ? '🧪 TEST · 9 Bahnen' : '18 Bahnen'}</em><span>${a.e}</span>${esc(a.n)}<small>${esc(a.d)}</small></button>`).join('');
+  const areaBtns = () => Object.entries(AREAS).map(([k, a]) => `<button class="${k === pickArea ? 'on' : ''}" data-mgarea="${k}" style="background:${AREA_BG[k]}"><em>${a.test ? '🧪 TEST · 9 Bahnen' : Math.min(18, pickHoles) + ' Bahnen'}</em><span>${a.e}</span>${esc(a.n)}<small>${esc(a.d)}</small></button>`).join('');
   const lobby = () => `<div class="rt-lobby" style="margin-top:14px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;align-items:center">
-    <b>⛳ Modus</b>${isHost() ? modeBtns() : ''}${isHost() ? `<b>📏 Bahngröße</b>${sizeBtns()}` : ''}<b>🗺️ Gebiet</b><div class="mg-areas">${isHost() ? areaBtns() : Object.values(AREAS).map(a => `<button disabled style="opacity:.85;background:#2a2a3a"><span>${a.e}</span>${esc(a.n)}</button>`).join('')}</div>
-    <small class="note" style="text-align:center">Alle spielen gleichzeitig mit eigenem Ball. 90 Sekunden pro Bahn, höchstens 8 Schläge. ${isHost() ? '' : 'Der Gastgeber wählt das Gebiet.'}</small>
+    <b>⛳ Modus</b>${isHost() ? modeBtns() : ''}${isHost() ? `<b>📏 Bahngröße</b>${sizeBtns()}<b>🔢 Anzahl Bahnen</b>${holeBtns()}` : ''}<b>🗺️ Gebiet</b><div class="mg-areas">${isHost() ? areaBtns() : Object.values(AREAS).map(a => `<button disabled style="opacity:.85;background:#2a2a3a"><span>${a.e}</span>${esc(a.n)}</button>`).join('')}</div>
+    <small class="note" style="text-align:center">Alle spielen gleichzeitig mit eigenem Ball. 90 Sekunden pro Bahn, höchstens 8 Schläge. Gespielt werden die ersten ${pickHoles} Bahnen des Gebiets. ${isHost() ? '' : 'Der Gastgeber wählt das Gebiet.'}</small>
     ${isHost() && room.players.length < 2 ? '<button class="btn" data-mgstart="1">⛳ Allein spielen</button>' : ''}</div>`;
-  window.LobbyOpt = Object.assign(window.LobbyOpt || {}, { minigolf: () => ({ course: courseKey(), mode: pickMode }) });
+  window.LobbyOpt = Object.assign(window.LobbyOpt || {}, { minigolf: () => ({ course: courseKey(), mode: pickMode, holes: pickHoles }) });
   document.addEventListener('click', e => {
     if (!room || room.game !== 'minigolf') return;
     const ar = e.target.closest('[data-mgarea]'); if (ar) { pickArea = ar.dataset.mgarea; try { localStorage.setItem('fsg.mgArea', pickArea); } catch {} document.querySelectorAll('[data-mgarea]').forEach(b => b.classList.toggle('on', b.dataset.mgarea === pickArea)); return; }
@@ -645,8 +649,9 @@
     if (e.target.closest('[data-mgcancel]')) { G.place = null; placePreview(); buildPanel(document.getElementById('stage'), G.v); return; }
     const ro = e.target.closest('[data-mgrot]'); if (ro && G.place) { G.place.a = (G.place.a || 0) + Number(ro.dataset.mgrot) * Math.PI / 4; placePreview(); return; }
     if (e.target.closest('[data-mgput]') && G.place && G.place.x != null) { act({ type: 'place', k: G.place.k, x: G.place.x, y: G.place.y, a: G.place.a || 0 }); G.place = null; placePreview(); return; }
+    const hn = e.target.closest('[data-mgholes]'); if (hn) { pickHoles = Number(hn.dataset.mgholes) || 18; try { localStorage.setItem('fsg.mgHoles', pickHoles); } catch {} document.querySelectorAll('[data-mgholes]').forEach(b => b.classList.toggle('on', Number(b.dataset.mgholes) === pickHoles)); document.querySelectorAll('[data-mgarea] em').forEach(em => { if (!/TEST/.test(em.textContent)) em.textContent = pickHoles + ' Bahnen'; }); return; }
     const sz = e.target.closest('[data-mgsize]'); if (sz) { pickSize = sz.dataset.mgsize; try { localStorage.setItem('fsg.mgSize', pickSize); } catch {} document.querySelectorAll('[data-mgsize]').forEach(b => b.classList.toggle('on', b.dataset.mgsize === pickSize)); return; }
-    const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode }); return; }
+    const st = e.target.closest('[data-mgstart]'); if (st && isHost()) { send({ t: 'start', solo: 1, course: courseKey(), mode: pickMode, holes: pickHoles }); return; }
     const nx = e.target.closest('[data-mgnext]'); if (nx && isHost()) { act({ type: 'next' }); return; }
     if (e.target.closest('[data-mgfull]')) { setFull(!G.full); return; }
     const wc = e.target.closest('[data-mgchips] [data-mgw]'); if (wc && G.v) { const i = Number(wc.dataset.mgw), me = myBall(); if (i !== G.v.me && (!me || me.in || me.done)) { G.watch = i; G.watchShown = null; G.orb = 0; } return; }
