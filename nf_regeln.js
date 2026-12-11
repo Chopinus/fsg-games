@@ -6,7 +6,7 @@
   const dayOf = t => Math.floor((t + 36e5) / DAY), weekOf = t => Math.floor((dayOf(t) + 3) / 7);
 
   const fresh = now => ({
-    v: 2, t: now, pt: now, seed: 1 + (now % 100000), nid: 1, g: 1000, m: 600, holz: 0, holzDay: [0, 0], split: 0, futter: 0, eier: {},
+    v: 2, t: now, pt: now, seed: 1 + (now % 100000), nid: 1, g: 2000, m: 1500, holz: 0, holzDay: [0, 0], split: 0, futter: 0, eier: {},
     b: [], army: {}, last: {}, res: {}, forsch: null, spec: {}, meister: {}, beast: {}, brut: null, held: {}, inv: [], runen: {}, stars: {},
     tut: 0, tips: {}, q: null, wk: null, god: { k: null, w: -1 }, fight: null, fahrt: null, cave: null, night: { d: 0, n: 0, best: 0 }, tower: 0, boss: { w: 0, v: 0, claimed: 0 },
     rag: 0, legend: 0, banner: 0, deal: { d: 0, done: [] }, stats: { raids: 0, wins: 0, secs: 0 },
@@ -176,14 +176,14 @@
     }
     if (F.mode === 'kampagne') {
       const base = lootBase(S, enc), prev = S.stars[F.ref] || 0;
-      let v = base * (pct / 100 * 1.3 + stars * 0.15) + Math.max(0, stars - prev) * base * 0.2;
+      let v = base * (pct / 100 * 1.6 + stars * 0.2) + Math.max(0, stars - prev) * base * 0.5;
       v *= bo.loot; Object.assign(out, gain(S, v / 2, v / 2));
       if (stars > prev) S.stars[F.ref] = stars;
       if (stars) { bump(S, 'raid', 1); bump(S, 'stars', stars); S.stats.wins++; }
       S.stats.raids++;
       if (stars && !prev && enc.boss) Object.assign(out, addItem(S, 0.3), addEgg(S));
       if (h >= 10 && stars) { S.legend += stars; }
-    } else if (F.mode === 'tut') { if (stars && !S.tips['sieg' + F.ref]) { S.tips['sieg' + F.ref] = 1; Object.assign(out, gain(S, 300, 120)); } } // Beute nur beim ersten Sieg
+    } else if (F.mode === 'tut') { if (stars && !S.tips['sieg' + F.ref]) { S.tips['sieg' + F.ref] = 1; Object.assign(out, gain(S, 600, 600)); } } // Beute nur beim ersten Sieg
     else if (F.mode === 'fahrt') {
       const Fa = S.fahrt; bump(S, 'mode', 1);
       if (stars) {
@@ -350,7 +350,7 @@
     },
     bless(S, a) { const C = S.cave; if (!C || !C.pick || !C.pick.includes(a.k)) return 'Unbekannt.'; C.bless.push(a.k); C.pick = null; },
     caveStop(S) { S.cave = null; },
-    tut(S, a) { const s = a.s | 0; if (S.tut >= 0 && (s === -1 || s > S.tut)) { S.tut = s; if (s === -1) gain(S, 300, 200); } },
+    tut(S, a) { const s = a.s | 0; if (S.tut >= 0 && (s === -1 || s > S.tut)) { S.tut = s; if (s === -1) gain(S, 800, 800); } },
     tip(S, a) { if (Object.keys(S.tips).length < 30) S.tips[String(a.k).slice(0, 24)] = 1; },
     banner(S, a) { const i = a.i | 0; if (i < 0 || i >= D.BANNERS.length || i > 1 + Math.floor(S.legend / 20) + D.REGIONS.filter((_, r) => S.stars[r * 10 + 9] > 0).length) return 'Noch nicht freigeschaltet.'; S.banner = i; },
     ragnarok(S, a) {

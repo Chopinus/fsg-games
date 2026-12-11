@@ -7,7 +7,7 @@
   const BUILD_T = [10, 60, 600, 2700, 2 * 3600, 5 * 3600, 10 * 3600, 18 * 3600, 30 * 3600, 48 * 3600];
   const RAIDS = [3, 6, 12, 25, 40, 60, 85, 115, 150, 180];
   const LOOT = [400, 700, 1200, 2000, 3200, 5000, 7500, 11000, 15000, 20000];
-  const TOTAL = [3600, 14000, 45000, 140000, 330000, 700000, 1400000, 2600000, 4500000, 7200000];
+  const TOTAL = [2500, 8800, 29000, 98000, 245000, 560000, 1160000, 2250000, 3950000, 6250000];
   const MINE_H = [60, 90, 120, 150, 180, 200, 220, 240, 260, 280]; // je Mine und Stunde
   const BUILDER_REQ = [{ hall: 1, stars: 0 }, { hall: 1, stars: 0 }, { hall: 3, stars: 12 }, { hall: 5, stars: 45 }, { hall: 7, stars: 100 }];
   const FREE_FINISH = 180, OFFLINE_H = 12;
@@ -106,14 +106,14 @@
   const UKEYS = Object.keys(U).filter(k => !U[k].hidden);
   const RES_T = [0, 300, 1800, 2 * 3600, 6 * 3600, 16 * 3600, 36 * 3600, 72 * 3600]; // Forschung AUF Stufe 2..8
   const unitMaxLevel = smith => (smith <= 0 ? 1 : Math.min(8, smith)); // Runenschmiede-Stufe = höchste Truppenstufe
-  const resCost = (k, level) => nice((LOOT[Math.max(U[k].hall, level) - 1] || 20000) * (0.8 + level * 0.55) * 1.4);
+  const resCost = (k, level) => nice((LOOT[Math.max(U[k].hall, level) - 1] || 20000) * (0.8 + level * 0.55) * 1.15);
   // Met je Heerplatz nach Jarlshalle: ein volles Heer kostet gut die Hälfte der Beute eines Angriffs
-  const SPACE_M = [12, 16, 20, 20, 24, 30, 32, 40, 40, 48];
+  const SPACE_M = [8, 10, 13, 14, 17, 21, 23, 27, 29, 33];
   const unitCost = (k, hall) => SPACE_M[hall - 1] * U[k].space;
   const campCap = l => 16 + 3 * (l - 1);
   const armyAt = hall => B.heerlager.c[hall - 1] * campCap(hall);
   const hatchTime = k => [0, 0, 120, 600, 1800, 3600, 3 * 3600, 6 * 3600, 12 * 3600, 20 * 3600, 36 * 3600][U[k].hall];
-  const hatchCost = k => nice(LOOT[U[k].hall - 1] * 2.1);
+  const hatchCost = k => nice(LOOT[U[k].hall - 1] * 1.7);
   const VARIANT = { name: 'seltene Farbe', bonus: 0.08, chance: 0.3 };
 
   // ---------- Helden ----------
@@ -124,7 +124,7 @@
     brokk:   { n: 'Schmied Brokk', hall: 8, max: 30, hp: 1100, dmg: 40, rate: 1, r: 0.8, v: 1.5, skill: 'Geschütz', sd: 'Stellt im Kampf ein Geschütz auf.', cd: 28 },
   };
   const heroTime = l => Math.round(Math.min(72, Math.max(1, Math.pow((l - 1) / 38, 1.7) * 72)) * 3600);
-  const heroCost = (k, l) => nice(LOOT[Math.min(10, H[k].hall + Math.floor(l / 6)) - 1] * (0.5 + l * 0.05) * 1.4);
+  const heroCost = (k, l) => nice(LOOT[Math.min(10, H[k].hall + Math.floor(l / 6)) - 1] * (0.5 + l * 0.05) * 1.15);
   const heroLevelCap = (k, hall) => Math.min(H[k].max, Math.round(H[k].max * (hall - H[k].hall + 1) / (11 - H[k].hall)));
   const TALENTS = [{ n: 'Kraft', d: '+6 % Schaden je Punkt' }, { n: 'Zähigkeit', d: '+7 % Leben je Punkt' }, { n: 'Meisterschaft', d: 'Fähigkeit 8 % stärker und schneller bereit' }];
   const TAL_MAX = 8, talentPoints = l => Math.floor(l / 2);
@@ -133,7 +133,7 @@
 
   const SPELLS = { heil: { n: 'Heilrune', d: 'Heilt Truppen im Kreis.', col: '#6fe06a', r: 3 }, wut: { n: 'Wutrune', d: 'Truppen im Kreis schlagen härter und laufen schneller.', col: '#ff6a3a', r: 3 }, frost: { n: 'Frostrune', d: 'Friert Türme im Kreis ein.', col: '#8fe6ff', r: 3.2 } };
   const spellSlots = l => (l ? 1 + Math.ceil(l / 1) : 0);
-  const spellCost = hall => nice(LOOT[hall - 1] * 0.12);
+  const spellCost = hall => nice(LOOT[hall - 1] * 0.1);
 
   const GODS = { odin: { n: 'Odin', d: 'Helden 15 % stärker' }, thor: { n: 'Thor', d: 'Truppen und Türme 8 % mehr Schaden' }, freya: { n: 'Freya', d: '8 % mehr Beute und Minenertrag' } };
   const WEATHER = { klar: { n: 'Klar', icon: '☀️', d: '' }, nebel: { n: 'Nebel', icon: '🌫️', d: 'Türme sehen 20 % kürzer' }, sturm: { n: 'Sturm', icon: '⛈️', d: 'Flieger sind 25 % langsamer' }, ebbe: { n: 'Ebbe', icon: '🌊', d: 'Du darfst näher an Gebäuden landen' } };

@@ -272,7 +272,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-nf-open]'); if (!b || window.Nordfeste) return;
     e.stopImmediatePropagation(); b.disabled = true; b.textContent = 'Lädt …';
-    const sc = document.createElement('script'); sc.src = 'nordfeste.js?v=4'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Nordfeste && Nordfeste.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Nordfeste konnte nicht geladen werden.'); }; document.body.appendChild(sc);
+    const sc = document.createElement('script'); sc.src = 'nordfeste.js?v=5'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Nordfeste && Nordfeste.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Nordfeste konnte nicht geladen werden.'); }; document.body.appendChild(sc);
   }, true);
 
   /* ---------- Kopf, Kategorien, Level-Karte ---------- */
