@@ -404,7 +404,7 @@
       for (const o of S.b) {
         const n = nodes.get(o.id), p = project(o.x + D.B[o.k].s / 2, o.y + D.B[o.k].s / 2, (n && n.info && n.info.top) || 1.8);
         if (o.up) { const left = Math.max(0, (o.up - now) / 1000), total = D.buildTime(o.k, o.l + 1) || 1; bar(p.x, p.y + 4, 54, 1 - left / total, '#ffd23f'); label(p.x, p.y - 2, '🔨 ' + src.fmt(left), '#fff2c0', 13); }
-        else if ((o.k === 'mine' || o.k === 'brauerei') && o.l && o.buf >= Math.max(25, D.MINE_H[o.l - 1] * 0.15)) { const y = p.y + Math.sin(clock * 3 + o.id) * 3, full = o.buf >= D.MINE_H[o.l - 1] * D.OFFLINE_H * 0.98; ctx.fillStyle = full ? '#7a2a14' : 'rgba(58,38,20,.94)'; ctx.beginPath(); ctx.arc(p.x, y, 15, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(o.k === 'mine' ? '🪙' : '🍺', p.x, y + 6); }
+        else if ((o.k === 'mine' || o.k === 'brauerei') && o.l && o.buf >= Math.max(25, D.MINE_H[o.l - 1] * 0.15)) { const y = p.y + Math.sin(clock * 3 + o.id) * 3, full = o.buf >= D.MINE_H[o.l - 1] * D.OFFLINE_H * 0.98; ctx.fillStyle = full ? '#7a2a14' : 'rgba(58,38,20,.94)'; ctx.beginPath(); ctx.arc(p.x, y, 15, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(o.k === 'mine' ? '💰' : '🍺', p.x, y + 6); }
       }
     }
     for (const t of texts) { const p = project(t.x, t.y, t.h); ctx.globalAlpha = Math.min(1, t.l * 2); label(p.x, p.y, t.text, t.color, 16); ctx.globalAlpha = 1; }

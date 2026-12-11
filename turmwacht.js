@@ -395,7 +395,7 @@
     const bonus = Math.round((100 + G.wave) * gm(G.wave)); let mine = 0, intr = 0;
     for (const t of G.towers) if (t.s.kind === 'mine') { mine += t.s.inc; if (t.s.interest) intr += Math.min(t.s.imax, Math.floor(G.gold * t.s.interest)); G.txt.push({ x: t.x + 0.5, y: t.y, t: 1.6, s: '+' + t.s.inc, c: '#ffd23f', gold: 1 }); }
     G.gold += bonus + mine + intr; G.score += G.wave * 100;
-    G.txt.push({ x: COLS / 2, y: ROWS / 2, t: 2, s: `Welle geschafft! +${bonus + mine + intr} 🪙`, c: '#3dff8a', big: 1 });
+    G.txt.push({ x: COLS / 2, y: ROWS / 2, t: 2, s: `Welle geschafft! +${bonus + mine + intr} 💰`, c: '#3dff8a', big: 1 });
     if (auto) setTimeout(() => { if (G && !G.run && !G.over && auto) startWave(); }, 1200);
     hud();
   }
@@ -476,12 +476,12 @@
     let act;
     if (st === 'max') act = '<span class="done">✔ Voll ausgebaut</span>';
     else if (st === 'lock') act = '<span class="done">🔒 Gesperrt – nur ein Pfad darf über Stufe 2</span>';
-    else { const u = T.up[p][n], c = price(u.c); act = `<button class="btn small" data-twup="${p}" data-cost="${c}">⬆ ${h(u.n)} · ${c} 🪙</button><small>${h(u.d)}</small>`; }
+    else { const u = T.up[p][n], c = price(u.c); act = `<button class="btn small" data-twup="${p}" data-cost="${c}">⬆ ${h(u.n)} · ${c} 💰</button><small>${h(u.d)}</small>`; }
     return `<div class="tw-path ${p ? 'b' : ''}"><div class="tw-row"><span class="pips">${[0, 1, 2, 3].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span><b>${h(T.pn[p])}</b></div>${got ? `<small>${h(got)}</small>` : ''}${act}</div>`;
   }
   function hud() {
     if (!page || !G) return; const e = page.querySelector('[data-twhud]'); if (!e) return;
-    const eh = `<span>❤️ ${Math.max(0, Math.ceil(G.lives))}</span><span>🪙 ${Math.floor(G.gold)}</span><span>🌊 Welle ${G.wave}</span><span>⭐ ${G.score}</span>`; if (e._h !== eh) { e.innerHTML = eh; e._h = eh; }
+    const eh = `<span>❤️ ${Math.max(0, Math.ceil(G.lives))}</span><span>💰 ${Math.floor(G.gold)}</span><span>🌊 Welle ${G.wave}</span><span>⭐ ${G.score}</span>`; if (e._h !== eh) { e.innerHTML = eh; e._h = eh; }
     page.querySelectorAll('[data-twb]').forEach(b => { b.classList.toggle('on', b.dataset.twb === sel && !pick); b.disabled = G.gold < price(TW[b.dataset.twb].c); });
     const s = page.querySelector('[data-twsel]');
     // Nur neu aufbauen, wenn sich der Aufbau ändert (sonst gehen Klicks verloren, siehe v58). Gold-abhängige Knöpfe werden unten nur umgeschaltet.
@@ -504,7 +504,7 @@
   }
   function renderShop() {
     const el = page.querySelector('.tw-shop');
-    el.innerHTML = KEYS.map((k, i) => { const T = TW[k]; return `<button data-twb="${k}" title="${h(T.d)}"><kbd>${(i + 1) % 10}</kbd><span class="i">${T.i}</span>${T.n}<small>${price(T.c)} 🪙<span class="d"> · ${T.d}</span></small></button>`; }).join('');
+    el.innerHTML = KEYS.map((k, i) => { const T = TW[k]; return `<button data-twb="${k}" title="${h(T.d)}"><kbd>${(i + 1) % 10}</kbd><span class="i">${T.i}</span>${T.n}<small>${price(T.c)} 💰<span class="d"> · ${T.d}</span></small></button>`; }).join('');
   }
   function startScreen() {
     const box = page.querySelector('.tw-cv'); box.querySelectorAll('.tw-ov').forEach(x => x.remove());

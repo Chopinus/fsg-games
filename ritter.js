@@ -2799,7 +2799,7 @@
       <p class="note">Dein Ritter sitzt am Lagerfeuer und wartet auf sein erstes Abenteuer. So geht es los:</p>
       <ol class="rl-howto">
         <li><span>⚔️</span><div><b>Feldzug starten</b><small>Tippe unten auf „Feldzug starten“. Dein Ritter läuft los und kämpft ganz von allein, Stufe um Stufe, bis er fällt.</small></div></li>
-        <li><span>🪙</span><div><b>Beute sammeln</b><small>Jeder Gegner gibt Gold. Alle 10 Stufen wartet ein Boss, der Seelen fallen lässt.</small></div></li>
+        <li><span>💰</span><div><b>Beute sammeln</b><small>Jeder Gegner gibt Gold. Alle 10 Stufen wartet ein Boss, der Seelen fallen lässt.</small></div></li>
         <li><span>🌳</span><div><b>Stärker werden</b><small>Zurück im Lager kaufst du im Reiter „Ritter“ mit Gold und Seelen neue Fertigkeiten. Dann kommst du beim nächsten Lauf weiter.</small></div></li>
         <li><span>🔁</span><div><b>Immer wieder</b><small>Laufen, verbessern, weiter kommen. Alles Weitere schaltet sich nach und nach frei und wird dann erklärt.</small></div></li>
       </ol>

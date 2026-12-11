@@ -341,7 +341,7 @@
       const nextAr = v.arena != null ? (rw && rw.tr != null ? K.arenaOf(rw.tr) : v.arena) : null;
       if (rw && rw.newArena != null && !S.arenaShown) { S.arenaShown = 1; const A = K.ARENAS[rw.newArena]; setTimeout(() => { banner(`${A.e} ${A.n}!`); if (window.g3confetti) g3confetti(160); }, 400); }
       pill = `<div class="kd-end"><div class="big ${win || !v.mine ? '' : 'l'}">${v.draw ? 'Unentschieden!' : win ? '🏆 Sieg!' : v.mine ? 'Niederlage' : `${esc(v.nm[v.winner])} gewinnt!`}</div>
-        ${rw && rw.lines && rw.lines.length ? `<div class="kd-rew">${rw.f ? `<b>+${rw.f} 🪙</b>` : ''}${rw.lines.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+        ${rw && rw.lines && rw.lines.length ? `<div class="kd-rew">${rw.f ? `<b>+${rw.f} 💰</b>` : ''}${rw.lines.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
         <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">${v.bot && isHost() ? (nextAr != null ? `<button class="btn" data-kdbot="1" data-kdarena="${nextAr}">🏆 Nächster Kampf</button>` : `<button class="btn" data-kdbot="0">⚔️ Nochmal</button>`) : againHTML('⚔️ Revanche!')}<button class="btn ghost" data-kdz="spielen">💎 Zentrale</button></div></div>`;
     } else if (S.tgt) {
       const what = S.tgt.hero ? HE[P.hero.id].pow : S.tgt.abil ? 'Fähigkeit' : (v.hand[S.tgt.i] ? C[v.hand[S.tgt.i].id].n : '');

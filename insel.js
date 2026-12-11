@@ -337,7 +337,7 @@
     ];
     const houses = [
       { k: 'hafen', x: V.x + 15, y: V.y - 4, wall: '#d8c8a8', roof: '#3b6aa8', sign: '⚓' },
-      { k: 'markt', x: V.x + 6, y: V.y - 10, stall: 1, sign: '🪙' },
+      { k: 'markt', x: V.x + 6, y: V.y - 10, stall: 1, sign: '💰' },
       { k: 'bau', x: V.x - 7, y: V.y - 10, wall: '#c8b8a0', roof: '#8a3a2a', sign: '🔨' },
       { k: 'hof', x: V.x - 17, y: V.y - 4, wall: '#e0d0b0', roof: '#c8a040', sign: '🌾' },
       { k: 'schneider', x: V.x - 16, y: V.y + 8, wall: '#e8d8e8', roof: '#8a4aa8', sign: '🎩' },
@@ -1004,7 +1004,7 @@
     return d;
   }
   const coreStr = d => { const c = { ...d }; delete c.t; return JSON.stringify(c); };
-  const standTxt = d => (d && d.xp ? `Stufe ${d.xp.lvl || 1} · ${(d.save && d.save.coins) | 0} 🪙 · ${Array.isArray(d.found) ? d.found.length : 0} Inseln` : 'leer');
+  const standTxt = d => (d && d.xp ? `Stufe ${d.xp.lvl || 1} · ${(d.save && d.save.coins) | 0} 💰 · ${Array.isArray(d.found) ? d.found.length : 0} Inseln` : 'leer');
   const localReal = () => hadSave && (prog.lvl > 1 || prog.xp > 0 || me.coins > 0 || Object.keys(bag).length > 0);
   function enterSavedCave() {
     caveSpec = START_CAVE;
@@ -1321,7 +1321,7 @@
     if (!document.getElementById('isl-css')) { const st = document.createElement('style'); st.id = 'isl-css'; st.textContent = CSS; document.head.appendChild(st); }
     root = document.createElement('div'); root.id = 'isl';
     root.innerHTML = `<canvas class="is-main"></canvas>
-<div class="is-top"><button class="is-btn" data-x title="Zurück zum Hub">✕</button><div class="is-place"><span data-isle>Startinsel</span><small data-on>1 Spieler online</small><div class="is-stats"><span class="is-hearts" data-hp></span><span data-coins>🪙 0</span></div><div class="is-xp" data-xpbox title="Skilltree öffnen (K)"><b data-lvl>St. 1</b><i><u data-xp></u></i><em data-pts hidden>!</em></div></div></div>
+<div class="is-top"><button class="is-btn" data-x title="Zurück zum Hub">✕</button><div class="is-place"><span data-isle>Startinsel</span><small data-on>1 Spieler online</small><div class="is-stats"><span class="is-hearts" data-hp></span><span data-coins>💰 0</span></div><div class="is-xp" data-xpbox title="Skilltree öffnen (K)"><b data-lvl>St. 1</b><i><u data-xp></u></i><em data-pts hidden>!</em></div></div></div>
 <div class="is-boss"><span>Höhlentroll</span><i><u></u></i></div>
 <div class="is-mapwrap"><canvas class="is-map" width="132" height="132" title="Karte vergrößern (M)"></canvas><div class="is-wind"><i></i><span data-wind></span></div></div>
 <div class="is-log"></div>
@@ -1552,7 +1552,7 @@
       if (e.target === d || e.target.closest('[data-close]')) { toggleNpc(); return; }
       const t = e.target.closest('[data-tab]'); if (t) { npcTab = t.dataset.tab; renderNpc(); return; }
       const b = e.target.closest('[data-buy]'); if (b) { const [k, pr0] = SHOP.find(s => s[0] === b.dataset.buy) || [], pr = buyP(pr0 || 0); if (k && me.coins >= pr) { me.coins -= pr; bag[k] = (bag[k] || 0) + 1; saveBag(); save(); say(`${RES[k][1]} ${RES[k][0]} gekauft`); } else say('Dafür hast du nicht genug Münzen'); renderNpc(); return; }
-      const sl = e.target.closest('[data-sell]'); if (sl) { const k = sl.dataset.sell, n = sl.dataset.all ? bag[k] : 1; if (bag[k] >= n && n > 0) { bag[k] -= n; me.coins += n * sellP(k); saveBag(); save(); texts.push({ x: me.x, y: me.y - 1.6, s: '+' + n * sellP(k) + ' 🪙', t: 0, col: '#ffd27a' }); } renderNpc(); return; }
+      const sl = e.target.closest('[data-sell]'); if (sl) { const k = sl.dataset.sell, n = sl.dataset.all ? bag[k] : 1; if (bag[k] >= n && n > 0) { bag[k] -= n; me.coins += n * sellP(k); saveBag(); save(); texts.push({ x: me.x, y: me.y - 1.6, s: '+' + n * sellP(k) + ' 💰', t: 0, col: '#ffd27a' }); } renderNpc(); return; }
       const qb = e.target.closest('[data-q]'); if (qb) { claimQuest(+qb.dataset.q); return; }
       const ex = e.target.closest('[data-ext]'); if (ex && npcExt[ex.dataset.ext]) { npcExt[ex.dataset.ext](ex); return; }
     };
@@ -1585,19 +1585,19 @@
   Object.assign(npcExt, {
     deal: b => { const d = deals().find(x => x[0] === b.dataset.k), L = lim('dl', dayNo()); if (!d || (L[d[0]] || 0) >= 2) return; const pr = buyP(d[1]); if (!payFor(pr)) return; L[d[0]] = (L[d[0]] || 0) + 1; bag[d[0]] = (bag[d[0]] || 0) + 1; saveBag(); save(); saveProg(); say(`⭐ ${RES[d[0]][1]} ${RES[d[0]][0]} im Angebot gekauft`); renderNpc(); },
     wbuy: b => { const d = wStock().find(x => x[0] === b.dataset.k), L = lim('wd', wPeriod()); if (!d || (L[d[0]] || 0) >= 3) return; const pr = buyP(d[1]); if (!payFor(pr)) return; L[d[0]] = (L[d[0]] || 0) + 1; bag[d[0]] = (bag[d[0]] || 0) + 1; saveBag(); save(); saveProg(); say(`🧳 ${RES[d[0]][1]} ${RES[d[0]][0]} gekauft`); renderNpc(); },
-    wsell: b => { const k = wWant(), n = b.dataset.all ? bag[k] || 0 : 1; if (!k || !(bag[k] >= n) || n < 1) return; bag[k] -= n; const c = n * sellP(k) * 2; me.coins += c; saveBag(); save(); texts.push({ x: me.x, y: me.y - 1.6, s: '+' + c + ' 🪙', t: 0, col: '#ffd27a' }); renderNpc(); },
+    wsell: b => { const k = wWant(), n = b.dataset.all ? bag[k] || 0 : 1; if (!k || !(bag[k] >= n) || n < 1) return; bag[k] -= n; const c = n * sellP(k) * 2; me.coins += c; saveBag(); save(); texts.push({ x: me.x, y: me.y - 1.6, s: '+' + c + ' 💰', t: 0, col: '#ffd27a' }); renderNpc(); },
     train: b => { const t = TRAIN.find(x => x[0] === b.dataset.k); if (!t) return; const r = trn(t[0]); if (r >= t[4].length || !payFor(t[4][r])) return; prog.train = prog.train || {}; prog.train[t[0]] = r + 1; if (t[0] === 'herz') me.hp = maxHp(); saveProg(); save(); say(`${t[1]} ${t[2]} – Rang ${r + 1}!`); renderNpc(); },
     tool: b => { const t = TOOLS.find(x => x[0] === b.dataset.k); if (!t || hasTool(t[0]) || !payFor(buyP(t[5]))) return; prog.tools = prog.tools || {}; prog.tools[t[0]] = 1; if (t[0] === 'muschel') { bag.muschel = 1; saveBag(); } saveProg(); save(); say(`${t[1]} ${t[2]} gekauft!`); renderNpc(); },
     gbuy: b => { const g = GEARBUY.find(x => x[0] === b.dataset.k), r = g && RECIPES.find(q => q.id === g[0]); if (!r || owned(r.gear).includes(r.tier) || (r.lv && prog.lvl < r.lv) || !payFor(buyP(g[1]))) return; prog.gear = prog.gear || {}; ownAdd(r.gear, r.tier); if (r.tier > gear(r.gear)) prog.gear[r.gear] = r.tier; if (r.gear === 'ruestung' || r.gear === 'helm') me.hp = maxHp(); mapDirty = true; saveProg(); save(); say(`${r.i} ${r.n} gekauft und ausgerüstet!`); renderNpc(); },
   });
   function oleDealsHTML() {
     const L = lim('dl', dayNo());
-    return `<h4 class="is-h4">⭐ Tagesangebote · 25 % billiger · neu um Mitternacht</h4><div class="is-shop">${deals().map(([k, pr, alt]) => { const n = 2 - (L[k] || 0), p2 = buyP(pr); return `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small><s>${alt}</s> · noch ${n}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button data-ext="deal" data-k="${k}" ${n > 0 && me.coins >= p2 ? '' : 'disabled'}>🪙 ${p2}</button></div>`; }).join('')}</div><h4 class="is-h4">Immer da</h4>`;
+    return `<h4 class="is-h4">⭐ Tagesangebote · 25 % billiger · neu um Mitternacht</h4><div class="is-shop">${deals().map(([k, pr, alt]) => { const n = 2 - (L[k] || 0), p2 = buyP(pr); return `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small><s>${alt}</s> · noch ${n}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button data-ext="deal" data-k="${k}" ${n > 0 && me.coins >= p2 ? '' : 'disabled'}>💰 ${p2}</button></div>`; }).join('')}</div><h4 class="is-h4">Immer da</h4>`;
   }
   function oleGearHTML() {
-    return `<h4 class="is-h4">🏋️ Training · bleibt für immer</h4><div class="is-shop">${TRAIN.map(([k, i, n, d, prs]) => { const r = trn(k), full = r >= prs.length; return `<div><i>${i}</i><span><b>${n}</b><small>${d} · Rang ${r}/${prs.length}</small></span><button data-ext="train" data-k="${k}" ${!full && me.coins >= prs[r] ? '' : 'disabled'}>${full ? '✓' : '🪙 ' + prs[r]}</button></div>`; }).join('')}</div>
-      <h4 class="is-h4">🧰 Für jeden Spielstil</h4><div class="is-shop">${TOOLS.map(([k, i, n, d, art, pr]) => { const own = hasTool(k), p2 = buyP(pr); return `<div><i>${i}</i><span><b>${n}</b><small>${art} · ${d}</small></span><button data-ext="tool" data-k="${k}" ${!own && me.coins >= p2 ? '' : 'disabled'}>${own ? '✓ hast du' : '🪙 ' + p2}</button></div>`; }).join('')}</div>
-      <h4 class="is-h4">🛡️ Fertige Ausrüstung</h4><div class="is-shop">${GEARBUY.map(([id, pr]) => { const r = RECIPES.find(q => q.id === id); if (!r) return ''; const own = owned(r.gear).includes(r.tier), lk = r.lv && prog.lvl < r.lv, p2 = buyP(pr); return `<div><i>${r.i}</i><span><b>${r.n}</b><small>${r.d}${lk ? ` · ab Stufe ${r.lv}` : ''}</small></span><button data-ext="gbuy" data-k="${id}" ${!own && !lk && me.coins >= p2 ? '' : 'disabled'}>${own ? '✓ hast du' : '🪙 ' + p2}</button></div>`; }).join('')}</div>`;
+    return `<h4 class="is-h4">🏋️ Training · bleibt für immer</h4><div class="is-shop">${TRAIN.map(([k, i, n, d, prs]) => { const r = trn(k), full = r >= prs.length; return `<div><i>${i}</i><span><b>${n}</b><small>${d} · Rang ${r}/${prs.length}</small></span><button data-ext="train" data-k="${k}" ${!full && me.coins >= prs[r] ? '' : 'disabled'}>${full ? '✓' : '💰 ' + prs[r]}</button></div>`; }).join('')}</div>
+      <h4 class="is-h4">🧰 Für jeden Spielstil</h4><div class="is-shop">${TOOLS.map(([k, i, n, d, art, pr]) => { const own = hasTool(k), p2 = buyP(pr); return `<div><i>${i}</i><span><b>${n}</b><small>${art} · ${d}</small></span><button data-ext="tool" data-k="${k}" ${!own && me.coins >= p2 ? '' : 'disabled'}>${own ? '✓ hast du' : '💰 ' + p2}</button></div>`; }).join('')}</div>
+      <h4 class="is-h4">🛡️ Fertige Ausrüstung</h4><div class="is-shop">${GEARBUY.map(([id, pr]) => { const r = RECIPES.find(q => q.id === id); if (!r) return ''; const own = owned(r.gear).includes(r.tier), lk = r.lv && prog.lvl < r.lv, p2 = buyP(pr); return `<div><i>${r.i}</i><span><b>${r.n}</b><small>${r.d}${lk ? ` · ab Stufe ${r.lv}` : ''}</small></span><button data-ext="gbuy" data-k="${id}" ${!own && !lk && me.coins >= p2 ? '' : 'disabled'}>${own ? '✓ hast du' : '💰 ' + p2}</button></div>`; }).join('')}</div>`;
   } // spätere Etappen hängen hier Aktionen an (Samen, Hüte ...)
   const npcBody = {
     bau: () => { const mineN = claims().filter(c => c.o === myId).length, n = [...WORLD.values()].filter(v => v[2] === myId).length;
@@ -1605,12 +1605,12 @@
         <p><b>📍 Absteckpfahl:</b> Er schützt <b>${2 * CLAIM_R + 1} × ${2 * CLAIM_R + 1} Felder</b> rund um sich. Dort können nur du und deine Crew bauen und abreißen. Jeder darf höchstens <b>${CLAIM_MAX} Pfähle</b> aufstellen. Ohne Pfahl dürfen andere deine Wände und Böden abreißen – Werkbänke, Truhen, Betten und Pfähle aber nie.</p>
         <p><b>Werkbänke</b> stellst du im 🎒 Rucksack unter <b>✋ Handwerk</b> her. Aufstellen darfst du sie überall – auch unterwegs auf jeder Insel. Abbauen und mitnehmen geht jederzeit.</p>
         <p class="is-npcsub">Du hast ${n} Felder bebaut und ${mineN} von ${CLAIM_MAX} Pfählen aufgestellt.</p><button class="is-ext" data-ext="pfahlinfo">📍 Pfahl zum Bauen auswählen</button>`; },
-    hof: () => `<p>Samen pflanzt du auf einem <b>Feld</b> bei deinem Haus – drück unten auf <b>🌾 Farmen</b> (am PC Taste V), wähl Ernten oder eine Samensorte und tipp dann auf die Felder, auch aus der Ferne. Danach heißt es warten – auch wenn du nicht spielst, wächst alles weiter.</p><div class="is-shop">${SEEDSHOP.map(([k, pr]) => `<div><i>${RES[SEEDS[k][0]][1]}</i><span><b>${RES[k][0]}</b><small>wächst in ${Math.round(SEEDS[k][1] / 60)} Min. zu ${RES[SEEDS[k][0]][0]}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button class="is-ext" data-ext="seed" data-k="${k}" ${me.coins >= pr ? '' : 'disabled'}>🪙 ${pr}</button></div>`).join('')}</div><p class="is-npcsub">Hühnerstall und Schafweide stellst du in der 🪑 Tischlerei her und baust sie bei deinem Haus auf.</p>`,
+    hof: () => `<p>Samen pflanzt du auf einem <b>Feld</b> bei deinem Haus – drück unten auf <b>🌾 Farmen</b> (am PC Taste V), wähl Ernten oder eine Samensorte und tipp dann auf die Felder, auch aus der Ferne. Danach heißt es warten – auch wenn du nicht spielst, wächst alles weiter.</p><div class="is-shop">${SEEDSHOP.map(([k, pr]) => `<div><i>${RES[SEEDS[k][0]][1]}</i><span><b>${RES[k][0]}</b><small>wächst in ${Math.round(SEEDS[k][1] / 60)} Min. zu ${RES[SEEDS[k][0]][0]}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button class="is-ext" data-ext="seed" data-k="${k}" ${me.coins >= pr ? '' : 'disabled'}>💰 ${pr}</button></div>`).join('')}</div><p class="is-npcsub">Hühnerstall und Schafweide stellst du in der 🪑 Tischlerei her und baust sie bei deinem Haus auf.</p>`,
   }; // und eigene Inhalte je Bewohner
   npcBody.wander = () => {
     const L = lim('wd', wPeriod()), want = wWant(), left = Math.ceil(((wPeriod() + 1) * 4 * 3600e3 - Date.now()) / 60000);
-    return `<p class="is-npcsub">Neue Waren in ${left >= 60 ? Math.floor(left / 60) + ' Std. ' : ''}${left % 60} Min. · höchstens 3 Stück je Ware</p><div class="is-shop">${wStock().map(([k, pr]) => { const n = 3 - (L[k] || 0), p2 = buyP(pr); return `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small>${RES[k][3] ? ITEM_USE[k] : 'Rohstoff'} · noch ${n}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button data-ext="wbuy" data-k="${k}" ${n > 0 && me.coins >= p2 ? '' : 'disabled'}>🪙 ${p2}</button></div>`; }).join('')}</div>
-      ${want ? `<h4 class="is-h4">🔎 Kasimir sucht gerade</h4><div class="is-shop"><div><i>${RES[want][1]}</i><span><b>${RES[want][0]}</b><small>zahlt das Doppelte: je 🪙 ${sellP(want) * 2}${bag[want] ? ` · hast ${bag[want]}` : ''}</small></span><button data-ext="wsell" ${bag[want] ? '' : 'disabled'}>1</button><button data-ext="wsell" data-all="1" ${bag[want] ? '' : 'disabled'}>Alle</button></div></div>` : ''}`;
+    return `<p class="is-npcsub">Neue Waren in ${left >= 60 ? Math.floor(left / 60) + ' Std. ' : ''}${left % 60} Min. · höchstens 3 Stück je Ware</p><div class="is-shop">${wStock().map(([k, pr]) => { const n = 3 - (L[k] || 0), p2 = buyP(pr); return `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small>${RES[k][3] ? ITEM_USE[k] : 'Rohstoff'} · noch ${n}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button data-ext="wbuy" data-k="${k}" ${n > 0 && me.coins >= p2 ? '' : 'disabled'}>💰 ${p2}</button></div>`; }).join('')}</div>
+      ${want ? `<h4 class="is-h4">🔎 Kasimir sucht gerade</h4><div class="is-shop"><div><i>${RES[want][1]}</i><span><b>${RES[want][0]}</b><small>zahlt das Doppelte: je 💰 ${sellP(want) * 2}${bag[want] ? ` · hast ${bag[want]}` : ''}</small></span><button data-ext="wsell" ${bag[want] ? '' : 'disabled'}>1</button><button data-ext="wsell" data-all="1" ${bag[want] ? '' : 'disabled'}>Alle</button></div></div>` : ''}`;
   };
   /* ---------- Angeln ---------- */
   // [Name, Symbol, Farbe, Bedingung, Größe in cm, Preis]
@@ -1697,7 +1697,7 @@
     ['schatz3', '💰', 'Schatzjäger', 'Grab 3 Schätze aus', () => (st().schatz || 0) >= 3, 'Schatzjäger'],
     ['stufe10', '🌟', 'Erfahren', 'Erreiche Stufe 10', () => prog.lvl >= 10, 'Veteran'],
     ['stufe20', '💫', 'Meister', 'Erreiche Stufe 20', () => prog.lvl >= 20, 'Meister'],
-    ['reich', '🪙', 'Reich', 'Besitze 1000 Münzen', () => me.coins >= 1000, 'Goldsack'],
+    ['reich', '💰', 'Reich', 'Besitze 1000 Münzen', () => me.coins >= 1000, 'Goldsack'],
   ];
   const st = () => (prog.st = prog.st || {});
   function checkAch() {
@@ -1735,8 +1735,8 @@
   npcBody.angler = () => {
     const caught = Object.entries(FISH).filter(([k]) => (prog.fish || {})[k]);
     return `${gear('angel') ? '' : '<p>Ohne Angel kein Fisch! Mit der Angel stellst du dich ans Wasser (oder bleibst im Boot) und tippst auf <b>🎣 Angeln</b>. Wenn das <b>❗</b> kommt, schnell nochmal tippen!</p>'}
-      <div class="is-shop"><div><i>🎣</i><span><b>Angel</b><small>${gear('angel') ? '✓ hast du' : 'Zum Fischen'}</small></span><button class="is-ext" data-ext="rod" data-t="1" ${gear('angel') || me.coins < 40 ? 'disabled' : ''}>🪙 40</button></div>
-      <div><i>🪝</i><span><b>Profi-Angel</b><small>${gear('angel') > 1 ? '✓ hast du' : 'Fische beißen schneller, seltene öfter'}</small></span><button class="is-ext" data-ext="rod" data-t="2" ${gear('angel') !== 1 || me.coins < 180 ? 'disabled' : ''}>🪙 180</button></div></div>
+      <div class="is-shop"><div><i>🎣</i><span><b>Angel</b><small>${gear('angel') ? '✓ hast du' : 'Zum Fischen'}</small></span><button class="is-ext" data-ext="rod" data-t="1" ${gear('angel') || me.coins < 40 ? 'disabled' : ''}>💰 40</button></div>
+      <div><i>🪝</i><span><b>Profi-Angel</b><small>${gear('angel') > 1 ? '✓ hast du' : 'Fische beißen schneller, seltene öfter'}</small></span><button class="is-ext" data-ext="rod" data-t="2" ${gear('angel') !== 1 || me.coins < 180 ? 'disabled' : ''}>💰 180</button></div></div>
       <h4 class="is-h4">📖 Fischbuch (${caught.filter(([k]) => !FISH[k][3].junk).length} / ${Object.values(FISH).filter(f => !f[3].junk).length} Arten)</h4>
       <div class="is-fishbook">${Object.entries(FISH).filter(([k, f]) => k !== 'flasche').map(([k, f]) => { const r = (prog.fish || {})[k]; return `<div class="${r ? '' : 'no'}"><i>${r ? f[1] : '❔'}</i><b>${r ? f[0] : '???'}</b><small>${r ? `${r.n}× · ${r.max ? r.max + ' cm' : ''}` : hintFish(f)}</small></div>`; }).join('')}</div>`;
   };
@@ -1744,15 +1744,15 @@
   npcExt.rod = b => { const t = +b.dataset.t, pr = t === 1 ? 40 : 180; if (me.coins < pr) return; me.coins -= pr; prog.gear.angel = Math.max(gear('angel'), t); ownAdd('angel', t); saveProg(); save(); say(t === 1 ? '🎣 Angel gekauft!' : '🪝 Profi-Angel gekauft!'); renderNpc(); };
   npcBody.schneider = () => {
     prog.cos = prog.cos || { hats: [], boats: ['natur'] };
-    return `<h4 class="is-h4">🎩 Hüte</h4><div class="is-cosgrid">${[['', 'Kein Hut', 0], ...HATSHOP].map(([k, n, pr]) => { const own = !k || prog.cos.hats.includes(k), on = (prog.hat || '') === k; return `<button class="is-cos ${on ? 'on' : ''}" data-ext="hat" data-k="${k}" ${!own && me.coins < pr ? 'disabled' : ''}><canvas data-hatprev="${k}" width="48" height="48"></canvas><b>${n}</b><small>${on ? 'trägst du' : own ? 'aufsetzen' : '🪙 ' + pr}</small></button>`; }).join('')}</div>
-      <h4 class="is-h4">⛵ Bootsfarben</h4><div class="is-cosgrid">${BOATS.map(([k, n, pr, c]) => { const own = prog.cos.boats.includes(k), on = (prog.bc || 'natur') === k; return `<button class="is-cos ${on ? 'on' : ''}" data-ext="boat" data-k="${k}" ${!own && me.coins < pr ? 'disabled' : ''}><i style="background:linear-gradient(${c[2]},${c[1]})"></i><b>${n}</b><small>${on ? 'aktiv' : own ? 'wählen' : '🪙 ' + pr}</small></button>`; }).join('')}</div>
+    return `<h4 class="is-h4">🎩 Hüte</h4><div class="is-cosgrid">${[['', 'Kein Hut', 0], ...HATSHOP].map(([k, n, pr]) => { const own = !k || prog.cos.hats.includes(k), on = (prog.hat || '') === k; return `<button class="is-cos ${on ? 'on' : ''}" data-ext="hat" data-k="${k}" ${!own && me.coins < pr ? 'disabled' : ''}><canvas data-hatprev="${k}" width="48" height="48"></canvas><b>${n}</b><small>${on ? 'trägst du' : own ? 'aufsetzen' : '💰 ' + pr}</small></button>`; }).join('')}</div>
+      <h4 class="is-h4">⛵ Bootsfarben</h4><div class="is-cosgrid">${BOATS.map(([k, n, pr, c]) => { const own = prog.cos.boats.includes(k), on = (prog.bc || 'natur') === k; return `<button class="is-cos ${on ? 'on' : ''}" data-ext="boat" data-k="${k}" ${!own && me.coins < pr ? 'disabled' : ''}><i style="background:linear-gradient(${c[2]},${c[1]})"></i><b>${n}</b><small>${on ? 'aktiv' : own ? 'wählen' : '💰 ' + pr}</small></button>`; }).join('')}</div>
       <h4 class="is-h4">👕 Shirt-Farbe</h4><div class="is-cosgrid">${SHIRTS.map((c, i) => `<button class="is-cos ${me.col === i ? 'on' : ''}" data-ext="shirt" data-k="${i}"><i style="background:${c}"></i><small>${me.col === i ? 'aktiv' : 'kostenlos'}</small></button>`).join('')}</div>`;
   };
   npcExt.hat = b => { const k = b.dataset.k, it = HATSHOP.find(h => h[0] === k); prog.cos = prog.cos || { hats: [], boats: ['natur'] }; if (k && !prog.cos.hats.includes(k)) { if (me.coins < it[2]) return; me.coins -= it[2]; prog.cos.hats.push(k); save(); } prog.hat = k; saveProg(); sendMeta(); renderNpc(); };
   npcExt.boat = b => { const k = b.dataset.k, it = BOATS.find(h => h[0] === k); if (!prog.cos.boats.includes(k)) { if (me.coins < it[2]) return; me.coins -= it[2]; prog.cos.boats.push(k); save(); } prog.bc = k; saveProg(); sendMeta(); renderNpc(); };
   npcExt.shirt = b => { me.col = +b.dataset.k; save(); join(); sendMeta(); renderNpc(); };
   const hofOld = npcBody.hof;
-  npcBody.hof = () => hofOld() + `<h4 class="is-h4">🐾 Haustiere</h4><p class="is-npcsub">Ein Haustier läuft dir überall hin nach und sammelt Münzen und Rohstoffe für dich ein.</p><div class="is-shop">${Object.entries(PETS).map(([k, [n, ic, pr]]) => { const own = (prog.pets || []).includes(k); return `<div><i>${ic}</i><span><b>${n}</b><small>${own ? (prog.pet === k ? 'begleitet dich' : 'gehört dir') : k === 'fuchs' ? 'kommt mit dem Erfolg „Entdecker“' : k === 'drache' ? 'braucht auch 5 Drachenschuppen' : 'zu verkaufen'}</small></span>${own ? `<button class="is-ext" data-ext="petpick" data-k="${k}">${prog.pet === k ? 'Zurücklassen' : 'Mitnehmen'}</button>` : pr ? `<button class="is-ext" data-ext="petbuy" data-k="${k}" ${me.coins >= pr && (k !== 'drache' || (bag.drachenschuppe || 0) >= 5) ? '' : 'disabled'}>🪙 ${pr}</button>` : ''}</div>`; }).join('')}</div>`;
+  npcBody.hof = () => hofOld() + `<h4 class="is-h4">🐾 Haustiere</h4><p class="is-npcsub">Ein Haustier läuft dir überall hin nach und sammelt Münzen und Rohstoffe für dich ein.</p><div class="is-shop">${Object.entries(PETS).map(([k, [n, ic, pr]]) => { const own = (prog.pets || []).includes(k); return `<div><i>${ic}</i><span><b>${n}</b><small>${own ? (prog.pet === k ? 'begleitet dich' : 'gehört dir') : k === 'fuchs' ? 'kommt mit dem Erfolg „Entdecker“' : k === 'drache' ? 'braucht auch 5 Drachenschuppen' : 'zu verkaufen'}</small></span>${own ? `<button class="is-ext" data-ext="petpick" data-k="${k}">${prog.pet === k ? 'Zurücklassen' : 'Mitnehmen'}</button>` : pr ? `<button class="is-ext" data-ext="petbuy" data-k="${k}" ${me.coins >= pr && (k !== 'drache' || (bag.drachenschuppe || 0) >= 5) ? '' : 'disabled'}>💰 ${pr}</button>` : ''}</div>`; }).join('')}</div>`;
   npcExt.petbuy = b => { const k = b.dataset.k, pr = PETS[k][2]; if (me.coins < pr) return; if (k === 'drache') { if ((bag.drachenschuppe || 0) < 5) return; bag.drachenschuppe -= 5; saveBag(); } me.coins -= pr; prog.pets = [...(prog.pets || []), k]; prog.pet = k; pet.x = me.x; pet.y = me.y; saveProg(); save(); sendMeta(); say(`${PETS[k][1]} ${PETS[k][0]} begleitet dich jetzt!`); renderNpc(); };
   npcExt.petpick = b => { const k = b.dataset.k; prog.pet = prog.pet === k ? '' : k; pet.x = me.x; pet.y = me.y; saveProg(); sendMeta(); renderNpc(); };
   function renderHatPreviews(root2) {
@@ -1832,7 +1832,7 @@
     f.dead = true; tutEv('sink', f.k);
     for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2; parts.push({ x: f.x, y: f.y, z: 0, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, t: 0, life: 0.7, col: i % 2 ? '#8a5a34' : '#dff4ff', sz: 3 }); }
     const fz = f.z || 0;
-    if (f.k === 'pirat') { const c = Math.round((40 + 30 * Math.max(0, fz - 2)) * (1 + 0.25 * sk('seebaer'))); me.coins += c; texts.push({ x: boat.x, y: boat.y - 1.6, s: `+${c} 🪙`, t: 0, col: '#ffd27a' }); gainXP(50 + 25 * Math.max(0, fz - 2), boat.x, boat.y - 2, 'f'); newMap(); if (fz >= 3) { for (let i = 0; i < fz - 2; i++) { const r = RARE[Math.floor(Math.random() * RARE.length)]; bag[r] = (bag[r] || 0) + 1; texts.push({ x: boat.x, y: boat.y - 2.2 - i * 0.5, s: '+1 ' + RES[r][1], t: 0, col: '#fff' }); } saveBag(); } st().piraten = (st().piraten || 0) + 1; say('🏴‍☠️ Piratenschiff versenkt!'); }
+    if (f.k === 'pirat') { const c = Math.round((40 + 30 * Math.max(0, fz - 2)) * (1 + 0.25 * sk('seebaer'))); me.coins += c; texts.push({ x: boat.x, y: boat.y - 1.6, s: `+${c} 💰`, t: 0, col: '#ffd27a' }); gainXP(50 + 25 * Math.max(0, fz - 2), boat.x, boat.y - 2, 'f'); newMap(); if (fz >= 3) { for (let i = 0; i < fz - 2; i++) { const r = RARE[Math.floor(Math.random() * RARE.length)]; bag[r] = (bag[r] || 0) + 1; texts.push({ x: boat.x, y: boat.y - 2.2 - i * 0.5, s: '+1 ' + RES[r][1], t: 0, col: '#fff' }); } saveBag(); } st().piraten = (st().piraten || 0) + 1; say('🏴‍☠️ Piratenschiff versenkt!'); }
     else { me.coins += Math.round((6 + 3 * fz) * (1 + 0.25 * sk('seebaer'))); gainXP(12 + 6 * fz, me.x, me.y - 2, 'f'); say('🦈 Der Hai ist abgetaucht'); }
     save();
   }
@@ -2063,7 +2063,7 @@
   /* ---------- Tutorial mit Lotsin Anna ---------- */
   const TUT = [
     { ev: 'talk:lotse', g: 'Sprich mit Lotsin Anna am Dorfplatz', tip: 'Stell dich neben sie und drück E (am Handy 🛠️).' },
-    { ev: 'talk:markt', g: 'Schau bei Händler Ole vorbei', tip: 'Sein Stand mit 🪙 steht nördlich vom Brunnen. Bei Ole kaufst du Waren und verkaufst alles, was du sammelst.' },
+    { ev: 'talk:markt', g: 'Schau bei Händler Ole vorbei', tip: 'Sein Stand mit 💰 steht nördlich vom Brunnen. Bei Ole kaufst du Waren und verkaufst alles, was du sammelst.' },
     { ev: 'harvest:baum', g: 'Fälle einen Baum', tip: 'Stell dich vor einen Baum und greif mehrmals an (Leertaste, Klick oder ⚔️). Felsen und Büsche gehen genauso.' },
     { ev: 'harvest:fels', g: 'Bau einen Felsen ab', tip: 'Graue Felsen geben Steine. Du findest sie rund ums Dorf auf der Heimatinsel.' },
     { ev: 'bag', g: 'Öffne deinen Rucksack', tip: 'Taste I oder 🎒. Dort liegen Rohstoffe und Essen – und deine Erfolge und Crew.' },
@@ -2120,7 +2120,7 @@
   npcBody.lotse = () => {
     const a = prog.tut ?? 0, done = a >= TUT.length;
     return (done ? '<p>Du kennst dich schon richtig gut aus! Wenn du etwas vergessen hast, lies einfach hier nach:</p>' : `<div class="is-tutnow"><b>Dein nächster Schritt (${a + 1}/${TUT.length})</b><span>${TUT[a].g}</span><small>${TUT[a].tip}</small></div><p class="is-npcsub">Hier kannst du alles nachlesen:</p>`)
-      + `<h4 class="is-h4">📜 Lehrkapitel für Fortgeschrittene</h4><div class="is-shop">${CHAPTERS.map(c => { const i = chp()[c.id] || 0, dn = i >= c.steps.length, lk = prog.lvl < c.lv; return `<div><i>${dn ? '✅' : lk ? '🔒' : '📜'}</i><span><b>${c.n}</b><small>${lk ? `ab Stufe ${c.lv}` : dn ? 'geschafft' : `Schritt ${i + 1}/${c.steps.length}: ${c.steps[i].g}`} · Belohnung 🪙 ${c.reward}</small></span></div>`; }).join('')}</div>`
+      + `<h4 class="is-h4">📜 Lehrkapitel für Fortgeschrittene</h4><div class="is-shop">${CHAPTERS.map(c => { const i = chp()[c.id] || 0, dn = i >= c.steps.length, lk = prog.lvl < c.lv; return `<div><i>${dn ? '✅' : lk ? '🔒' : '📜'}</i><span><b>${c.n}</b><small>${lk ? `ab Stufe ${c.lv}` : dn ? 'geschafft' : `Schritt ${i + 1}/${c.steps.length}: ${c.steps[i].g}`} · Belohnung 💰 ${c.reward}</small></span></div>`; }).join('')}</div>`
       + `<div class="is-faq">${FAQ.map(([q, tx]) => `<details><summary>${q}</summary><p>${tx}</p></details>`).join('')}</div>`
       + `<div style="margin-top:10px">${done ? '<button class="is-ext" data-ext="tutreset">Tutorial neu starten</button>' : '<button class="is-ext" data-ext="tutskip">Tutorial überspringen</button>'}</div>`;
   };
@@ -2290,7 +2290,7 @@
       <div class="is-abslots">${eq.map((id, i) => `<div><b>Platz ${i + 1}</b>${id ? `${ABIL[id].i} ${ABIL[id].n}` : '<i>leer</i>'}</div>`).join('')}</div>
       <div class="is-shop">${Object.entries(ABIL).filter(([, A]) => A.s === sk2).map(([id, A]) => {
         const r = abRank(id), need = abNeed(id, r), max = r >= 3, lvOk = prog.lvl >= need, P = max ? null : abPrice(id, r);
-        const costH = P ? `<div class="is-cost"><span class="${me.coins >= P.c ? 'ok' : 'no'}">🪙 ${P.c}</span>${Object.entries(P.m).map(([k, v]) => `<span class="${(bag[k] || 0) >= v ? 'ok' : 'no'}">${RES[k][1]} ${Math.min(bag[k] || 0, v)}/${v}</span>`).join('')}</div>` : '';
+        const costH = P ? `<div class="is-cost"><span class="${me.coins >= P.c ? 'ok' : 'no'}">💰 ${P.c}</span>${Object.entries(P.m).map(([k, v]) => `<span class="${(bag[k] || 0) >= v ? 'ok' : 'no'}">${RES[k][1]} ${Math.min(bag[k] || 0, v)}/${v}</span>`).join('')}</div>` : '';
         const btn = max ? '<button class="is-ext" disabled>Meister</button>' : `<button class="is-ext" data-ext="ablearn" data-k="${id}" ${lvOk && abCan(id, r) ? '' : 'disabled'}>${r ? 'Stufe ' + (r + 1) : 'Lernen'}</button>`;
         return `<div class="is-abrow"><i>${A.i}</i><span><b>${A.n}${r ? ` <em>Stufe ${r}/3</em>` : ''}</b><small>${A.d} · Abklingzeit ${A.cd} s${!max && !lvOk ? ` · <u>🔒 ab Spieler-Stufe ${need}</u>` : ''}</small>${costH}${r ? `<span class="is-abeq">${[0, 1, 2].map(i => `<button data-ext="abeq" data-k="${id}" data-s="${i}" class="${eq[i] === id ? 'on' : ''}">${i + 1}</button>`).join('')}</span>` : ''}</span>${btn}</div>`;
       }).join('')}</div>`;
@@ -2338,7 +2338,7 @@
     if (q.ty === 'collect' && !q.done) { if ((bag[q.key] || 0) < q.n) return; bag[q.key] -= q.n; saveBag(); q.done = true; }
     if (!q.done) return;
     q.claimed = true; me.coins += q.coins; save(); saveProg();
-    gainXP(q.xp, me.x, me.y - 2); texts.push({ x: me.x, y: me.y - 2.4, s: '+' + q.coins + ' 🪙', t: 0, col: '#ffd27a' });
+    gainXP(q.xp, me.x, me.y - 2); texts.push({ x: me.x, y: me.y - 2.4, s: '+' + q.coins + ' 💰', t: 0, col: '#ffd27a' });
     say(`🎉 Belohnung: ${q.coins} Münzen und ${q.xp} EP`); renderNpc();
   }
   function renderNpc() {
@@ -2348,17 +2348,17 @@
     if (n.k === 'markt') {
       body = `<div class="is-tabs"><button data-tab="kaufen" class="${npcTab === 'kaufen' ? 'on' : ''}">Kaufen</button><button data-tab="verkaufen" class="${npcTab === 'verkaufen' ? 'on' : ''}">Verkaufen</button><button data-tab="ausr" class="${npcTab === 'ausr' ? 'on' : ''}">Ausrüstung</button></div>`;
       if (npcTab === 'ausr') body += oleGearHTML();
-      else if (npcTab === 'kaufen') body += oleDealsHTML() + `<div class="is-shop">${SHOP.map(([k, pr0]) => { const pr = buyP(pr0); return `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small>${RES[k][3] ? ITEM_USE[k] : 'Rohstoff'}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button data-buy="${k}" ${me.coins >= pr ? '' : 'disabled'}>🪙 ${pr}</button></div>`; }).join('')}</div>`;
-      else { const have = Object.keys(PRICE).filter(k => bag[k] > 0); body += have.length ? `<div class="is-shop">${have.map(k => `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small>hast ${bag[k]} · je 🪙 ${sellP(k)}</small></span><button data-sell="${k}">1</button><button data-sell="${k}" data-all="1">Alle (${bag[k] * sellP(k)})</button></div>`).join('')}</div>` : '<p>Du hast nichts zum Verkaufen. Sammle Rohstoffe auf den Inseln!</p>'; }
+      else if (npcTab === 'kaufen') body += oleDealsHTML() + `<div class="is-shop">${SHOP.map(([k, pr0]) => { const pr = buyP(pr0); return `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small>${RES[k][3] ? ITEM_USE[k] : 'Rohstoff'}${bag[k] ? ` · hast ${bag[k]}` : ''}</small></span><button data-buy="${k}" ${me.coins >= pr ? '' : 'disabled'}>💰 ${pr}</button></div>`; }).join('')}</div>`;
+      else { const have = Object.keys(PRICE).filter(k => bag[k] > 0); body += have.length ? `<div class="is-shop">${have.map(k => `<div><i>${RES[k][1]}</i><span><b>${RES[k][0]}</b><small>hast ${bag[k]} · je 💰 ${sellP(k)}</small></span><button data-sell="${k}">1</button><button data-sell="${k}" data-all="1">Alle (${bag[k] * sellP(k)})</button></div>`).join('')}</div>` : '<p>Du hast nichts zum Verkaufen. Sammle Rohstoffe auf den Inseln!</p>'; }
     } else if (n.k === 'hafen') {
       const list = quests();
       body = `<p class="is-npcsub">Heutige Aufträge · neue gibt es morgen</p><div class="is-quests">${list.map((q, i) => {
         const have = q.ty === 'collect' ? Math.min(q.n, bag[q.key] || 0) : q.have, ready = q.ty === 'collect' ? have >= q.n : q.done;
-        return `<div class="${q.claimed ? 'claimed' : ready ? 'ready' : ''}"><b>${q.txt}</b><small>Belohnung: 🪙 ${q.coins} · ✨ ${q.xp} EP</small><i><u style="width:${have / q.n * 100}%"></u></i><span>${have}/${q.n}</span>${q.claimed ? '<em>✓ Erledigt</em>' : `<button data-q="${i}" ${ready ? '' : 'disabled'}>${q.ty === 'collect' ? 'Abgeben' : 'Belohnung'}</button>`}</div>`;
+        return `<div class="${q.claimed ? 'claimed' : ready ? 'ready' : ''}"><b>${q.txt}</b><small>Belohnung: 💰 ${q.coins} · ✨ ${q.xp} EP</small><i><u style="width:${have / q.n * 100}%"></u></i><span>${have}/${q.n}</span>${q.claimed ? '<em>✓ Erledigt</em>' : `<button data-q="${i}" ${ready ? '' : 'disabled'}>${q.ty === 'collect' ? 'Abgeben' : 'Belohnung'}</button>`}</div>`;
       }).join('')}</div>` + (npcBody.hafen ? npcBody.hafen() : '');
     } else body = npcBody[n.k] ? npcBody[n.k]() : '<p>Komm bald wieder, ich habe noch einiges vor!</p>';
     d.innerHTML = `<div class="is-npcbox"><h3><span class="is-npcav">${H ? H.sign : n.av || '🙂'}</span><span>${n.n}<small>„${n.line}“</small></span><button class="is-btn" data-close>✕</button></h3>
-      <div class="is-npcmoney">🪙 ${me.coins} Münzen</div>${body}</div>`;
+      <div class="is-npcmoney">💰 ${me.coins} Münzen</div>${body}</div>`;
     renderHatPreviews(d);
   }
   // Hüte (auch für Spieler in einer späteren Etappe): Rechtecke in Sprite-Pixeln über dem Kopf
@@ -2852,7 +2852,7 @@
     const have = Object.keys(RES).filter(k => bag[k] > 0);
     const tabs = `<div class="is-tabs"><button data-btab="bag" class="${bagTab === 'bag' ? 'on' : ''}">🎒 Rucksack</button><button data-btab="eq" class="${bagTab === 'eq' ? 'on' : ''}">🛡️ Ausrüstung</button><button data-btab="ach" class="${bagTab === 'ach' ? 'on' : ''}">🏆 Erfolge</button><button data-btab="crew" class="${bagTab === 'crew' ? 'on' : ''}">👥 Crew</button></div>`;
     const friend = nearestOther();
-    const body = bagTab === 'eq' ? eqHTML() : bagTab === 'crew' ? crewHTML() : bagTab === 'ach' ? achHTML() : (friend ? `<div class="is-gift">🎁 <b>${escH(friend[1].name)}</b> ist in der Nähe – tippe bei einem Gegenstand auf 🎁, um ihn zu verschenken. <button class="is-ext" data-gift="muenzen" ${me.coins >= 10 ? '' : 'disabled'}>🪙 10 schenken</button></div>` : '') + `<div class="is-bagsum">🪙 ${me.coins} Münzen · ${have.reduce((a, k) => a + bag[k], 0)} Rohstoffe</div>
+    const body = bagTab === 'eq' ? eqHTML() : bagTab === 'crew' ? crewHTML() : bagTab === 'ach' ? achHTML() : (friend ? `<div class="is-gift">🎁 <b>${escH(friend[1].name)}</b> ist in der Nähe – tippe bei einem Gegenstand auf 🎁, um ihn zu verschenken. <button class="is-ext" data-gift="muenzen" ${me.coins >= 10 ? '' : 'disabled'}>💰 10 schenken</button></div>` : '') + `<div class="is-bagsum">💰 ${me.coins} Münzen · ${have.reduce((a, k) => a + bag[k], 0)} Rohstoffe</div>
       ${have.length ? `<div class="is-baggrid">${have.map(k => `<div class="${RES[k][3] ? 'eat' : ''}"><i>${RES[k][1]}</i><b>${bag[k]}</b><span>${RES[k][0]}</span>${RES[k][3] ? `<button class="is-eat" data-eat="${k}" title="${ITEM_USE[k]}">Benutzen</button>` : ''}${friend ? `<button class="is-eat gift" data-gift="${k}">🎁</button>` : ''}</div>`).join('')}</div>` : '<p>Noch leer. Schlag Bäume, Felsen, Büsche, Kakteen oder Pilze, um Rohstoffe zu sammeln. Auf jeder Inselart gibt es andere!</p>'}
       <div class="is-gear"><b>Ausrüstung:</b> ${GEAR_NAME.schwert[gear('schwert')]}${Object.keys(GEAR_NAME).filter(g => g !== 'schwert' && gear(g)).map(g => ' · ' + GEAR_NAME[g][gear(g)]).join('')}${gear('angel') ? ' · ' + (gear('angel') > 1 ? 'Profi-Angel' : 'Angel') : ''}</div>
       <button class="is-ext is-handw" data-hand>✋ Handwerk: Werkbänke herstellen</button>
@@ -3352,7 +3352,7 @@
   }
   function newMap() {
     prog.maps = prog.maps || [];
-    if (prog.maps.length >= 3) { me.coins += 15; texts.push({ x: me.x, y: me.y - 1.6, s: '+15 🪙', t: 0, col: '#ffd27a' }); return; }
+    if (prog.maps.length >= 3) { me.coins += 15; texts.push({ x: me.x, y: me.y - 1.6, s: '+15 💰', t: 0, col: '#ffd27a' }); return; }
     const cx0 = Math.floor(me.x / CELL), cy0 = Math.floor(me.y / CELL);
     for (let k = 0; k < 60; k++) {
       const isl = island(cx0 + Math.floor((Math.random() - 0.5) * 9), cy0 + Math.floor((Math.random() - 0.5) * 9)); if (!isl || !isl.b) continue;
@@ -4187,7 +4187,7 @@
   function hudTick() {
     const w = wind();
     hud.hp.innerHTML = Array.from({ length: maxHp() / 2 }, (_, i) => (me.hp >= i * 2 + 2 ? '<span class="f">♥</span>' : me.hp === i * 2 + 1 ? '<span class="f" style="opacity:.55">♥</span>' : '<span class="e">♥</span>')).join('');
-    hud.coins.textContent = '🪙 ' + me.coins;
+    hud.coins.textContent = '💰 ' + me.coins;
     hud.lvl.textContent = 'St. ' + prog.lvl; hud.xp.style.width = Math.min(100, prog.xp / xpNeed(prog.lvl) * 100) + '%';
     hud.pts.hidden = !prog.pts; hud.dot.hidden = !prog.pts; hud.pts.textContent = prog.pts;
     if (me.inCave) {

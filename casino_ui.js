@@ -41,7 +41,7 @@
   /* ---------- Shop: Gewinn-Effekte, Gewinn-Sounds, Tischfarben und Abzeichen für Jetons ---------- */
   const SHOP_ITEMS = {
     fx: { t: '🎆 Gewinn-Effekte', d: 'Erscheinen bei großen Gewinnen (ab 2.500 Jetons) – je größer der Gewinn, desto mehr.', items: [
-      ['konfetti', '🎉', 'Konfetti', 0], ['gold', '🪙', 'Goldregen', 8000], ['feuerwerk', '🎆', 'Feuerwerk', 20000], ['blitz', '⚡', 'Blitzgewitter', 35000], ['diamant', '💎', 'Diamantenregen', 60000], ['regenbogen', '🌈', 'Regenbogen-Explosion', 100000], ['herzen', '💖', 'Herzregen', 15000], ['sterne', '🌠', 'Sternschnuppen', 45000], ['drachenfeuer', '🐉', 'Drachenfeuer', 150000]] },
+      ['konfetti', '🎉', 'Konfetti', 0], ['gold', '💰', 'Goldregen', 8000], ['feuerwerk', '🎆', 'Feuerwerk', 20000], ['blitz', '⚡', 'Blitzgewitter', 35000], ['diamant', '💎', 'Diamantenregen', 60000], ['regenbogen', '🌈', 'Regenbogen-Explosion', 100000], ['herzen', '💖', 'Herzregen', 15000], ['sterne', '🌠', 'Sternschnuppen', 45000], ['drachenfeuer', '🐉', 'Drachenfeuer', 150000]] },
     sfx: { t: '🎺 Gewinn-Sounds', d: 'Spielen bei großen Gewinnen.', items: [
       ['klingeln', '🔔', 'Klingeln', 0], ['fanfare', '🎺', 'Fanfare', 6000], ['glocken', '🛎️', 'Glockenspiel', 12000], ['jackpot', '🚨', 'Jackpot-Sirene', 25000], ['applaus', '👏', 'Applaus', 40000], ['koenig', '👑', 'Königsfanfare', 80000], ['harfe', '🎶', 'Harfe', 10000], ['trommel', '🥁', 'Trommelwirbel', 30000], ['orchester', '🎻', 'Orchester', 120000]] },
     felt: { t: '🟩 Tischfarbe', d: 'Die Farbe des Spieltischs bei dir.', items: [
@@ -51,7 +51,7 @@
     chp: { t: '♞ Schachfiguren', d: 'Der Stil deiner Schachfiguren (bei dir auf dem Bildschirm).', items: [
       ['chp_std', '♟️', 'Klassisch', 0], ['chp_holz', '🪵', 'Geschnitztes Holz', 10000], ['chp_neon', '💡', 'Neon', 30000], ['chp_kristall', '💎', 'Kristall', 50000], ['chp_gold', '🥇', 'Gold & Silber', 90000], ['chp_feuer', '🔥', 'Feuer & Eis', 120000]] },
     c4: { t: '🔴 Vier gewinnt', d: 'Die Spielsteine bei Vier gewinnt.', items: [
-      ['c4_std', '🔴', 'Klassisch', 0], ['c4_neon', '💡', 'Neon', 12000], ['c4_edel', '💎', 'Rubin & Saphir', 35000], ['c4_muenze', '🪙', 'Gold- & Silbermünzen', 60000]] },
+      ['c4_std', '🔴', 'Klassisch', 0], ['c4_neon', '💡', 'Neon', 12000], ['c4_edel', '💎', 'Rubin & Saphir', 35000], ['c4_muenze', '💰', 'Gold- & Silbermünzen', 60000]] },
     kdf: { t: '💎 Kristallduell-Spielfeld', d: 'Der Spieltisch im Kristallduell (bei dir auf dem Bildschirm).', items: [
       ['kdf_std', '🟪', 'Kristallnacht', 0], ['kdf_wald', '🌲', 'Zauberwald', 15000], ['kdf_eis', '🧊', 'Gletscher', 25000], ['kdf_lava', '🌋', 'Vulkan', 30000], ['kdf_sternen', '🌌', 'Sternenmeer', 45000], ['kdf_gold', '👑', 'Thronsaal', 90000]] },
     kdr: { t: '🃏 Kristallduell-Kartenrahmen', d: 'Ein Leuchtrahmen um deine eigenen Karten im Kristallduell.', items: [

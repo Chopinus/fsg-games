@@ -156,14 +156,14 @@ function reward(acc, info) {
         k.road = (k.road || 0) + 1; const m = k.road * 100, gate = K.ARENAS.findIndex(a => a.t > m - 100 && a.t <= m);
         if (gate > 0) { const t = gate <= 4 ? 'gross' : gate <= 8 ? 'koenig' : 'legende'; k.fp = k.fp || {}; k.fp[t] = (k.fp[t] || 0) + 1; lines.push(`🏟️ Neues Kampfgebiet ${K.ARENAS[gate].e} ${K.ARENAS[gate].n}: Gratis-${K.PACKS[t].n}!`); }
         else if (k.road % 5 === 0) { k.free++; k.st += 100; lines.push(`🛤️ Trophäenweg ${m}: Gratis-Pack und +100 ✨`); }
-        else { const v = 40 + 10 * K.arenaOf(m); f += v; lines.push(`🛤️ Trophäenweg ${m}: +${v} 🪙`); }
+        else { const v = 40 + 10 * K.arenaOf(m); f += v; lines.push(`🛤️ Trophäenweg ${m}: +${v} 💰`); }
       }
     }
     if (trd) lines.unshift(`${trd > 0 ? '+' : ''}${trd} 🏆 Trophäen (jetzt ${k.tr})`);
     else if (!info.win && !info.draw) lines.unshift(`🛡️ Keine Trophäen verloren – Gebietsgrenze (${k.tr} 🏆)`);
   }
-  if (info.arena != null && info.win) { const v = K.winCoins(info.arena); f += v; lines.push(`Trophäenkampf gewonnen: +${v} 🪙`); }
-  else if (info.arena != null) { f += 5; lines.push('Duell gespielt: +5 🪙'); }
+  if (info.arena != null && info.win) { const v = K.winCoins(info.arena); f += v; lines.push(`Trophäenkampf gewonnen: +${v} 💰`); }
+  else if (info.arena != null) { f += 5; lines.push('Duell gespielt: +5 💰'); }
   let lad = null;
   if (!info.pvp && info.win && info.lvl && info.lvl === k.lad + 1) {
     k.lad = info.lvl; const v = 100 + info.lvl * 30, packs = info.lvl === LADDER.length ? 3 : 1; f += v; k.free += packs;

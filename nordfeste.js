@@ -72,11 +72,11 @@
   const num = n => Math.floor(n).toLocaleString('de-DE');
   const short = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',') + ' Mio' : n >= 1e4 ? (n / 1000).toFixed(n >= 1e5 ? 0 : 1).replace('.', ',') + 'k' : num(n);
   const fmt = s => { s = Math.max(0, Math.ceil(s)); if (s >= 86400) return Math.floor(s / 86400) + 'T ' + Math.floor(s % 86400 / 3600) + 'h'; if (s >= 3600) return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm'; return s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's'; };
-  const price = (res, n) => `${res === 'g' ? '🪙' : '🍺'} ${short(n)}`;
+  const price = (res, n) => `${res === 'g' ? '💰' : '🍺'} ${short(n)}`;
   const stars = n => `<span class="nf-stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
   const img = (type, k, l, cls) => `<img class="${cls || ''}" src="${W.icon(type, k, l)}" alt="">`;
   const btn = (data, label, cls, dis) => `<button class="nf-b ${cls || ''}" ${data} ${dis ? 'disabled' : ''}>${label}</button>`;
-  const rw = o => { if (!o) return ''; const p = []; if (o.g) p.push('🪙 ' + num(o.g)); if (o.m) p.push('🍺 ' + num(o.m)); if (o.holz) p.push('🪵 ' + o.holz + ' Schiffsholz'); if (o.split) p.push('💠 ' + o.split + ' Runensplitter'); if (o.futter) p.push('🍖 ' + o.futter + ' Bestienfutter'); if (o.egg) p.push('🥚 Ei: ' + D.U[o.egg].n); if (o.item) p.push(`<span style="color:${D.RARITY[o.item.r].col}">✦ ${itemName(o.item)}</span>`); if (o.meister) p.push('🏅 Meisterschaft: ' + D.U[o.meister].n); if (o.floor) p.push('🗼 Ebene ' + o.floor + ' geschafft'); return p.join(' &nbsp; '); };
+  const rw = o => { if (!o) return ''; const p = []; if (o.g) p.push('💰 ' + num(o.g)); if (o.m) p.push('🍺 ' + num(o.m)); if (o.holz) p.push('🪵 ' + o.holz + ' Schiffsholz'); if (o.split) p.push('💠 ' + o.split + ' Runensplitter'); if (o.futter) p.push('🍖 ' + o.futter + ' Bestienfutter'); if (o.egg) p.push('🥚 Ei: ' + D.U[o.egg].n); if (o.item) p.push(`<span style="color:${D.RARITY[o.item.r].col}">✦ ${itemName(o.item)}</span>`); if (o.meister) p.push('🏅 Meisterschaft: ' + D.U[o.meister].n); if (o.floor) p.push('🗼 Ebene ' + o.floor + ' geschafft'); return p.join(' &nbsp; '); };
   const itemName = it => D.SLOTS[it.s].names[it.r];
 
   // ---------- Tutorial ----------
@@ -202,7 +202,7 @@
       return;
     }
     const cap = R.cap(S);
-    setHtml('.nf-top', `${btn('data-a="back"', '‹', 'sm')}${resChip('🪙', S.g, cap, 'Gold, Lager ' + num(cap))}${resChip('🍺', S.m, cap, 'Met, Lager ' + num(cap))}<span class="nf-chip" title="freie Baumeister">🔨 ${R.builders(S) - R.busy(S)}/${R.builders(S)}</span>`
+    setHtml('.nf-top', `${btn('data-a="back"', '‹', 'sm')}${resChip('💰', S.g, cap, 'Gold, Lager ' + num(cap))}${resChip('🍺', S.m, cap, 'Met, Lager ' + num(cap))}<span class="nf-chip" title="freie Baumeister">🔨 ${R.builders(S) - R.busy(S)}/${R.builders(S)}</span>`
       + (R.lvOf(S, 'werft') ? `<span class="nf-chip" title="Schiffsholz">🪵 ${S.holz}</span>` : '') + (R.lvOf(S, 'horn') || S.split ? `<span class="nf-chip" title="Runensplitter">💠 ${S.split}</span>` : '') + (R.lvOf(S, 'brutstaette') ? `<span class="nf-chip" title="Bestienfutter">🍖 ${S.futter}</span>` : ''));
   }
   const questsReady = () => (S.q ? S.q.list.filter(q => !q.c && q.have >= q.n).length : 0) + (S.wk && !S.wk.c && S.wk.have >= S.wk.n ? 1 : 0);
@@ -329,13 +329,13 @@
   SHEETS.spells = () => { const max = R.spellMax(S), have = R.spellCount(S), l = R.lvOf(S, 'hain'); return [`Zauberrunen ${have}/${max}`, `<p><small>🍺 ${num(S.m)} Met · jede Rune kostet ${num(D.spellCost(R.hallLv(S)))}</small></p><div class="nf-grid">${Object.entries(D.SPELLS).map(([k, s]) => `<div class="nf-item"><span style="font-size:52px;color:${s.col}">✦</span><b>${s.n} ×${S.runen[k] || 0}</b><small>${s.d}</small>${btn(`data-carve="${k}"`, k === 'frost' && l < 2 ? 'Ab Hain 2' : 'Ritzen', 'sm', have >= max || (k === 'frost' && l < 2))}</div>`).join('')}</div>`]; };
   SHEETS.trade = () => {
     const x = D.LOOT[R.hallLv(S) - 1], l = R.lvOf(S, 'hafen'), done = S.deal.d === R.dayOf(now()) ? S.deal.done : [];
-    const deals = [[0, `🪙 ${num(x)} gegen 🍺 ${num(x * 0.8)}`], [1, `🍺 ${num(x)} gegen 🪙 ${num(x * 0.8)}`], [2, `${4 + l} 🍖 für 🪙 ${num(x * 0.4)}`], [3, `${4 + l} 🍖 für 🍺 ${num(x * 0.4)}`]].concat(l >= 3 ? [[4, `🥚 Überraschungs-Ei für 🪙 ${num(x * 2)}`]] : []);
+    const deals = [[0, `💰 ${num(x)} gegen 🍺 ${num(x * 0.8)}`], [1, `🍺 ${num(x)} gegen 💰 ${num(x * 0.8)}`], [2, `${4 + l} 🍖 für 💰 ${num(x * 0.4)}`], [3, `${4 + l} 🍖 für 🍺 ${num(x * 0.4)}`]].concat(l >= 3 ? [[4, `🥚 Überraschungs-Ei für 💰 ${num(x * 2)}`]] : []);
     return ['Händlerschiff', `<div class="nf-list">${deals.map(([i, t]) => `<div class="nf-line"><div>${t}${i > 1 ? '<br><small>einmal pro Tag</small>' : ''}</div>${btn(`data-trade="${i}"`, done.includes(i) ? 'Verkauft' : 'Tauschen', 'sm', done.includes(i))}</div>`).join('')}</div>`];
   };
   SHEETS.quests = () => {
     const row = (q, i, list) => { const def = list.find(d => d.k === q.k); return `<div class="nf-line"><div>${def.t.replace('{n}', q.n)}<div class="nf-prog"><i style="width:${q.have / q.n * 100}%"></i></div><small>${q.have}/${q.n}</small></div>${btn(`data-claim="${i}"`, q.c ? '✓ Erhalten' : 'Abholen', 'sm' + (q.have >= q.n && !q.c ? ' ok pulse' : ''), q.c || q.have < q.n)}</div>`; };
     const x = D.LOOT[R.hallLv(S) - 1], fest = D.FESTS[R.weekOf(now()) % D.FESTS.length];
-    return ['Aufgaben', `<div class="nf-list"><div class="nf-line"><div>🎉 Diese Woche: ${fest.n}<br><small>${fest.d}</small></div></div><b>Heute <small>je 🪙🍺 ${num(x * 0.25)} und 1 🍖</small></b>${(S.q ? S.q.list : []).map((q, i) => row(q, i, D.QUESTS)).join('')}<b>Woche <small>🪙🍺 ${num(x * 1.5)}, Futter, Schiffsholz, Ei</small></b>${S.wk ? row(S.wk, 'w', D.WEEKLY) : ''}</div>`];
+    return ['Aufgaben', `<div class="nf-list"><div class="nf-line"><div>🎉 Diese Woche: ${fest.n}<br><small>${fest.d}</small></div></div><b>Heute <small>je 💰🍺 ${num(x * 0.25)} und 1 🍖</small></b>${(S.q ? S.q.list : []).map((q, i) => row(q, i, D.QUESTS)).join('')}<b>Woche <small>💰🍺 ${num(x * 1.5)}, Futter, Schiffsholz, Ei</small></b>${S.wk ? row(S.wk, 'w', D.WEEKLY) : ''}</div>`];
   };
   SHEETS.map = () => {
     const regions = D.REGIONS.map((r, i) => [i, `${i + 1}. ${r.n}`]), reg = +tab.map, Rg = D.REGIONS[reg], light = R.lvOf(S, 'leuchtturm');
@@ -460,7 +460,7 @@
     snd('coin'); tutSeen.collect = 1;
     for (const m of S.b) if ((m.k === 'mine' || m.k === 'brauerei') && (!o || m.id === o.id)) W.coinRain(m.x + 1, m.y + 1, m.k === 'mine' ? '#ffd23f' : '#ffb060');
     const at = o || S.b.find(m => m.k === 'halle');
-    if (at) W.float(at.x + 1, at.y + 1, 2.2, [r.out.g ? '+' + num(r.out.g) + ' 🪙' : '', r.out.m ? '+' + num(r.out.m) + ' 🍺' : ''].join(' ').trim(), '#ffe45a');
+    if (at) W.float(at.x + 1, at.y + 1, 2.2, [r.out.g ? '+' + num(r.out.g) + ' 💰' : '', r.out.m ? '+' + num(r.out.m) + ' 🍺' : ''].join(' ').trim(), '#ffe45a');
     return true;
   }
   function tap(sx, sy) {
