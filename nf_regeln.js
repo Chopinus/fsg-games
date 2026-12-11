@@ -6,7 +6,7 @@
   const dayOf = t => Math.floor((t + 36e5) / DAY), weekOf = t => Math.floor((dayOf(t) + 3) / 7);
 
   const fresh = now => ({
-    v: 2, t: now, pt: now, seed: 1 + (now % 100000), nid: 1, g: 3000, m: 3000, holz: 0, holzDay: [0, 0], split: 0, futter: 0, eier: {},
+    v: 2, t: now, pt: now, seed: 1 + (now % 100000), nid: 1, g: 1000, m: 600, holz: 0, holzDay: [0, 0], split: 0, futter: 0, eier: {},
     b: [], army: {}, last: {}, res: {}, forsch: null, spec: {}, meister: {}, beast: {}, brut: null, held: {}, inv: [], runen: {}, stars: {},
     tut: 0, tips: {}, q: null, wk: null, god: { k: null, w: -1 }, fight: null, fahrt: null, cave: null, night: { d: 0, n: 0, best: 0 }, tower: 0, boss: { w: 0, v: 0, claimed: 0 },
     rag: 0, legend: 0, banner: 0, deal: { d: 0, done: [] }, stats: { raids: 0, wins: 0, secs: 0 },
@@ -176,14 +176,14 @@
     }
     if (F.mode === 'kampagne') {
       const base = lootBase(S, enc), prev = S.stars[F.ref] || 0;
-      let v = base * (pct / 100 * 1.6 + stars * 0.2) + Math.max(0, stars - prev) * base * 0.5;
+      let v = base * (pct / 100 * 1.3 + stars * 0.15) + Math.max(0, stars - prev) * base * 0.2;
       v *= bo.loot; Object.assign(out, gain(S, v / 2, v / 2));
       if (stars > prev) S.stars[F.ref] = stars;
       if (stars) { bump(S, 'raid', 1); bump(S, 'stars', stars); S.stats.wins++; }
       S.stats.raids++;
       if (stars && !prev && enc.boss) Object.assign(out, addItem(S, 0.3), addEgg(S));
       if (h >= 10 && stars) { S.legend += stars; }
-    } else if (F.mode === 'tut') { if (stars && !S.tips['sieg' + F.ref]) { S.tips['sieg' + F.ref] = 1; Object.assign(out, gain(S, 600, 600)); } } // Beute nur beim ersten Sieg
+    } else if (F.mode === 'tut') { if (stars && !S.tips['sieg' + F.ref]) { S.tips['sieg' + F.ref] = 1; Object.assign(out, gain(S, 300, 120)); } } // Beute nur beim ersten Sieg
     else if (F.mode === 'fahrt') {
       const Fa = S.fahrt; bump(S, 'mode', 1);
       if (stars) {
@@ -214,6 +214,10 @@
   }
 
   // ---------- Aktionen ----------
+  // Was der Tutorial-Schritt gerade verlangt, ist immer bezahlbar, auch wenn man vorher alles ausgegeben hat
+  const TUT_BUILD = { 3: ['mine'], 5: ['brauerei'], 6: ['heerlager', 'kriegerhalle'], 9: ['bogenturm'], 11: ['palisade'], 14: ['speicher'] };
+  const TUT_ARMY = { 7: ['berserker', 5], 12: ['bogen', 3] };
+  const topUp = (S, res, n) => { S[res] = Math.max(S[res], n); };
   const ACT = {
     build(S, a) {
       const d = B[a.k]; if (!d) return 'Unbekanntes Gebäude.';
@@ -222,6 +226,7 @@
       if (!canPlace(S, a.k, a.x, a.y)) return 'Hier ist kein Platz.';
       const t = a.k === 'halle' ? 0 : D.buildTime(a.k, 1), cost = a.k === 'halle' ? 0 : COST[a.k][0];
       if (t && busy(S) >= builders(S)) return 'Alle Baumeister sind beschäftigt.';
+      if ((TUT_BUILD[S.tut] || []).includes(a.k) && count(S, a.k) < (a.k === 'palisade' ? 4 : 1)) topUp(S, d.res, cost);
       if (!pay(S, d.res, cost)) return d.res === 'g' ? 'Nicht genug Gold.' : 'Nicht genug Met.';
       S.b.push({ id: ++S.nid, k: a.k, x: a.x, y: a.y, l: t ? 0 : 1, up: t ? a.now + t * 1000 : 0, buf: 0 });
       bump(S, a.k === 'palisade' ? 'wall' : 'upgrade', 1);
@@ -233,6 +238,7 @@
       if (o.l >= max) return o.l >= (d.single ? 1 : d.max5 ? 5 : 10) ? 'Höchste Stufe erreicht.' : 'Dafür muss zuerst die Jarlshalle höher.';
       const t = D.buildTime(o.k, o.l + 1), cost = COST[o.k][o.l];
       if (t && busy(S) >= builders(S)) return 'Alle Baumeister sind beschäftigt.';
+      if (S.tut === 15 && o.k === 'halle' && o.l === 1) topUp(S, d.res, cost);
       if (!pay(S, d.res, cost)) return d.res === 'g' ? 'Nicht genug Gold.' : 'Nicht genug Met.';
       if (t) o.up = a.now + t * 1000; else o.l++;
       bump(S, o.k === 'palisade' ? 'wall' : 'upgrade', 1);
@@ -260,6 +266,7 @@
     train(S, a) {
       if (!unlockedUnit(S, a.k)) return 'Noch nicht freigeschaltet.';
       const cost = D.unitCost(a.k, hallLv(S)); let done = 0;
+      const need = TUT_ARMY[S.tut]; if (need && need[0] === a.k) topUp(S, 'm', cost * Math.max(0, need[1] - (S.army[a.k] || 0)));
       for (let i = 0; i < Math.min(200, a.n | 0); i++) { if (spaceOf(S.army) + U[a.k].space > armyCap(S) || !pay(S, 'm', cost)) break; S.army[a.k] = (S.army[a.k] || 0) + 1; done++; }
       if (!done) return spaceOf(S.army) + U[a.k].space > armyCap(S) ? 'Das Heerlager ist voll.' : 'Nicht genug Met.';
       bump(S, 'train', done);
@@ -343,7 +350,7 @@
     },
     bless(S, a) { const C = S.cave; if (!C || !C.pick || !C.pick.includes(a.k)) return 'Unbekannt.'; C.bless.push(a.k); C.pick = null; },
     caveStop(S) { S.cave = null; },
-    tut(S, a) { const s = a.s | 0; if (S.tut >= 0 && (s === -1 || s > S.tut)) { S.tut = s; if (s === -1) { gain(S, 1500, 1500); } } },
+    tut(S, a) { const s = a.s | 0; if (S.tut >= 0 && (s === -1 || s > S.tut)) { S.tut = s; if (s === -1) gain(S, 300, 200); } },
     tip(S, a) { if (Object.keys(S.tips).length < 30) S.tips[String(a.k).slice(0, 24)] = 1; },
     banner(S, a) { const i = a.i | 0; if (i < 0 || i >= D.BANNERS.length || i > 1 + Math.floor(S.legend / 20) + D.REGIONS.filter((_, r) => S.stars[r * 10 + 9] > 0).length) return 'Noch nicht freigeschaltet.'; S.banner = i; },
     ragnarok(S, a) {

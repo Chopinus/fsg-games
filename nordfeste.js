@@ -1,7 +1,7 @@
 // Nordfeste – Wikingerdorf bauen und Festungen im Nordmeer angreifen. Oberfläche und Ablauf.
 // Zahlen: nf_daten.js · Regeln: nf_regeln.js · Kampf: nf_kampf.js · Modelle: nf_modelle.js, nf_gebaeude.js · Welt: nf_welt.js
 (() => {
-  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=3';
+  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=4';
   let D, R, K, W;
   const konto = () => { try { const k = JSON.parse(localStorage.getItem('fsg.konto') || 'null'); return k && k.name && k.token ? k : null; } catch { return null; } };
   const say = m => (typeof toast === 'function' ? toast(m) : console.log(m));
@@ -342,7 +342,7 @@
     const forts = Array.from({ length: 10 }, (_, p) => { const i = reg * 10 + p, F = D.fortInfo(i), open = i === 0 || S.stars[i - 1] > 0, st = S.stars[i] || 0; let scout = '';
       if (light && open) { const c = D.campaignFort(i), n = c.bs.filter(o => D.B[o.k].def).length; scout = `<small>${D.WEATHER[c.weather].icon} ${n} Türme${c.bs.some(o => o.k === 'harpune') ? ' · Harpunen' : ''}${c.bs.some(o => o.k === 'feuer') ? ' · 🐉' : ''}${c.bs.some(o => o.k === 'falle') ? ' · Fallen' : ''}</small>`; }
       const h = R.hallLv(S), loot = D.LOOT[h - 1] * (F.tier >= h - 1 ? 1 : Math.max(0.2, F.tier / (h - 1)));
-      return `<div class="nf-item ${open ? '' : 'lock'}"><b>${i + 1}. ${F.n}</b>${stars(st)}<small>Stärke ${F.tier} · Beute ~${short(loot * 1.5)}</small>${scout}${btn(`data-fight="kampagne:${i}"`, open ? 'Angreifen' : '🔒', 'sm go', !open)}</div>`; }).join('');
+      return `<div class="nf-item ${open ? '' : 'lock'}"><b>${i + 1}. ${F.n}</b>${stars(st)}<small>Stärke ${F.tier} · Beute ~${short(loot * 1.2)}</small>${scout}${btn(`data-fight="kampagne:${i}"`, open ? 'Angreifen' : '🔒', 'sm go', !open)}</div>`; }).join('');
     return [`Seekarte ★ ${R.starSum(S)}/270`, tabs('map', regions) + `<p style="margin:6px 0"><small>${Rg.special} Boss: ${Rg.bn}.${light ? '' : ' Mit einem Leuchtturm siehst du die Verteidigung vorher.'}</small></p><div class="nf-grid">${forts}</div>`];
   };
   SHEETS.modes = () => {

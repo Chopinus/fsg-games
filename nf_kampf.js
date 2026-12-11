@@ -116,6 +116,57 @@
     return null;
   }
 
+  // ---------- Platz halten: niemand steht in einem anderen ----------
+  const radius = u => { if (u.boss) return 0.75; const s = U[u.k] ? U[u.k].space || 1 : 2; return s >= 12 ? 0.55 : s >= 8 ? 0.45 : s >= 4 ? 0.36 : 0.27; };
+  // steht dort ein Gebäude oder eine Mauer?
+  function occupied(bt, x, y, m) {
+    if (x < 0.15 || y < 0.15 || x > N - 0.15 || y > N - 0.15) return true;
+    const g = gridOf(bt), at = (a, b) => g[(b | 0) * N + (a | 0)];
+    return !!(at(x - m, y - m) || at(x + m, y - m) || at(x - m, y + m) || at(x + m, y + m));
+  }
+  // steht schon jemand (kämpfend) so nah, dass man ineinander wäre?
+  const crowded = (bt, u) => bt.units.some(v => v !== u && v.hp > 0 && v.set && !(v.under > 0) && !v.air === !u.air && dist(u.x, u.y, v.x, v.y) < (radius(u) + radius(v)) * 0.85);
+  const freeSpot = (bt, u, x, y) => (u.air || !occupied(bt, x, y, 0.1)) && !bt.units.some(v => v !== u && v.hp > 0 && v.spot && !v.air === !u.air && dist(x, y, v.spot.x, v.spot.y) < (radius(u) + radius(v)) * 0.9);
+  // nächster freier Angriffsplatz rund um das Ziel (zwei Reihen)
+  function findSpot(bt, u, tg, reach) {
+    const s = tg.s, step = radius(u) * 1.95, mid = center(tg), far = dist(u.x, u.y, mid.x, mid.y) + 0.3;
+    let best = null, bd = 1e9;
+    for (const off of [Math.max(0.15, reach - 0.12), reach * 0.5]) {
+      const arc = off * Math.PI / 2, side = s + arc, n = Math.max(4, Math.floor(side * 4 / step));
+      for (let i = 0; i < n; i++) {
+        const t = i * side * 4 / n, q = Math.floor(t / side) % 4, p = t - q * side;
+        // ein Viertel: gerade Kante, dann runde Ecke; die anderen drei sind gedreht
+        let lx, ly;
+        if (p < s) { lx = p - s / 2; ly = -s / 2 - off; } else { const a = (p - s) / off - Math.PI / 2; lx = s / 2 + Math.cos(a) * off; ly = -s / 2 + Math.sin(a) * off; }
+        for (let r = 0; r < q; r++) { const h = lx; lx = -ly; ly = h; }
+        const x = mid.x + lx, y = mid.y + ly, d = dist(u.x, u.y, x, y);
+        if (d >= bd || (tg.wall && d > far)) continue; // an Mauern nur auf der eigenen Seite
+        if (freeSpot(bt, u, x, y)) { best = { x, y, tg }; bd = d; }
+      }
+      if (best) break;
+    }
+    return best;
+  }
+  function nudge(bt, u, dx, dy) {
+    const ghost = u.air || (U[u.k] || {}).burrow || occupied(bt, u.x, u.y, 0);
+    if (ghost || !occupied(bt, u.x + dx, u.y + dy, 0.05)) { u.x += dx; u.y += dy; }
+    else if (!occupied(bt, u.x + dx, u.y, 0.05)) u.x += dx;
+    else if (!occupied(bt, u.x, u.y + dy, 0.05)) u.y += dy;
+    u.x = Math.max(0.15, Math.min(N - 0.15, u.x)); u.y = Math.max(0.15, Math.min(N - 0.15, u.y));
+  }
+  function spread(bt, dt) {
+    const list = bt.units.filter(u => u.hp > 0 && !(u.under > 0));
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j]; if (!a.air !== !b.air) continue;
+      let min = radius(a) + radius(b); if (a.side !== b.side) min = Math.min(min, 0.5); // Gegner müssen sich noch treffen können
+      let dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+      let d = Math.hypot(dx, dy); if (d >= min) continue;
+      if (d < 0.001) { dx = Math.cos(a.id * 2.4); dy = Math.sin(a.id * 2.4); d = 1; }
+      const wa = a.boss ? 0.05 : a.set ? 0.2 : 1, wb = b.boss ? 0.05 : b.set ? 0.2 : 1, push = Math.min(min - Math.min(d, min), 3 * dt) / (wa + wb);
+      nudge(bt, a, -dx / d * push * wa, -dy / d * push * wa); nudge(bt, b, dx / d * push * wb, dy / d * push * wb);
+    }
+  }
+
   // ---------- Schaden ----------
   function hurtB(bt, o, d, src) {
     if (o.hp <= 0 || o.trap) return;
@@ -163,7 +214,7 @@
     let gx = tx, gy = ty; const def = U[u.k] || {};
     if (!u.air && !def.burrow && !u.hero0) {
       if (!u.path || u.rep <= 0) { u.path = findPath(bt, u, tx, ty, tg, reach) || []; u.rep = 1.6 + bt.rnd() * 0.6; }
-      while (u.path.length && dist(u.path[0] % N + 0.5, ((u.path[0] / N) | 0) + 0.5, u.x, u.y) < 0.2) u.path.shift();
+      while (u.path.length && dist(u.path[0] % N + 0.5, ((u.path[0] / N) | 0) + 0.5, u.x, u.y) < 0.4) u.path.shift();
       if (u.path.length) {
         const c = u.path[0], o = gridOf(bt)[c];
         if (o && o.wall && o !== tg) {
@@ -215,6 +266,7 @@
     const def = U[u.k] || {}; u.cd -= dt; u.hit -= dt; u.atk -= dt; u.rep -= dt; u.buff -= dt; u.haste -= dt; u.slow -= dt; u.shield -= dt; u.hop -= dt; u.moving = 0;
     if (u.life != null) { u.life -= dt; if (u.life <= 0) { hurtU(bt, u, 1e9); return; } }
     if (u.stun > 0) { u.stun -= dt; if (def.rebirth && u.stun <= 0) u.under = 0; return; }
+    u.set = 0; // wird 1, sobald die Einheit an ihrem Platz steht und kämpft
     if (u.hero) { u.scd -= dt; if (bt.defense && u.scd <= 0 && bt.units.some(v => v.side === 0 && v.hp > 0 && dist(u.x, u.y, v.x, v.y) < 5)) ability(bt, u); }
     if (def.aura) for (const v of bt.units) if (v !== u && v.side === u.side && dist(u.x, u.y, v.x, v.y) < 2.8) { if (def.aura === 'shield') v.shield = 0.3; else { v.haste = 0.3; if (u.spec === 'a') v.buff = 0.3; } }
     if (def.summon) { u.sum -= dt; if (u.sum <= 0) { u.sum = def.every; const n = u.spec === 'a' ? 3 : 2; if (bt.units.filter(v => v.k === 'skelett' && v.hp > 0).length < 14) for (let i = 0; i < n; i++) spawn(bt, 'skelett', u.x + bt.rnd() - 0.5, u.y + bt.rnd() - 0.5, u.side, u.lv); } }
@@ -235,8 +287,9 @@
     else if (bt.defense) foe = nearestUnit(bt, u, 1, 2.5, true);
     else if (def.pref !== 'wall') { const f = nearestUnit(bt, u, 1, Math.max(2.5, u.r + 0.5), !!(def.air_ok || u.air || (H[u.k] && H[u.k].air_ok))); foe = f; }
     if (foe) {
+      u.spot = null;
       const d = dist(u.x, u.y, foe.x, foe.y), reach = u.r + (u.boss ? 1 : 0.35);
-      if (d <= reach) { u.dir = Math.atan2(foe.x - u.x, foe.y - u.y); if (u.cd <= 0) { u.cd = rate; strike(bt, u, foe); } }
+      if (d <= reach) { u.set = 1; u.dir = Math.atan2(foe.x - u.x, foe.y - u.y); if (u.cd <= 0) { u.cd = rate; strike(bt, u, foe); } }
       else if (!def.still) moveTo(bt, u, foe.x, foe.y, null, reach, dt, sp);
       return;
     }
@@ -247,9 +300,18 @@
     if (!u.tg || u.tg.hp <= 0) { u.tg = pickB(bt, u); u.path = null; u.block = null; }
     let tg = u.tg; if (!tg) return;
     if (u.block && u.block.hp > 0) tg = u.block; else u.block = null;
-    const reach = u.r + 0.3;
-    if (distB(u.x, u.y, tg) <= reach) { const c = center(tg); u.dir = Math.atan2(c.x - u.x, c.y - u.y); u.under = 0; if (u.cd <= 0) { u.cd = rate; strike(bt, u, tg); } }
-    else { const c = center(tg); moveTo(bt, u, c.x, c.y, tg, Math.max(0.55, reach - 0.1), dt, sp); }
+    const reach = u.r + 0.3, c = center(tg), inReach = distB(u.x, u.y, tg) <= reach;
+    const fight = () => { u.set = 1; u.dir = Math.atan2(c.x - u.x, c.y - u.y); u.under = 0; if (u.cd <= 0) { u.cd = rate; strike(bt, u, tg); } };
+    const walk = () => moveTo(bt, u, c.x, c.y, tg, Math.max(0.55, reach - 0.1), dt, sp);
+    if (def.boom) return inReach ? fight() : walk(); // Sprenger laufen direkt hinein
+    if (inReach && !crowded(bt, u)) { u.spot = { x: u.x, y: u.y, tg }; return fight(); }
+    // sonst einen freien Platz rund um das Ziel suchen
+    if (u.spot && (u.spot.tg !== tg || !freeSpot(bt, u, u.spot.x, u.spot.y))) u.spot = null;
+    u.spotT = (u.spotT || 0) - dt;
+    if (!u.spot && u.spotT <= 0 && distB(u.x, u.y, tg) <= reach + 3) { u.spot = findSpot(bt, u, tg, reach); u.spotT = 0.4; u.path = null; }
+    if (!u.spot) return inReach ? fight() : walk(); // noch weit weg oder alles besetzt
+    if (dist(u.x, u.y, u.spot.x, u.spot.y) < 0.12) { if (inReach) return fight(); u.spot = null; return walk(); }
+    moveTo(bt, u, u.spot.x, u.spot.y, null, 0.75, dt, sp);
   }
 
   // ---------- Türme ----------
@@ -324,6 +386,7 @@
     bt.t += dt; bt.time -= dt;
     for (const o of bt.bs) stepDef(bt, o, dt);
     for (let i = 0; i < bt.units.length; i++) { const u = bt.units[i]; if (u.hp > 0) stepUnit(bt, u, dt); }
+    spread(bt, dt);
     if (bt.L.bless.includes('heal')) for (const u of bt.units) if (u.side === 0 && u.hp > 0) u.hp = Math.min(u.max, u.hp + u.max * 0.012 * dt);
     for (const s of bt.shots) stepShot(bt, s, dt);
     bt.shots = bt.shots.filter(s => s.p < 1);
