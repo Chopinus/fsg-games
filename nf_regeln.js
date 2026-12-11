@@ -252,8 +252,8 @@
     holz(S, a) {
       const o = S.b.find(x => x.id === a.id); if (!o || !o.up) return 'Hier wird nicht gebaut.';
       const d = dayOf(a.now); if (S.holzDay[0] !== d) S.holzDay = [d, 0];
-      const n = Math.min(S.holz, 12 - S.holzDay[1], Math.ceil((o.up - a.now) / 36e5)); if (n < 1) return S.holz < 1 ? 'Kein Schiffsholz.' : 'Heute wurden schon 12 Stück verbaut.';
-      S.holz -= n; S.holzDay[1] += n; o.up = Math.max(a.now, o.up - n * 36e5); tick(S, a.now);
+      const ms = D.HOLZ_MIN[hallLv(S) - 1] * 6e4, n = Math.min(S.holz, 12 - S.holzDay[1], Math.ceil((o.up - a.now) / ms)); if (n < 1) return S.holz < 1 ? 'Kein Schiffsholz.' : 'Heute wurden schon 12 Stück verbaut.';
+      S.holz -= n; S.holzDay[1] += n; o.up = Math.max(a.now, o.up - n * ms); tick(S, a.now);
     },
     collect(S, a) {
       let g = 0, m = 0; const c = cap(S);

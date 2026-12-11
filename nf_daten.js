@@ -9,6 +9,7 @@
   const LOOT = [400, 700, 1200, 2000, 3200, 5000, 7500, 11000, 15000, 20000];
   const TOTAL = [2500, 8800, 29000, 98000, 450000, 1500000, 3900000, 8700000, 17000000, 27000000];
   const HALL_PRICE = [0, 1400, 4600, 16000, 53000, 150000, 370000, 820000, 1500000, 2400000]; // Ausbau der Jarlshalle auf Stufe 1..10
+  const HOLZ_MIN = [2, 2, 3, 10, 20, 30, 45, 60, 60, 60]; // Minuten Bauzeit, die 1 Schiffsholz je Jarlshalle spart
   const MINE_H = [60, 90, 120, 150, 180, 200, 220, 240, 260, 280]; // je Mine und Stunde
   const BUILDER_REQ = [{ hall: 1, stars: 0 }, { hall: 1, stars: 0 }, { hall: 3, stars: 12 }, { hall: 5, stars: 45 }, { hall: 7, stars: 100 }];
   const FREE_FINISH = 180, OFFLINE_H = 12;
@@ -211,7 +212,7 @@
   const WEEKLY = [{ k: 'raid', t: 'Gewinne {n} Angriffe', n: 30 }, { k: 'stars', t: 'Sammle {n} Sterne', n: 60 }, { k: 'upgrade', t: 'Starte {n} Ausbauten', n: 20 }];
   const BANNERS = ['#c0392b', '#2f6fb0', '#e0b030', '#3f8a4a', '#7d4fb0', '#1f1f2a', '#e8e4da', '#e0702a'];
 
-  return { N, LO, HI, MAXHALL, HALL_UP, BUILD_T, RAIDS, LOOT, TOTAL, MINE_H, BUILDER_REQ, FREE_FINISH, OFFLINE_H, B, COST, maxLevel, buildTime, nice,
+  return { HOLZ_MIN, N, LO, HI, MAXHALL, HALL_UP, BUILD_T, RAIDS, LOOT, TOTAL, MINE_H, BUILDER_REQ, FREE_FINISH, OFFLINE_H, B, COST, maxLevel, buildTime, nice,
     U, UKEYS, RES_T, unitMaxLevel, resCost, unitCost, campCap, armyAt, hatchTime, hatchCost, VARIANT, H, heroTime, heroCost, heroLevelCap, TALENTS, TAL_MAX, talentPoints, SLOTS, RARITY,
     SPELLS, spellSlots, spellCost, GODS, WEATHER, FESTS, REGIONS, FORTS, fortInfo, fort, campaignFort, nightWave, rng, QUESTS, WEEKLY, BANNERS };
 });

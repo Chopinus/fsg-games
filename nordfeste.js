@@ -1,7 +1,7 @@
 // Nordfeste – Wikingerdorf bauen und Festungen im Nordmeer angreifen. Oberfläche und Ablauf.
 // Zahlen: nf_daten.js · Regeln: nf_regeln.js · Kampf: nf_kampf.js · Modelle: nf_modelle.js, nf_gebaeude.js · Welt: nf_welt.js
 (() => {
-  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=7';
+  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=8';
   let D, R, K, W;
   const konto = () => { try { const k = JSON.parse(localStorage.getItem('fsg.konto') || 'null'); return k && k.name && k.token ? k : null; } catch { return null; } };
   const say = m => (typeof toast === 'function' ? toast(m) : console.log(m));
@@ -108,7 +108,7 @@
     brut: ['Bestien kämpfen erst, wenn sie geschlüpft sind.', 'Eier aus Fahrten und Höhlen können eine seltene Farbe bringen.', 'Mit Bestienfutter ziehst du sie auf und sie werden stärker.'],
     helden: ['Helden kämpfen mit, zwei pro Kampf. Tippe im Kampf auf ihr Bild für die Fähigkeit.', 'Ausbau braucht Gold und Zeit, aber keinen Baumeister.', 'Talentpunkte und Ausrüstung machen sie besonders.'],
     hain: ['Hier ritzt du Zauberrunen für Met.', 'Im Kampf tippst du auf die Rune und dann auf das Ziel.'],
-    fahrt: ['Auf einer Fahrt folgen mehrere Angriffe aufeinander. Gefallene bleiben verloren.', 'Schiffsholz verkürzt Bauzeiten, höchstens 12 Stunden am Tag.'],
+    fahrt: ['Auf einer Fahrt folgen mehrere Angriffe aufeinander. Gefallene bleiben verloren.', 'Schiffsholz verkürzt Bauzeiten, mit höherer Jarlshalle stärker. Höchstens 12 Stück am Tag.'],
     hoehle: ['Fünf Räume, nach jedem wählst du einen Segen.', 'Deine Truppen gehen dabei nicht verloren. Beute sind Ausrüstung und Eier.'],
     nacht: ['Ungeheuer stürmen dein eigenes Dorf. Türme, Helden und Runen verteidigen.', 'Runensplitter verstärken Türme und Fallen dauerhaft.'],
     pruefung: ['Jede Prüfung gibt dir ein festes Heer.', 'Mit 2 Sternen bekommt die Einheit beide Spezialisierungen.'],
@@ -232,7 +232,7 @@
     if (o.up) {
       const left = (o.up - now()) / 1000;
       info = `fertig in <b data-left="${o.up}">${fmt(left)}</b>`;
-      b += left <= D.FREE_FINISH ? btn('data-a="finish"', '⚡ Sofort fertig (gratis)', 'ok' + (t ? ' pulse' : '')) : btn('data-a="holz"', `🪵 Schiffsholz einsetzen (${S.holz})`, '', !S.holz);
+      b += left <= D.FREE_FINISH ? btn('data-a="finish"', '⚡ Sofort fertig (gratis)', 'ok' + (t ? ' pulse' : '')) : btn('data-a="holz"', `🪵 Schiffsholz einsetzen (${S.holz}) · je ${D.HOLZ_MIN[R.hallLv(S) - 1]} Min.`, '', !S.holz);
     } else if (o.l < max) {
       const tm = D.buildTime(o.k, o.l + 1);
       b += btn('data-a="up"', `⬆ Stufe ${o.l + 1} · ${price(d.res, D.COST[o.k][o.l])}${tm ? ' · ' + fmt(tm) : ''}`, 'go' + (t && t.at === 'halle' && o.k === 'halle' ? ' pulse' : ''));
