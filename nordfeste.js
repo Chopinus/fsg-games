@@ -1,7 +1,7 @@
 // Nordfeste – Wikingerdorf bauen und Festungen im Nordmeer angreifen. Oberfläche und Ablauf.
 // Zahlen: nf_daten.js · Regeln: nf_regeln.js · Kampf: nf_kampf.js · Modelle: nf_modelle.js, nf_gebaeude.js · Welt: nf_welt.js
 (() => {
-  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=6';
+  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=7';
   let D, R, K, W;
   const konto = () => { try { const k = JSON.parse(localStorage.getItem('fsg.konto') || 'null'); return k && k.name && k.token ? k : null; } catch { return null; } };
   const say = m => (typeof toast === 'function' ? toast(m) : console.log(m));

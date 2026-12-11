@@ -7,7 +7,8 @@
   const BUILD_T = [10, 60, 600, 2700, 2 * 3600, 5 * 3600, 10 * 3600, 18 * 3600, 30 * 3600, 48 * 3600];
   const RAIDS = [3, 6, 12, 25, 40, 60, 85, 115, 150, 180];
   const LOOT = [400, 700, 1200, 2000, 3200, 5000, 7500, 11000, 15000, 20000];
-  const TOTAL = [2500, 8800, 29000, 98000, 330000, 950000, 2300000, 5100000, 9500000, 15000000];
+  const TOTAL = [2500, 8800, 29000, 98000, 450000, 1500000, 3900000, 8700000, 17000000, 27000000];
+  const HALL_PRICE = [0, 1400, 4600, 16000, 53000, 150000, 370000, 820000, 1500000, 2400000]; // Ausbau der Jarlshalle auf Stufe 1..10
   const MINE_H = [60, 90, 120, 150, 180, 200, 220, 240, 260, 280]; // je Mine und Stunde
   const BUILDER_REQ = [{ hall: 1, stars: 0 }, { hall: 1, stars: 0 }, { hall: 3, stars: 12 }, { hall: 5, stars: 45 }, { hall: 7, stars: 100 }];
   const FREE_FINISH = 180, OFFLINE_H = 12;
@@ -18,9 +19,9 @@
     halle:      { n: 'Jarlshalle', s: 4, c: ONE(1), w: 0, tf: 1, res: 'g', hp: 2200, cat: 'dorf', d: 'Das Herz deiner Feste. Höhere Stufen schalten alles Weitere frei.' },
     mine:       { n: 'Goldmine', s: 2, c: T([2, 2, 3, 3, 4, 4, 5, 5, 6, 6]), w: 6, tf: 0.7, res: 'm', hp: 500, cat: 'dorf', d: 'Fördert Gold, auch während du weg bist.' },
     brauerei:   { n: 'Metbrauerei', s: 2, c: T([2, 2, 3, 3, 4, 4, 5, 5, 6, 6]), w: 6, tf: 0.7, res: 'g', hp: 500, cat: 'dorf', d: 'Braut Met für Krieger und Forschung.' },
-    speicher:   { n: 'Schatzkammer', s: 2, c: T([1, 1, 2, 2, 2, 3, 3, 3, 4, 4]), w: 8, tf: 0.8, res: 'g', hp: 900, cat: 'dorf', d: 'Vergrößert dein Lager.' },
+    speicher:   { n: 'Schatzkammer', s: 2, c: T([1, 1, 2, 2, 2, 3, 3, 3, 4, 4]), w: 8, tf: 0.8, res: 'm', hp: 900, cat: 'dorf', d: 'Vergrößert dein Lager.' },
     kriegerhalle:{ n: 'Kriegerhalle', s: 3, c: ONE(1), w: 12, tf: 1, res: 'm', hp: 800, cat: 'heer', d: 'Hier heuerst du Krieger an.' },
-    heerlager:  { n: 'Heerlager', s: 3, c: T([1, 1, 1, 2, 2, 2, 3, 3, 4, 4]), w: 9, tf: 0.8, res: 'g', hp: 600, cat: 'heer', d: 'Platz für dein Heer.' },
+    heerlager:  { n: 'Heerlager', s: 3, c: T([1, 1, 1, 2, 2, 2, 3, 3, 4, 4]), w: 9, tf: 0.8, res: 'm', hp: 600, cat: 'heer', d: 'Platz für dein Heer.' },
     schmiede:   { n: 'Runenschmiede', s: 3, c: ONE(3), w: 10, tf: 1, res: 'm', hp: 700, cat: 'heer', d: 'Erforscht stärkere Truppenstufen.' },
     brutstaette:{ n: 'Brutstätte', s: 3, c: ONE(3), w: 8, tf: 1, res: 'm', hp: 600, cat: 'heer', max5: 3, d: 'Brütet Bestien aus und zieht sie auf.' },
     heldenhalle:{ n: 'Heldenhalle', s: 3, c: ONE(4), w: 12, tf: 1, res: 'g', hp: 900, cat: 'heer', max5: 4, d: 'Heimat deiner Helden.' },
@@ -33,13 +34,13 @@
     leuchtturm: { n: 'Leuchtturm', s: 2, c: ONE(3), w: 6, tf: 1, res: 'g', hp: 600, cat: 'dorf', single: 1, d: 'Erkundet Festungen vor dem Angriff.' },
     trophaeen:  { n: 'Trophäenhalle', s: 3, c: ONE(4), w: 6, tf: 1, res: 'g', hp: 700, cat: 'dorf', single: 1, d: 'Zeigt Banner. Jeder besiegte Boss bringt 2 % mehr Beute.' },
     bogenturm:  { n: 'Bogenturm', s: 2, c: T([1, 2, 2, 3, 3, 4, 4, 5, 5, 6]), w: 10, tf: 1, res: 'g', hp: 620, cat: 'def', d: 'Schnelle Pfeile gegen Boden und Luft.', def: { r: 7, dmg: 15, rate: 0.7, air: 1, ground: 1 } },
-    katapult:   { n: 'Katapult', s: 2, c: T([0, 1, 1, 1, 2, 2, 3, 3, 4, 4]), w: 11, tf: 1, res: 'g', hp: 650, cat: 'def', d: 'Felsen mit Flächenschaden, nur gegen Bodentruppen.', def: { r: 9, min: 2.5, dmg: 34, rate: 3.2, splash: 1.5, ground: 1, arc: 1 } },
+    katapult:   { n: 'Katapult', s: 2, c: T([0, 1, 1, 1, 2, 2, 3, 3, 4, 4]), w: 11, tf: 1, res: 'm', hp: 650, cat: 'def', d: 'Felsen mit Flächenschaden, nur gegen Bodentruppen.', def: { r: 9, min: 2.5, dmg: 34, rate: 3.2, splash: 1.5, ground: 1, arc: 1 } },
     harpune:    { n: 'Drachenharpune', s: 2, c: T([0, 0, 1, 1, 2, 2, 2, 3, 3, 3]), w: 11, tf: 1, res: 'g', hp: 600, cat: 'def', d: 'Starke Harpunen, nur gegen Flieger.', def: { r: 8, dmg: 60, rate: 1.2, air: 1 } },
-    runenstein: { n: 'Runenstein', s: 2, c: T([0, 0, 0, 1, 1, 2, 2, 2, 3, 3]), w: 13, tf: 1, res: 'g', hp: 700, cat: 'def', d: 'Sein Blitz springt auf 3 Gegner.', def: { r: 5, dmg: 26, rate: 1.3, chain: 3, air: 1, ground: 1 } },
+    runenstein: { n: 'Runenstein', s: 2, c: T([0, 0, 0, 1, 1, 2, 2, 2, 3, 3]), w: 13, tf: 1, res: 'm', hp: 700, cat: 'def', d: 'Sein Blitz springt auf 3 Gegner.', def: { r: 5, dmg: 26, rate: 1.3, chain: 3, air: 1, ground: 1 } },
     speer:      { n: 'Speerschleuder', s: 2, c: T([0, 0, 0, 1, 1, 2, 2, 3, 3, 4]), w: 11, tf: 1, res: 'g', hp: 620, cat: 'def', d: 'Dreht sich und wirft Speere auf zwei Gegner.', def: { r: 6, dmg: 13, rate: 0.75, multi: 2, air: 1, ground: 1 } },
-    frost:      { n: 'Frostturm', s: 2, c: T([0, 0, 0, 0, 1, 1, 2, 2, 2, 3]), w: 12, tf: 1, res: 'g', hp: 650, cat: 'def', d: 'Eisnebel, der Gegner verlangsamt.', def: { r: 5.5, dmg: 18, rate: 1.4, splash: 1.6, slow: 2.5, air: 1, ground: 1 } },
-    feuer:      { n: 'Feuerdrache', s: 3, c: T([0, 0, 0, 0, 0, 1, 1, 2, 2, 3]), w: 20, tf: 1.1, res: 'g', hp: 1100, cat: 'def', d: 'Speit Feuer auf große Gegner und Gruppen.', def: { r: 6.5, dmg: 70, rate: 2.2, splash: 1.3, ground: 1, air: 1, big: 1.5 } },
-    strudel:    { n: 'Strudelbrunnen', s: 2, c: T([0, 0, 0, 0, 0, 0, 1, 1, 2, 2]), w: 13, tf: 1, res: 'g', hp: 700, cat: 'def', d: 'Zieht Bodentruppen an und zermalmt sie.', def: { r: 4, dmg: 22, rate: 1, pull: 1, ground: 1 } },
+    frost:      { n: 'Frostturm', s: 2, c: T([0, 0, 0, 0, 1, 1, 2, 2, 2, 3]), w: 12, tf: 1, res: 'm', hp: 650, cat: 'def', d: 'Eisnebel, der Gegner verlangsamt.', def: { r: 5.5, dmg: 18, rate: 1.4, splash: 1.6, slow: 2.5, air: 1, ground: 1 } },
+    feuer:      { n: 'Feuerdrache', s: 3, c: T([0, 0, 0, 0, 0, 1, 1, 2, 2, 3]), w: 20, tf: 1.1, res: 'm', hp: 1100, cat: 'def', d: 'Speit Feuer auf große Gegner und Gruppen.', def: { r: 6.5, dmg: 70, rate: 2.2, splash: 1.3, ground: 1, air: 1, big: 1.5 } },
+    strudel:    { n: 'Strudelbrunnen', s: 2, c: T([0, 0, 0, 0, 0, 0, 1, 1, 2, 2]), w: 13, tf: 1, res: 'm', hp: 700, cat: 'def', d: 'Zieht Bodentruppen an und zermalmt sie.', def: { r: 4, dmg: 22, rate: 1, pull: 1, ground: 1 } },
     falle:      { n: 'Falle', s: 1, c: T([0, 0, 2, 3, 4, 6, 8, 10, 12, 14]), w: 1.2, tf: 0, res: 'g', hp: 1, cat: 'def', hidden: 1, d: 'Unsichtbar für Angreifer, explodiert einmal pro Kampf.', trap: { r: 1.4, dmg: 140 } },
     palisade:   { n: 'Palisade', s: 1, c: T([20, 40, 60, 80, 100, 120, 140, 160, 180, 200]), w: 0.22, tf: 0, res: 'g', hp: 550, cat: 'def', d: 'Hält Bodentruppen auf. Sofort fertig.' },
   };
@@ -51,7 +52,7 @@
   const HALL_COST = []; // Kosten für den Ausbau der Halle AUF Stufe i+1
   (() => {
     for (let h = 1; h <= 10; h++) {
-      const hallPart = h === 1 ? 0 : TOTAL[h - 1] * 0.16; HALL_COST[h - 1] = nice(hallPart);
+      const hallPart = HALL_PRICE[h - 1]; HALL_COST[h - 1] = hallPart;
       let fixed = 0, weight = 0; const ups = [];
       for (const k in B) {
         if (k === 'halle') continue; const d = B[k], now = d.c[h - 1], before = h > 1 ? d.c[h - 2] : 0, lv = maxLevel(k, h), lvB = h > 1 ? maxLevel(k, h - 1) : 0;
