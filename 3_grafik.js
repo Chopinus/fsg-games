@@ -307,6 +307,10 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 137, title: 'Spieler-Idee: Schach-Coach erklärt Patzer genauer', date: '11.12.2026', items: [
+      '🎓 Der Coach rechnet bei einem Patzer jetzt die nächsten Züge samt Zurückschlagen durch und nennt nur noch Figuren, die danach wirklich fehlen – mit dem Feld, z. B. „Dein Springer steht auf g5 nicht sicher“ oder „Danach verlierst du einen Turm auf a1“.',
+      'Ein normaler Abtausch wird nicht mehr fälschlich als „du verlierst die Figur“ gemeldet. Ist es kein Figurenverlust, sagt der Coach, dass die Stellung schlechter wird, und zeigt den besseren Zug.'
+    ] },
     { id: 136, title: 'Spieler-Idee: Minigolf mit wählbarer Bahnanzahl', date: '11.12.2026', items: [
       '🔢 Der Gastgeber wählt in der Minigolf-Lobby jetzt, wie viele Bahnen gespielt werden: 6, 9, 12 oder alle 18.',
       'Gespielt werden die ersten Bahnen des gewählten Gebiets. Anzeige, Par und Ergebniskarte passen sich an.'

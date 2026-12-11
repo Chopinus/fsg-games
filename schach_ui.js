@@ -68,6 +68,9 @@
   const ENGINE_V = 1; // bei Änderungen an schach.js erhöhen
   const MATE = 100000 - 200, clamp = v => Math.max(-1500, Math.min(1500, v));
   const NAME = { Q: 'die Dame', R: 'einen Turm', B: 'einen Läufer', N: 'einen Springer', P: 'einen Bauern' };
+  // Spieler-Idee v111: Der Coach rechnet die Abtauschfolge (4 Halbzüge) durch und nennt nur Figuren, die danach wirklich fehlen – mit Feld.
+  const NOM = { Q: 'Deine Dame', R: 'Dein Turm', B: 'Dein Läufer', N: 'Dein Springer', P: 'Dein Bauer' };
+  const sqN = i => 'abcdefgh'[i & 7] + (8 - (i >> 3));
   const CO = { key: null, myFen: null, myBoard: null, done: new Set(), log: [], tips: 0, busy: 0, w: null, rq: new Map(), id: 0 };
   const on = () => store.get('fsg.schach.coach') === '1';
   function worker() {
@@ -78,7 +81,12 @@ const E=module.exports._test,cache=new Map();
 function an(fen){let a=cache.get(fen);if(!a){a=E.analyze(E.fromFen(fen),3,1500);cache.set(fen,a);if(cache.size>30)cache.delete(cache.keys().next().value);}return a;}
 onmessage=e=>{const q=e.data;try{const s=E.fromFen(q.fen),a=an(q.fen),b=a.list[0],out={id:q.id,n:a.list.length,best:b&&{f:b.m.f,t:b.m.t,san:E.san(s,b.m),v:b.v}};
 if(q.op==='review'&&b){const pl=a.list.find(x=>x.m.f===q.f&&x.m.t===q.t&&(!x.m.promo||x.m.pr===q.pr))||a.list.find(x=>x.m.f===q.f&&x.m.t===q.t);
-if(pl){out.played={san:E.san(s,pl.m),v:pl.v};if(b.v-pl.v>250){const ns=E.apply(s,pl.m,pl.m.pr),r=E.analyze(ns,2,600).list[0];if(r){const c=ns.board[r.m.t];if(c&&c[0]===s.turn)out.lose=c[1];}}}}
+if(pl){out.played={san:E.san(s,pl.m),v:pl.v};out.pt=pl.m.t;if(b.v-pl.v>250){
+const V={P:100,N:320,B:330,R:500,Q:900,K:0},me=s.turn,mat=st=>{let v=0;for(const c of st.board)if(c)v+=(c[0]===me?1:-1)*V[c[1]];return v;};
+let cur=E.apply(s,pl.m,pl.m.pr);const caps=[];
+for(let i=0;i<4;i++){const l=E.analyze(cur,2,350).list;if(!l.length)break;const mv=l[0].m,c=cur.board[mv.t];if(c&&c[0]===me)caps.push({p:c[1],sq:mv.t});cur=E.apply(cur,mv,mv.pr);}
+const net=mat(s)-mat(cur);
+if(net>=200){const ok=caps.filter(x=>V[x.p]<=net+120).sort((a,b)=>V[b.p]-V[a.p])[0];if(ok){out.lose=ok.p;out.lsq=ok.sq;}else out.mat=Math.round(net/100);}}}}
 postMessage(out);}catch(err){postMessage({id:q.id,err:String(err)});}};`;
       CO.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       CO.w.onmessage = e => { const f = CO.rq.get(e.data.id); CO.rq.delete(e.data.id); CO.busy = CO.rq.size; if (f) f(e.data); };
@@ -102,7 +110,13 @@ postMessage(out);}catch(err){postMessage({id:q.id,err:String(err)});}};`;
     else if (loss <= 50) { k = 'gut'; txt = `Gut. (${r.best.san} war noch etwas besser)`; }
     else if (loss <= 120) { k = 'ungenau'; txt = `Ungenau – besser war ${r.best.san}.`; }
     else if (loss <= 300) { k = 'fehler'; txt = `Fehler – besser war ${r.best.san}.`; }
-    else { k = 'patzer'; txt = r.lose ? `Patzer: du verlierst ${NAME[r.lose] || 'Material'} (besser war ${r.best.san}).` : `Patzer – besser war ${r.best.san}.`; }
+    else {
+      k = 'patzer';
+      if (r.lose && r.lsq != null && r.lsq === r.pt) txt = `Patzer: ${NOM[r.lose] || 'Deine Figur'} steht auf ${sqN(r.lsq)} nicht sicher und geht verloren (besser war ${r.best.san}).`;
+      else if (r.lose && r.lsq != null) txt = `Patzer: Danach verlierst du ${NAME[r.lose] || 'Material'} auf ${sqN(r.lsq)} (besser war ${r.best.san}).`;
+      else if (r.mat) txt = `Patzer: Das kostet dich in den nächsten Zügen etwa ${r.mat} Bauern an Material (besser war ${r.best.san}).`;
+      else txt = `Patzer – die Stellung wird deutlich schlechter. Besser war ${r.best.san}.`;
+    }
     CO.log.push({ ply, k, san: r.played.san, txt, acc: r.n === 1 ? null : accOf(b, p) });
   }
   // Wird bei jedem Schach-Stand aufgerufen; liefert das Coach-Feld unter dem Brett
