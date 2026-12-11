@@ -307,6 +307,11 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 135, title: 'Spieler-Idee: Neues Spiel Dart', date: '11.12.2026', items: [
+      '🎯 Neu im Game Hub unter „Action & Glück“: eine echte Dartscheibe mit Doppel-, Triple-Ring und Bull.',
+      'Drücken und halten, mit dem Finger zielen, loslassen = Wurf. Das Fadenkreuz wackelt – wer zu lange zielt, bekommt eine zittrige Hand.',
+      'Drei Modi: 301 (genau auf 0), Punktejagd (10 Aufnahmen à 3 Pfeile) und Rund um die Uhr (1 bis 20, dann Bull). Dein Bestwert wird gespeichert.'
+    ] },
     { id: 134, title: 'Spieler-Idee: Lichtrad – Lenken wie auf einem echten Rad', date: '11.12.2026', items: [
       '🔄 Neue Lenkart „Links/Rechts“: Du biegst aus Sicht deines Rads ab. Fährst du nach rechts, bringt dich „Rechts“ nach unten.',
       'Steuern mit ←/→ oder A/D, durch Antippen der linken/rechten Spielfeldhälfte oder mit zwei großen Knöpfen. Ein kleiner Pfeil zeigt, wohin dein Rad fährt.',
