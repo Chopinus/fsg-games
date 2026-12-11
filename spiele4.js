@@ -17,6 +17,10 @@
   .rt-pad button{width:66px;height:58px;border-radius:14px;border:1px solid #2a2f55;background:#11142a;color:#9fe9ff;font-size:24px}
   .rt-pad button:active{background:#22e3ff;color:#05060f}
   @media (pointer:coarse){.rt-pad{display:grid}}
+  .rt-pad.rel{grid-template-columns:repeat(2,minmax(110px,1fr));grid-template-areas:none;max-width:420px;width:100%;margin:4px auto 0}
+  .rt-pad.rel button{width:100%;height:74px;font-size:20px;font-weight:800}
+  .rt-steer{display:flex;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap}
+  .rt-steer button.on{border-color:#22e3ff!important;color:#22e3ff}
   .rt-hud{position:absolute;pointer-events:none;color:#fff;font:700 13px var(--body);text-shadow:0 1px 3px #000}
   .rt-lb{right:10px;top:10px;background:rgba(5,6,15,.6);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;min-width:150px}
   .rt-lb p{margin:2px 0;display:flex;justify-content:space-between;gap:10px} .rt-lb p.me{color:#ffd23f}
@@ -33,18 +37,23 @@
 
   /* ================= Lichtrad ================= */
   const TR = { id: null, trails: [], alive: [], parts: [], cv: null, ctx: null, cell: 10, v: null, lastDir: -1, shake: 0 };
+  // Spieler-Idee v106: Lenkart wählbar – „Richtung“ (wischen/Pfeile wie bisher) oder „Links/Rechts“ (abbiegen wie auf einem echten Rad)
+  let STEER = 'abs'; try { if (localStorage.getItem('fsg.tr.steer') === 'rel') STEER = 'rel'; } catch {}
   function trBuild(stage, v) {
     stage.dataset.mode = 'tron';
+    const rel = STEER === 'rel';
     stage.innerHTML = `<div class="rt"><div class="rt-sc" data-trsc></div><div class="rt-cv"><canvas></canvas><div class="rt-ov" data-trov></div></div>
-      <div class="rt-pad"><button data-trd="2">◀</button><button data-trd="3">▲</button><button data-trd="1">▼</button><button data-trd="0">▶</button></div>
-      <p class="note" style="text-align:center">Steuern: Pfeiltasten / WASD oder übers Spielfeld wischen. Nicht in Spuren oder die Wand fahren!</p><div data-tragain></div></div>`;
+      ${rel ? '<div class="rt-pad rel"><button data-trt="-1">⟲ Links</button><button data-trt="1">Rechts ⟳</button></div>' : '<div class="rt-pad"><button data-trd="2">◀</button><button data-trd="3">▲</button><button data-trd="1">▼</button><button data-trd="0">▶</button></div>'}
+      <div class="rt-steer"><span class="note">Lenkung:</span><button class="btn ghost small ${rel ? '' : 'on'}" data-trsteer="abs">🧭 Richtung</button><button class="btn ghost small ${rel ? 'on' : ''}" data-trsteer="rel">🔄 Links/Rechts</button></div>
+      <p class="note" style="text-align:center">${rel ? 'Links/Rechts abbiegen – aus Sicht deines Rads: ←/→ oder A/D, linke/rechte Spielfeldhälfte antippen oder die Knöpfe. Zweimal schnell hintereinander = Wende.' : 'Steuern: Pfeiltasten / WASD oder übers Spielfeld wischen.'} Nicht in Spuren oder die Wand fahren!</p><div data-tragain></div></div>`;
     TR.cv = stage.querySelector('canvas'); TR.ctx = TR.cv.getContext('2d');
     const box = stage.querySelector('.rt-cv'); let sx = 0, sy = 0;
-    box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
-    box.addEventListener('pointermove', e => { if (e.buttons !== 1 && e.pointerType === 'mouse') return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 24) return; trDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3)); sx = e.clientX; sy = e.clientY; });
+    box.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; if (STEER === 'rel') { const r = box.getBoundingClientRect(); trTurn(e.clientX - r.left < r.width / 2 ? -1 : 1); } });
+    box.addEventListener('pointermove', e => { if (STEER === 'rel') return; if (e.buttons !== 1 && e.pointerType === 'mouse') return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.hypot(dx, dy) < 24) return; trDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3)); sx = e.clientX; sy = e.clientY; });
     trSize();
   }
   function trSize() { if (!TR.cv || !TR.v) return; const w = TR.cv.parentElement.clientWidth, c = w / TR.v.W; TR.cell = c; TR.cv.width = Math.round(w * dpr()); TR.cv.height = Math.round(c * TR.v.H * dpr()); TR.cv.style.height = c * TR.v.H + 'px'; }
+  function trTurn(t) { if (!room || room.game !== 'lichtrad' || !TR.v || TR.v.me < 0) return; act({ type: 'turn', t }); }
   function trDir(d) { if (!room || room.game !== 'lichtrad' || !TR.v || TR.v.me < 0) return; if (d === TR.lastDir) return; TR.lastDir = d; act({ type: 'dir', d }); setTimeout(() => { TR.lastDir = -1; }, 120); }
   function boom(x, y, col, n = 40) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 5; TR.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, col }); } }
   function lichtrad(stage, v) {
@@ -82,6 +91,7 @@
       if (!tr || !tr.length) return; const col = v.cols[i];
       c.shadowColor = col; c.shadowBlur = 14 * dpr(); c.strokeStyle = col; c.globalAlpha = TR.alive[i] ? 1 : 0.35; c.lineWidth = k * 0.55;
       c.beginPath(); c.moveTo((tr[0][0] + 0.5) * k, (tr[0][1] + 0.5) * k); for (let j = 1; j < tr.length; j++) c.lineTo((tr[j][0] + 0.5) * k, (tr[j][1] + 0.5) * k); c.stroke();
+      if (TR.alive[i] && i === v.me && STEER === 'rel' && tr.length > 1) { const h = tr[tr.length - 1], p = tr[tr.length - 2], dx = h[0] - p[0], dy = h[1] - p[1]; if (Math.abs(dx) + Math.abs(dy) === 1) { const cx = (h[0] + 0.5 + dx * 1.6) * k, cy = (h[1] + 0.5 + dy * 1.6) * k; c.fillStyle = col; c.beginPath(); c.moveTo(cx + dx * k * 0.7, cy + dy * k * 0.7); c.lineTo(cx - dy * k * 0.5, cy + dx * k * 0.5); c.lineTo(cx + dy * k * 0.5, cy - dx * k * 0.5); c.closePath(); c.fill(); } }
       if (TR.alive[i]) { const h = tr[tr.length - 1], pulse = 0.75 + Math.sin(t / 120) * 0.15; c.fillStyle = '#fff'; c.shadowBlur = 24 * dpr(); c.beginPath(); c.arc((h[0] + 0.5) * k, (h[1] + 0.5) * k, k * pulse * (i === v.me ? 0.85 : 0.65), 0, Math.PI * 2); c.fill(); }
       c.globalAlpha = 1;
     });
@@ -103,10 +113,13 @@
   document.addEventListener('keydown', e => {
     if (!room || e.target.closest('input,textarea')) return;
     const m = { ArrowRight: 0, d: 0, D: 0, ArrowDown: 1, s: 1, S: 1, ArrowLeft: 2, a: 2, A: 2, ArrowUp: 3, w: 3, W: 3 }[e.key];
-    if (room.game === 'lichtrad' && m != null) { e.preventDefault(); trDir(m); }
+    if (room.game === 'lichtrad' && STEER === 'rel') { const t = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key]; if (t) { e.preventDefault(); if (!e.repeat) trTurn(t); } else if (m != null) e.preventDefault(); }
+    else if (room.game === 'lichtrad' && m != null) { e.preventDefault(); trDir(m); }
     if (room.game === 'arena' && e.key === ' ') { e.preventDefault(); act({ type: 'boost' }); }
   });
-  document.addEventListener('click', e => { const b = e.target.closest('[data-trd]'); if (b) trDir(Number(b.dataset.trd)); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-trd]'); if (b) trDir(Number(b.dataset.trd));
+    const sb = e.target.closest('[data-trsteer]'); if (sb && sb.dataset.trsteer !== STEER) { STEER = sb.dataset.trsteer === 'rel' ? 'rel' : 'abs'; try { localStorage.setItem('fsg.tr.steer', STEER); } catch {} const st = sb.closest('.rt') && sb.closest('.rt').parentElement; if (st && TR.v) { const keep = [TR.trails, TR.alive, TR.t]; trBuild(st, TR.v); lichtrad(st, TR.v); [TR.trails, TR.alive, TR.t] = keep; } } });
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-trt]'); if (b) { e.preventDefault(); trTurn(Number(b.dataset.trt)); } });
   document.addEventListener('pointerdown', e => { const b = e.target.closest('[data-trd]'); if (b) { e.preventDefault(); trDir(Number(b.dataset.trd)); } });
   window.addEventListener('resize', () => { trSize(); arSize(); });
 

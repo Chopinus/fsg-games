@@ -307,6 +307,12 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 134, title: 'Spieler-Idee: Lichtrad – Lenken wie auf einem echten Rad', date: '11.12.2026', items: [
+      '🔄 Neue Lenkart „Links/Rechts“: Du biegst aus Sicht deines Rads ab. Fährst du nach rechts, bringt dich „Rechts“ nach unten.',
+      'Steuern mit ←/→ oder A/D, durch Antippen der linken/rechten Spielfeldhälfte oder mit zwei großen Knöpfen. Ein kleiner Pfeil zeigt, wohin dein Rad fährt.',
+      '↩️ Schnelle Wenden: Zwei Abbiegungen kurz hintereinander werden gemerkt und Schritt für Schritt ausgeführt – so klappt die 180°-Wende zuverlässig.',
+      'Umschalten jederzeit unter dem Spielfeld (🧭 Richtung / 🔄 Links/Rechts). Die alte Steuerung bleibt Standard.'
+    ] },
     { id: 133, title: 'Spieler-Idee: Neues Spiel Galgenmännchen', date: '11.12.2026', items: [
       '🪢 Neu im Game Hub unter „Party & Raten“: Errate das Wort Buchstabe für Buchstabe. Nach 10 falschen Buchstaben hängt das Strichmännchen am Galgen.',
       '🎲 Solo mit rund 250 Wörtern in 8 Kategorien (Tiere, Essen, Berufe, Fantasie …) und eigener Serien-Statistik.',

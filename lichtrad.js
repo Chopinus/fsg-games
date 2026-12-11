@@ -15,7 +15,7 @@ function round(r) {
   s.part.forEach((id, i) => { // im Kreis aufstellen, Blick zur Mitte
     const a = (i / n) * Math.PI * 2, x = Math.round(W / 2 + Math.cos(a) * (W / 2 - 8)), y = Math.round(H / 2 + Math.sin(a) * (H / 2 - 7));
     const dx = W / 2 - x, dy = H / 2 - y, d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
-    s.b[id] = { x, y, d, nd: d, alive: true, col: i };
+    s.b[id] = { x, y, d, nd: d, alive: true, col: i, q: [] };
     s.grid[y * W + x] = i + 1; s.trails[id] = [[x, y]];
   });
   s.phase = 'count'; s.deadline = Date.now() + COUNT_MS;
@@ -40,7 +40,7 @@ function tick(r) {
   const live = s.part.filter(id => s.b[id].alive);
   for (const id of live) if (id.startsWith('bot')) botThink(s, id);
   const next = {};
-  for (const id of live) { const b = s.b[id]; if ((b.nd + 2) % 4 !== b.d) b.d = b.nd; next[id] = [b.x + D[b.d][0], b.y + D[b.d][1]]; }
+  for (const id of live) { const b = s.b[id]; if (b.q && b.q.length) b.nd = (b.d + b.q.shift() + 4) % 4; if ((b.nd + 2) % 4 !== b.d) b.d = b.nd; next[id] = [b.x + D[b.d][0], b.y + D[b.d][1]]; }
   const crash = new Set();
   for (const id of live) { const [x, y] = next[id]; if (!free(s, x, y)) crash.add(id); for (const o of live) if (o !== id && next[o][0] === x && next[o][1] === y) crash.add(id); }
   for (const id of live) {
@@ -83,8 +83,12 @@ module.exports = {
   },
   act(r, pid, a) {
     const s = r.state; if (!s || r.status !== 'playing') return 'quiet';
-    const b = s.b[pid]; if (!b || !b.alive || a.type !== 'dir') return 'quiet';
-    const d = Number(a.d); if (d >= 0 && d < 4 && (d + 2) % 4 !== b.d) b.nd = d;
+    const b = s.b[pid]; if (!b || !b.alive) return 'quiet';
+    // Spieler-Idee v106: Lenken wie auf einem echten Rad – links/rechts abbiegen. Abbiegungen werden gemerkt (höchstens 3)
+    // und je Schritt eine ausgeführt, damit zwei schnelle Abbiegungen hintereinander eine saubere 180°-Wende ergeben.
+    if (a.type === 'turn') { const t = a.t === 1 ? 1 : a.t === -1 ? -1 : 0; if (!b.q) b.q = []; if (t && b.q.length < 3) b.q.push(t); return 'quiet'; }
+    if (a.type !== 'dir') return 'quiet';
+    const d = Number(a.d); if (d >= 0 && d < 4 && (d + 2) % 4 !== b.d) { b.nd = d; if (b.q) b.q.length = 0; }
     return 'quiet';
   },
   winners(r) { const s = r.state; if (!s) return []; const max = Math.max(...s.part.map(id => s.score[id] || 0)); return max > 0 ? s.part.filter(id => !id.startsWith('bot') && s.score[id] === max) : []; },
