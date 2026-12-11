@@ -53,6 +53,7 @@
     S = valid(local) ? local : fresh(); cloudReady = false;
     if (konto()) {
       const r = await call('nf_load', {});
+      if (r && r.locked) return false;
       if (r && !r.error) {
         cloudReady = true;
         // Der Cloud-Stand gewinnt, wenn er neuer ist oder dieses Gerät noch nie abgeglichen war
@@ -742,7 +743,7 @@
         addEventListener('resize', size);
         document.addEventListener('visibilitychange', () => { if (document.hidden && page && !page.hidden) save(true); });
       }
-      await load();
+      if (!konto() || (await load()) === false) { say('Nordfeste ist noch im Test.'); return; }
       battle = null; sel = placing = moving = sheet = null;
       const hub = q('#hub'); if (hub) hub.hidden = true;
       page.hidden = false; size(); fit(); ui(); last = 0; if (!raf) raf = requestAnimationFrame(frame);

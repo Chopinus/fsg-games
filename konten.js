@@ -1097,6 +1097,7 @@ async function handle(action, body, ip) {
   }
   if (action === 'nf_load' || action === 'nf_save') { // Nordfeste: Spielstand im Konto
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
+    if (key !== 'chop') return [403, { locked: 1, error: 'Nordfeste ist noch im Test.' }];
     if (action === 'nf_load') return [200, { save: acc.nf || null }];
     const s = body.save;
     if (!s || typeof s !== 'object' || s.v !== 1 || !Array.isArray(s.b) || s.b.length > 200 || JSON.stringify(s).length > 16384) return [400, { error: 'Ungültiger Spielstand.' }];
