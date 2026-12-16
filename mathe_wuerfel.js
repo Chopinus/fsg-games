@@ -11,7 +11,7 @@
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  let busy = false, asked = false;
+  let busy = false, asked = false, state = null;
 
   const css = `
   .mw-ov{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(6,4,14,.82);backdrop-filter:blur(6px);font-family:system-ui,sans-serif;color:#fff;padding:16px;box-sizing:border-box;overflow:hidden}
@@ -23,6 +23,8 @@
   .mw-btns{display:flex;gap:12px;justify-content:center} .mw-btns button{min-width:120px} .mw-btns .ja{background:linear-gradient(135deg,#ffe27a,#e0a320);color:#2a1a00;border:0}
   .mw-prog{display:flex;gap:6px;justify-content:center;margin-bottom:12px} .mw-prog i{width:26px;height:6px;border-radius:9px;background:rgba(255,255,255,.15)} .mw-prog i.on{background:#ffe27a}
   .mw-big{font-size:54px;line-height:1}
+  .mw-again{position:fixed;right:6px;bottom:6px;z-index:50;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.09);font:700 15px Georgia,serif;cursor:pointer;padding:0}
+  .mw-again:hover{color:rgba(255,255,255,.25)}
   @keyframes mwIn{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:none}}
   @keyframes mwShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
   /* Verleihung */
@@ -54,9 +56,17 @@
 
   // beim ersten Start von Mensch ärgere dich nicht (pro Konto einmal, bis man es geschafft oder abgelehnt hat)
   async function check() {
-    if (busy || asked) return; asked = true; const st = await api({}); if (!st || st.math !== 0) return;
+    if (busy) return; if (asked) return again(); asked = true; const st = await api({}); state = st ? st.math : null; if (!st) return; if (st.math === -1) return again(); if (st.math !== 0) return;
+    ask();
+  }
+  // wer Nein gesagt hat: kaum sichtbarer Knopf unten rechts für eine neue Chance (nur in Mensch ärgere dich nicht)
+  function again() { addCss(); let b = document.querySelector('.mw-again'); const show = state === -1 && !busy && document.querySelector('.maedn');
+    if (!show) { if (b) b.remove(); return; } if (b) return;
+    b = document.createElement('button'); b.className = 'mw-again'; b.textContent = 'π'; b.setAttribute('aria-label', 'Neue Chance'); b.onclick = () => { b.remove(); ask(); }; document.body.appendChild(b);
+    const watch = setInterval(() => { if (!document.querySelector('.maedn')) { clearInterval(watch); const x = document.querySelector('.mw-again'); if (x) x.remove(); } }, 1000); }
+  function ask() {
     busy = true; const o = overlay(`<div class="mw-big">📐</div><h2>Bist du ein Mathematiker?</h2><div class="sub">Nur echte Mathematiker bekommen den Würfel der Mathematiker.</div><div class="mw-btns"><button class="ja" data-a="ja">Ja</button><button data-a="nein">Nein</button></div>`);
-    o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'nein') { o.remove(); busy = false; api({ do: 'nein' }); } else { o.remove(); quiz(); } });
+    o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'nein') { o.remove(); busy = false; state = -1; api({ do: 'nein' }); again(); } else { o.remove(); quiz(); } });
   }
   function quiz() {
     const ans = []; let i = 0; const o = overlay('');
@@ -66,10 +76,10 @@
     show(); let lock = false;
     o.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b || lock) return; lock = true; const F = FRAGEN[i];
       if (b.dataset.o === F.ok) { b.classList.add('ok'); ans.push(F.ok); setTimeout(async () => { lock = false; i++; if (i < FRAGEN.length) return show();
-        o.querySelector('.mw-card').innerHTML = '<div class="mw-big">⏳</div><h2>Die Prüfungskommission berät …</h2>'; const r = await api({ do: 'pruefung', a: ans }); o.remove(); busy = false; if (r && r.ok) celebrate(); }, 650); }
+        o.querySelector('.mw-card').innerHTML = '<div class="mw-big">⏳</div><h2>Die Prüfungskommission berät …</h2>'; const r = await api({ do: 'pruefung', a: ans }); o.remove(); busy = false; if (r && r.ok) { state = 1; celebrate(); } else again(); }, 650); }
       else { b.classList.add('bad'); o.querySelectorAll('[data-o]').forEach(x => { if (x.dataset.o === F.ok) x.classList.add('ok'); });
         setTimeout(() => { o.querySelector('.mw-card').innerHTML = `<div class="mw-big">🙅</div><h2>Das weiß doch jeder Mathematiker!</h2><div class="sub">Du bist (noch) kein Mathematiker. Beim nächsten Spiel darfst du es noch mal versuchen.</div><div class="mw-btns"><button data-x>Schade</button></div>`;
-          o.querySelector('[data-x]').onclick = () => { o.remove(); busy = false; }; }, 1100); } });
+          o.querySelector('[data-x]').onclick = () => { o.remove(); busy = false; again(); }; }, 1100); } });
   }
 
   function fanfare() {
