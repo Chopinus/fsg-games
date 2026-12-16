@@ -55,18 +55,16 @@
   async function api(body) { const k = typeof konto !== 'undefined' ? konto : null; if (!k || !k.token) return null; try { const r = await fetch('/api/mathe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: k.name, token: k.token, ...body }) }); return r.ok ? await r.json() : null; } catch { return null; } }
 
   // beim ersten Start von Mensch ärgere dich nicht (pro Konto einmal, bis man es geschafft oder abgelehnt hat)
-  async function check() {
-    if (busy) return; if (asked) return again(); asked = true; const st = await api({}); state = st ? st.math : null; if (!st) return; if (st.math === -1) return again(); if (st.math !== 0) return;
-    ask();
-  }
-  // wer Nein gesagt hat: kaum sichtbarer Knopf unten rechts für eine neue Chance (nur in Mensch ärgere dich nicht)
-  function again() { addCss(); let b = document.querySelector('.mw-again'); const show = state === -1 && !busy && document.querySelector('.maedn');
+  // nur über den kaum sichtbaren π-Knopf unten rechts im Warteraum von Mensch ärgere dich nicht
+  const inLobby = () => typeof room !== 'undefined' && room && room.game === 'maedn' && room.status === 'lobby';
+  async function lobby() { if (state == null && !asked) { asked = true; const st = await api({}); state = st ? st.math : null; asked = false; if (state == null) return; } again(); }
+  function again() { addCss(); let b = document.querySelector('.mw-again'); const show = state != null && state !== 1 && !busy && inLobby();
     if (!show) { if (b) b.remove(); return; } if (b) return;
     b = document.createElement('button'); b.className = 'mw-again'; b.textContent = 'π'; b.setAttribute('aria-label', 'Neue Chance'); b.onclick = () => { b.remove(); ask(); }; document.body.appendChild(b);
-    const watch = setInterval(() => { if (!document.querySelector('.maedn')) { clearInterval(watch); const x = document.querySelector('.mw-again'); if (x) x.remove(); } }, 1000); }
+    const watch = setInterval(() => { if (!inLobby()) { clearInterval(watch); const x = document.querySelector('.mw-again'); if (x) x.remove(); } }, 1000); }
   function ask() {
     busy = true; const o = overlay(`<div class="mw-big">📐</div><h2>Bist du ein Mathematiker?</h2><div class="sub">Nur echte Mathematiker bekommen den Würfel der Mathematiker.</div><div class="mw-btns"><button class="ja" data-a="ja">Ja</button><button data-a="nein">Nein</button></div>`);
-    o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'nein') { o.remove(); busy = false; state = -1; api({ do: 'nein' }); again(); } else { o.remove(); quiz(); } });
+    o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'nein') { o.remove(); busy = false; if (state !== 1) state = -1; api({ do: 'nein' }); again(); } else { o.remove(); quiz(); } });
   }
   function quiz() {
     const ans = []; let i = 0; const o = overlay('');
@@ -128,5 +126,5 @@
     $('.mw-take').onclick = () => { run = false; removeEventListener('resize', fit); an(S, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease' }); setTimeout(() => S.remove(), 420);
       try { if (typeof room !== 'undefined' && room && room.game === 'maedn' && room.status === 'playing' && typeof act === 'function') act({ type: 'mathe' }); } catch {} };
   }
-  window.MatheWuerfel = { check, celebrate };
+  window.MatheWuerfel = { lobby, celebrate };
 })();

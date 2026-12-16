@@ -379,7 +379,7 @@ function renderRoom() {
     <div class="title"><b>${esc(r.name)}</b><small>${esc(g.title)}</small></div>
     <button class="btn ghost small" data-room="leave">Verlassen</button></div>`;
   const st = $('#stage');
-  if (r.status === 'lobby' || !r.view) { setMode(st, 'lobby'); st.innerHTML = lobbyHTML(); return; }
+  if (r.status === 'lobby' || !r.view) { setMode(st, 'lobby'); st.innerHTML = lobbyHTML(); if (r.game === 'maedn' && window.MatheWuerfel) window.MatheWuerfel.lobby(); return; }
   if (r.game === 'uno') renderUno(st, r.view);
   else if (r.game === 'schach') renderChess(st, r.view);
   else if (r.game === 'vier') renderVier(st, r.view);
@@ -670,7 +670,6 @@ function renderMaedn(st, v) {
   }
   const players = v.seats.map((id, s) => `<span class="player ${room.status === 'playing' && v.turn === id ? 'turn' : ''}"><span class="dot" style="background:${['var(--cr)', 'var(--cb)', 'var(--cg)', 'var(--cy)'][v.board[s]]}"></span>${esc(nameOf(id))}</span>`).join('');
   const canRoll = myTurn && v.die === null, ts = v.seats.indexOf(v.turn), mDie = !!(v.math && v.math[ts]);
-  if (room.status === 'playing' && v.mine >= 0 && window.MatheWuerfel) window.MatheWuerfel.check();
   let status;
   if (room.status === 'ended') status = v.winner ? (v.winner === room.me ? 'Du hast gewonnen!' : `${esc(nameOf(v.winner))} gewinnt!`) : 'Spiel beendet';
   else if (myTurn) status = v.die === null ? 'Du bist dran – tippe auf den Würfel' : mDie ? 'Mathematiker ziehen nur die vorderste Figur' : 'Tippe eine leuchtende Figur';
