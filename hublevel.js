@@ -27,7 +27,7 @@ const TITLES = [[1, 'Neuling'], [3, 'Mitspieler'], [5, 'Stammgast'], [8, 'Spiele
 const titleOf = lv => TITLES.filter(t => lv >= t[0]).pop()[1];
 // Spieler-Ideen v78, v96, v97: Hub-Taler – eine gemeinsame Währung für den ganzen Hub.
 // Es gibt sie für Runden (gedeckelt), Tages- und Wochen-Aufgaben und Level-Aufstiege. Man gibt sie im Taler-Laden aus
-// (Profilbilder, Titel, Minigolf-Bälle und -Böden) oder tauscht sie in Casino-Jetons bzw. Kristallduell-Funken (mit Tageslimit).
+// (Profilbilder, Titel, Minigolf-Bälle und -Böden, Dartpfeile und -scheiben) oder tauscht sie in Casino-Jetons bzw. Kristallduell-Funken (mit Tageslimit).
 const TL = { round: 2, win: 3, roundCap: 30, daily: 10, dailyAll: 20, weekly: 30, level: 20 };
 const SHOP = {
   av: { n: 'Profilbilder', t: 'Erscheint vor deinem Namen in Runden, Lobbys und im Hub-Chat.', items: [
@@ -52,6 +52,15 @@ const SHOP = {
   gf: { n: 'Minigolf-Böden', t: 'Dein Belag für alle Bahnen (nur auf deinem Gerät).', items: [
     { id: 'wueste', e: '🏜️', n: 'Wüstensand', p: 100 }, { id: 'eis', e: '❄️', n: 'Eisfläche', p: 120 }, { id: 'nacht', e: '🌃', n: 'Neon-Nacht', p: 150 },
     { id: 'candy', e: '🍭', n: 'Zuckerwatte', p: 150 }, { id: 'lava', e: '🌋', n: 'Lavagestein', p: 200 }, { id: 'all', e: '🪐', n: 'Weltall', p: 200 },
+  ] },
+  // Spieler-Idee v113: Aussehen fürs Dart (Schlüssel wie DARTS/BOARDS in dart.js), kein Vorteil beim Werfen
+  dp: { n: 'Dartpfeile', t: 'Nur Optik, kein Vorteil. In Online-Runden sehen alle deine Pfeile.', items: [
+    { id: 'rot', e: '🔴', n: 'Rote Flügel', p: 60 }, { id: 'eis', e: '🧊', n: 'Eispfeile', p: 100 }, { id: 'neon', e: '💚', n: 'Neonpfeile', p: 120 }, { id: 'feuer', e: '🔥', n: 'Feuerpfeile', p: 150 },
+    { id: 'gold', e: '🥇', n: 'Goldpfeile', p: 150 }, { id: 'regen', e: '🌈', n: 'Regenbogen', p: 180 }, { id: 'galax', e: '🌌', n: 'Galaxie', p: 200 },
+  ] },
+  db: { n: 'Dartscheiben', t: 'Deine Scheibe, nur auf deinem Gerät zu sehen. Die Felder bleiben genau gleich groß.', items: [
+    { id: 'holz', e: '🪵', n: 'Kneipenholz', p: 80 }, { id: 'eis', e: '❄️', n: 'Eisscheibe', p: 120 }, { id: 'candy', e: '🍭', n: 'Zuckerwatte', p: 120 }, { id: 'neon', e: '🌃', n: 'Neon', p: 150 },
+    { id: 'vulkan', e: '🌋', n: 'Vulkan', p: 200 }, { id: 'all', e: '🪐', n: 'Weltall', p: 200 },
   ] },
 };
 const TAUSCH = {
@@ -210,7 +219,7 @@ function tauschCheck(acc, kind) {
 function look(acc) {
   const H = acc && acc.hub; if (!H || !H.eq) return {};
   const own = H.own || [], o = {};
-  for (const c of ['av', 'gb', 'gf']) if (H.eq[c] && own.includes(c + ':' + H.eq[c])) o[c] = H.eq[c];
+  for (const c of ['av', 'gb', 'gf', 'dp', 'db']) if (H.eq[c] && own.includes(c + ':' + H.eq[c])) o[c] = H.eq[c];
   const av = o.av && shopItem('av', o.av); if (av) o.ave = av.e;
   const t = customTitle(H); if (t) o.ti = t;
   return o;

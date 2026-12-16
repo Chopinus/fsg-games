@@ -31,6 +31,7 @@ const GAMES = {
   duell: require('./duell.js'),
   tycoon: require('./tycoon.js'), // Stadtbaron (Spieler-Idee v89)
   minigolf: require('./minigolf.js'), // Spieler-Idee v92
+  dart: require('./dart_srv.js'), // Spieler-Idee v113
 };
 // Umzug: Ist auf diesem Render-Dienst die Umgebungsvariable MOVED_TO gesetzt (z. B. https://onegame.onrender.com),
 // zeigt jede Seite nur noch den Umzugs-Hinweis. Spielstände werden dann hier weder geladen noch gespeichert,
@@ -54,6 +55,7 @@ if (konten && konten.czAcc) GAMES.casino.setBank({
 if (konten && konten.matheApi) GAMES.maedn.setApi({ isMath: pid => konten.matheApi.has(ACC_OF.get(pid)) }); // Mensch ärgere dich nicht: Würfel der Mathematiker
 if (konten && konten.chessApi) GAMES.schach.setApi({ accOf: pid => ACC_OF.get(pid) || null, ...konten.chessApi }); // Schach: Elo (Spieler-Idee v63)
 if (konten && konten.hubLook) GAMES.minigolf.setApi({ look: pid => { const k = ACC_OF.get(pid); return k ? konten.hubLook(k) : {}; } }); // Minigolf: Bälle und Böden aus dem Taler-Laden (v97)
+if (konten && konten.hubLook) GAMES.dart.setApi({ look: pid => { const k = ACC_OF.get(pid); return k ? konten.hubLook(k) : {}; } }); // Dart: Pfeile und Scheiben aus dem Taler-Laden (v113)
 if (konten && konten.kdApi) GAMES.duell.setApi({ accOf: pid => ACC_OF.get(pid) || null, ...konten.kdApi }); // Kristallduell: Decks, Stufen, Belohnungen
 if (konten && konten.setCzRelease) konten.setCzRelease(k => czRelease(k));
 // Admin hat den Jetonstand gesetzt: auch den Platz am Tisch anpassen, sonst überschreibt der Tisch den neuen Stand

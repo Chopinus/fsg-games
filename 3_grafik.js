@@ -307,6 +307,19 @@
   // Neuigkeiten ab Version 1.0. Neue Einträge oben anfügen, mit fortlaufender id.
   // Neuigkeiten, neueste zuerst. Jede Neuerung als kurzer Stichpunkt. id immer hochzählen.
   const UPDATES = [
+    { id: 140, title: 'Spieler-Idee: Überfälle und Clans in Nordfeste', date: '16.12.2026', items: [
+      '🔥 Unter „Mehr“ → „Überfälle und Clans“ greifst du ab Jarlshalle 3 die echten Dörfer anderer Spieler an: bis zu 8-mal am Tag, für Beute und Trophäen.',
+      '🛡️ Fair für alle: Dein Dorf bleibt bei Angriffen heil und du verlierst höchstens 8 % deiner Vorräte. Danach hast du 12 Stunden Schutzschild und kannst dich revanchieren. Wer gerade in seinem Dorf ist, wird nicht angegriffen.',
+      '👑 Gründe einen Clan für bis zu 12 Mitglieder oder tritt einem bei. Sterne aus Überfällen füllen das gemeinsame Wochenziel mit drei Belohnungen. Dazu gibt es Ranglisten für Spieler und Clans.'
+    ] },
+    { id: 139, title: 'Spieler-Idee: Tempo ×2 und ×3 bei Angriffen in Nordfeste', date: '16.12.2026', items: [
+      '⏩ Den Tempo-Knopf gibt es jetzt auch bei deinen eigenen Angriffen. Ergebnis und Beute ändern sich dadurch nicht, und das Tempo bleibt für den nächsten Kampf eingestellt.'
+    ] },
+    { id: 138, title: 'Spieler-Idee: Dart überarbeitet', date: '16.12.2026', items: [
+      '🎯 Richtig werfen: halten und zielen, dann schnell nach oben wischen. Zu schwach landet zu tief, zu fest zu hoch, schief daneben.',
+      '👥 Neu: online gegeneinander mit 2 bis 4 Spielern – 301, 501 oder Punktejagd.',
+      '🛒 Im Taler-Laden gibt es 7 Dartpfeile und 6 Dartscheiben. Sie sehen nur anders aus und bringen keinen Vorteil.'
+    ] },
     { id: 137, title: 'Spieler-Idee: Schach-Coach erklärt Patzer genauer', date: '11.12.2026', items: [
       '🎓 Der Coach rechnet bei einem Patzer jetzt die nächsten Züge samt Zurückschlagen durch und nennt nur noch Figuren, die danach wirklich fehlen – mit dem Feld, z. B. „Dein Springer steht auf g5 nicht sicher“ oder „Danach verlierst du einen Turm auf a1“.',
       'Ein normaler Abtausch wird nicht mehr fälschlich als „du verlierst die Figur“ gemeldet. Ist es kein Figurenverlust, sagt der Coach, dass die Stellung schlechter wird, und zeigt den besseren Zug.'

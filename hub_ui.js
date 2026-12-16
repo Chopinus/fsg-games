@@ -201,7 +201,7 @@
       { k: 'mwoche', t: 'Mathe-Wochenprüfung', s: 'Einmal pro Woche: 90 Sekunden schwere Rechenaufgaben – eigene Wochen-Rangliste und 150 EP.', art: '<span style="font:400 34px var(--display);color:#ff8a3d;text-shadow:0 0 18px rgba(255,138,61,.6)">17×13</span>', act: 'data-rx-open="mwoche"', btn: 'Antreten', neu: 1, g: 'linear-gradient(135deg,#7a2a00,#2a0e00)', cats: ['taeglich'] },
       { k: 'verb', t: 'Verbindungen', s: '16 Wörter, 4 geheime Gruppen. Finde die Gemeinsamkeiten!', art: '<span class="rx-art" style="grid-template-columns:repeat(4,20px)">' + ['#f9df6d', '#a0c35a', '#b0c4ef', '#ba81c5'].map(c => `<i style="background:${c}"></i>`.repeat(2)).join('') + '</span>', act: 'data-rx-open="verb"', btn: 'Los', day: 1, neu: 1, g: 'linear-gradient(135deg,#5a3d8a,#241840)', cats: ['taeglich'] },
       { ...room('quiz'), g: 'linear-gradient(135deg,#3b2a8a,#1a1440)', cats: ['freunde', 'party', 'top'], big: 1 },
-      { k: 'dart', t: 'Dart', s: 'Echte Dartscheibe mit wackelndem Fadenkreuz: 301, Punktejagd oder Rund um die Uhr – knackst du deinen Bestwert?', art: '<span style="font-size:50px;filter:drop-shadow(0 0 14px rgba(255,63,90,.6))">🎯</span>', act: 'data-dt-open="1"', btn: 'Werfen', neu: 1, g: 'linear-gradient(135deg,#7a1f2a,#1f3a1a)' }, // Spieler-Idee v109
+      { k: 'dart', t: 'Dart', s: 'Zielen, nach oben wischen, treffen: 301, Punktejagd oder Rund um die Uhr – allein oder online zu viert.', art: '<span style="font-size:50px;filter:drop-shadow(0 0 14px rgba(255,63,90,.6))">🎯</span>', act: 'data-dt-open="1"', btn: 'Werfen', neu: 1, g: 'linear-gradient(135deg,#7a1f2a,#1f3a1a)' }, // Spieler-Idee v109
       { k: 'galgen', t: 'Galgenmännchen', s: 'Errate das Wort Buchstabe für Buchstabe, bevor das Strichmännchen am Galgen hängt – solo mit 8 Kategorien oder zu zweit an einem Gerät.', art: '<span style="font:400 26px var(--display);letter-spacing:4px;color:#fff;text-shadow:0 0 14px rgba(255,255,255,.4)">G_LG_N</span>', act: 'data-gg-open="1"', btn: 'Raten', neu: 1, g: 'linear-gradient(135deg,#3a4a5a,#141c26)' }, // Spieler-Idee v110
       { ...room('werwolf'), g: 'linear-gradient(160deg,#1c2a6a,#0a0d24)', cats: ['freunde', 'party', 'top'] },
       { ...room('arena'), g: 'radial-gradient(circle at 30% 30%,#1a2060,#05060f)', cats: ['freunde', 'party', 'top'] },
@@ -274,8 +274,19 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-dt-open]'); if (!b || window.Dart) return;
     e.stopImmediatePropagation(); b.disabled = true; b.textContent = 'Lädt …';
-    const sc = document.createElement('script'); sc.src = 'dart.js?v=1'; sc.onload = () => { b.disabled = false; b.textContent = 'Werfen'; window.Dart && Dart.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Werfen'; toast('Dart konnte nicht geladen werden.'); }; document.body.appendChild(sc);
+    const sc = document.createElement('script'); sc.src = 'dart.js?v=2'; sc.onload = () => { b.disabled = false; b.textContent = 'Werfen'; window.Dart && Dart.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Werfen'; toast('Dart konnte nicht geladen werden.'); }; document.body.appendChild(sc);
   }, true);
+
+  // Online-Dart (Spieler-Idee v113): dart.js auch laden, wenn man in eine Dart-Runde kommt
+  const dartLobby = () => { needDart(); return ''; };
+  function needDart() {
+    if (window.Dart || needDart.busy) return; needDart.busy = true;
+    const sc = document.createElement('script'); sc.src = 'dart.js?v=2'; sc.onload = () => { needDart.busy = false; if (typeof room !== 'undefined' && room && room.game === 'dart') renderRoom(); }; sc.onerror = () => { needDart.busy = false; sc.remove(); toast('Dart konnte nicht geladen werden.'); }; document.body.appendChild(sc);
+  }
+  window.LobbyExtra = Object.assign({ dart: dartLobby }, window.LobbyExtra || {});
+  if (window.Spiele2) Spiele2.dart = (st, v) => { if (window.Dart) Dart.render(st, v); else { setMode(st, 'dartladen'); st.innerHTML = '<p class="status">Dart wird geladen …</p>'; needDart(); } };
+  window.HubLook = () => (LV && LV.eq) || {};
+  window.HubShop = tab => { if (!LV || !LV.shop) return false; shopTab = tab; shop(); return true; };
 
   // Galgenmännchen erst beim ersten Öffnen laden (Spieler-Idee v110)
   document.addEventListener('click', e => {
@@ -288,7 +299,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-nf-open]'); if (!b || window.Nordfeste) return;
     e.stopImmediatePropagation(); b.disabled = true; b.textContent = 'Lädt …';
-    const sc = document.createElement('script'); sc.src = 'nordfeste.js?v=8'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Nordfeste && Nordfeste.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Nordfeste konnte nicht geladen werden.'); }; document.body.appendChild(sc);
+    const sc = document.createElement('script'); sc.src = 'nordfeste.js?v=9'; sc.onload = () => { b.disabled = false; b.textContent = 'Spielen'; window.Nordfeste && Nordfeste.open(); }; sc.onerror = () => { b.disabled = false; b.textContent = 'Spielen'; toast('Nordfeste konnte nicht geladen werden.'); }; document.body.appendChild(sc);
   }, true);
 
   /* ---------- Kopf, Kategorien, Level-Karte ---------- */

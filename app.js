@@ -50,7 +50,7 @@ const GAMES = [
   { key: 'minigolf', title: 'Minigolf', sub: 'Echtes 3D: 6 Gebiete mit je 18 Bahnen – Garten, Piraten, Wüste, Eis, Weltraum, Vulkan · 1–8 Spieler', neu: 1,
     art: '<span class="mg-art"><s></s><i></i><b></b></span>' },
 ];
-const gameOf = k => GAMES.find(g => g.key === k) || (k === 'casino' ? { title: 'Casino' } : k === 'welt' ? { title: 'Würfelwelt' } : { title: k });
+const gameOf = k => GAMES.find(g => g.key === k) || (k === 'casino' ? { title: 'Casino' } : k === 'welt' ? { title: 'Würfelwelt' } : k === 'dart' ? { title: 'Dart' } : { title: k });
 
 let key = store.get('fsg.key');
 if (!key) { const a = new Uint8Array(16); crypto.getRandomValues(a); key = [...a].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('fsg.key', key); }
