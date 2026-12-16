@@ -33,6 +33,7 @@ const TIMEOUTS = [
   { id: 'to-2026-12-07-marximilian', k: 'marximilian', min: 90, why: 'Pass mal mehr im Unterricht auf!' },
   { id: 'to-2026-12-07-marximilian2', k: 'marximilian', min: 180, why: 'Pass mal mehr im Unterricht auf!' },
   { id: 'to-2026-12-07-schnitzelkitzler', k: 'schnitzelkitzler', min: 90, why: 'Pass mal mehr im Unterricht auf!' },
+  { id: 'to-2026-12-16-marximilian', k: 'marximilian', min: 120, why: 'Pass mal mehr im Unterricht auf!' },
 ];
 const TIMEOUT_LIFTS = [{ id: 'lift-2026-12-04-peter', k: 'peter' }]; // vorzeitig aufgehobene Sperren
 const banDevs = new Map(); // Geräte-Kennung -> Sperre (nur im Speicher)
