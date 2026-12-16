@@ -1,7 +1,7 @@
 // Nordfeste – Wikingerdorf bauen und Festungen im Nordmeer angreifen. Oberfläche und Ablauf.
 // Zahlen: nf_daten.js · Regeln: nf_regeln.js · Kampf: nf_kampf.js · Modelle: nf_modelle.js, nf_gebaeude.js · Welt: nf_welt.js
 (() => {
-  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=8';
+  const FILES = ['nf_daten.js', 'nf_regeln.js', 'nf_kampf.js', 'nf_modelle.js', 'nf_gebaeude.js', 'nf_welt.js'], VER = '?v=9';
   let D, R, K, W;
   const konto = () => { try { const k = JSON.parse(localStorage.getItem('fsg.konto') || 'null'); return k && k.name && k.token ? k : null; } catch { return null; } };
   const say = m => (typeof toast === 'function' ? toast(m) : console.log(m));
@@ -19,7 +19,7 @@
   async function load() {
     const r = await call('nf_load', {});
     if (!r || r.error) return r || { error: 'Keine Verbindung.' };
-    offset = r.now - Date.now(); S = r.save; queue = []; return {};
+    offset = r.now - Date.now(); S = r.save; queue = []; return { raids: r.raids || [] };
   }
   function act(op, args, quiet) {
     const a = { op, ...(args || {}) };
@@ -151,6 +151,7 @@
   .nf-tut img{width:66px;height:62px;border-radius:50%;background:radial-gradient(#8a6ac8,#3a2a58);border:3px solid #ffd98a;flex:none;object-fit:cover}
   .nf-bubble{background:#fff4d8;color:#3a2410;border:3px solid #c0904c;border-radius:16px;padding:9px 12px;font-weight:700;font-size:14px;line-height:1.35;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}.nf-bubble .nf-b{margin-top:7px}
   .nf-banner{position:absolute;left:0;right:0;top:28%;text-align:center;font:900 38px var(--body,system-ui);color:#ffe45a;text-shadow:0 3px 0 #7a2a10,0 0 24px rgba(0,0,0,.7);pointer-events:none;animation:nfb 2.2s forwards}@keyframes nfb{0%{opacity:0;transform:scale(2)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+  .nf-in{background:rgba(0,0,0,.35);border:2px solid #c0904c;border-radius:11px;color:#fff6e0;padding:7px 10px;font:700 16px var(--body,system-ui);width:170px;max-width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}
   .nf-big{font-size:48px;margin:4px 0}.nf-big span{display:inline-block;animation:nfs .5s backwards}.nf-big span:nth-child(2){animation-delay:.25s}.nf-big span:nth-child(3){animation-delay:.5s}@keyframes nfs{from{transform:scale(3) rotate(-60deg);opacity:0}}
   @media (max-width:520px){.nf-top .nf-chip{font-size:12px;padding:4px 8px}.nf-res{min-width:62px}.nf-bottom .nf-b:not(.nf-tbtn){padding:8px 9px;font-size:13px}.nf-row{gap:5px}.nf-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}}
   @media (max-height:520px){.nf-tut{top:52px;max-width:360px}.nf-side{top:60px}.nf-tbtn img{width:42px;height:34px}}`;
@@ -198,7 +199,7 @@
       const t = Math.max(0, Math.ceil(battle.time)), e = battle.enc, wx = D.WEATHER[e.weather || 'klar'];
       const info = battle.defense ? `Welle ${battle.wave}/${e.waves ? e.waves.length : e.waveCount} · Halle ${Math.round(Math.max(0, (battle.bs.find(o => o.k === 'halle') || { hp: 0, max: 1 }).hp / (battle.bs.find(o => o.k === 'halle') || { max: 1 }).max * 100))} %`
         : `${Math.round(battle.down / battle.total * 100)} % ${stars(battle.stars)} ⏱ ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-      setHtml('.nf-top', `${btn('data-a="endbattle"', battle.started ? 'Beenden' : '‹ Zurück', 'sm')}<span class="nf-chip">${e.n}</span><span class="nf-chip">${info}${e.weather && e.weather !== 'klar' ? ` · ${wx.icon} ${wx.n}` : ''}</span>${battle.defense ? btn('data-a="speed"', '⏩ ×' + speed, 'sm' + (speed > 1 ? ' on' : '')) : ''}`);
+      setHtml('.nf-top', `${btn('data-a="endbattle"', battle.started ? 'Beenden' : '‹ Zurück', 'sm')}<span class="nf-chip">${e.n}</span><span class="nf-chip">${info}${e.weather && e.weather !== 'klar' ? ` · ${wx.icon} ${wx.n}` : ''}</span>${btn('data-a="speed"', '⏩ ×' + speed, 'sm' + (speed > 1 ? ' on' : ''))}`);
       return;
     }
     const cap = R.cap(S);
@@ -252,7 +253,7 @@
       row += heroes.map(k => { const u = bt.units.find(v => v.k === k && v.hero), waiting = bt.heroLeft.includes(k); const f = u ? Math.max(0, u.scd / u.sMax) : 0; return `<button class="nf-b nf-tbtn ${pick === k && waiting ? 'on' : ''}" data-hero="${k}" ${waiting || u ? '' : 'disabled'}>${img('u', k)}<b>${u ? (u.scd > 0 ? Math.ceil(u.scd) + 's' : D.H[k].skill) : waiting ? 'Held' : '✝'}</b>${u && f > 0 ? `<em style="transform:scaleY(${f.toFixed(2)})"></em>` : ''}</button>`; }).join('');
     }
     row += Object.keys(D.SPELLS).filter(k => bt.runen[k] > 0).map(k => `<button class="nf-b nf-tbtn ${spellPick === k ? 'on' : ''}" data-spell="${k}"><span style="font-size:28px;line-height:44px;color:${D.SPELLS[k].col}">✦</span><b>${D.SPELLS[k].n.replace('rune', '')} ×${bt.runen[k]}</b></button>`).join('');
-    const hint = bt.defense ? (spellPick ? 'Tippe auf das Ziel für die Rune.' : '') : !bt.started ? 'Tippe oder halte neben den roten Feldern, um Krieger abzusetzen.' : '';
+    const hint = bt.defense ? (spellPick ? 'Tippe auf das Ziel für die Rune.' : '') : !bt.started ? 'Tippe oder halte neben den roten Feldern, um Krieger abzusetzen.' + (bt.enc.pvp ? ` Noch ${Math.max(0, Math.ceil(prep))} s` : '') : '';
     setHtml('.nf-bottom', (hint ? `<span class="nf-chip" style="white-space:normal;text-align:center">${hint}</span>` : '') + `<div class="nf-row">${row}</div>`);
   }
   function renderTut() {
@@ -267,7 +268,7 @@
 
   // ---------- Fenster ----------
   const SHEETS = {};
-  const openSheet = k => { sheet = k; placing = moving = ghost = null; tipQueue = []; const t = { research: 'schmiede', brut: 'brut', heroes: 'helden', spells: 'hain', fahrt: 'fahrt', cave: 'hoehle', night: 'nacht', trials: 'pruefung', endgame: 'endgame', god: 'gott' }[k]; if (t) tip(t); if (k === 'ranking') loadRanking(); ui(); };
+  const openSheet = k => { sheet = k; placing = moving = ghost = null; tipQueue = []; const t = { research: 'schmiede', brut: 'brut', heroes: 'helden', spells: 'hain', fahrt: 'fahrt', cave: 'hoehle', night: 'nacht', trials: 'pruefung', endgame: 'endgame', god: 'gott' }[k]; if (t) tip(t); if (k === 'ranking') loadRanking(); tab.kick = null; tab.leave = 0; if (k === 'raids' || k === 'clan' || k === 'pvptop') loadPvp(k === 'raids'); ui(); };
   function renderSheet() {
     const box = el('.nf-sheet'); box.hidden = !sheet; if (!sheet) { hudCache['.nf-sheet'] = ''; return; }
     const [title, body] = SHEETS[sheet]();
@@ -348,7 +349,7 @@
   SHEETS.modes = () => {
     const h = R.hallLv(S);
     const line = (icon, title, text, k, need, ok) => `<div class="nf-line"><div>${icon} ${title}<br><small>${text}</small></div>${btn(`data-sheet="${k}"`, ok ? 'Öffnen' : need, 'sm', !ok)}</div>`;
-    return ['Fahrten, Modi und mehr', `<div class="nf-list">${line('⛵', 'Wikingerfahrt', 'Mehrere Angriffe in Folge · Schiffsholz und Eier', 'fahrt', 'Werft (Halle 2)', R.lvOf(S, 'werft'))}${line('🏅', 'Prüfungen', 'Festes Heer · Meisterschaft je Einheit', 'trials', 'Thingplatz (Halle 4)', R.lvOf(S, 'thing'))}${line('🕳️', 'Höhlen der Tiefe', '5 Räume mit Segen · Ausrüstung und Eier', 'cave', 'Höhlentor (Halle 5)', R.lvOf(S, 'hoehle'))}${line('🌙', 'Nacht der Ungeheuer', 'Verteidige dein Dorf · Runensplitter', 'night', 'Wellenhorn (Halle 5)', R.lvOf(S, 'horn'))}${line('🔨', 'Götterwahl', S.god.k ? D.GODS[S.god.k].n + ': ' + D.GODS[S.god.k].d : 'Ein Bonus für die Woche', 'god', 'Halle 3', h >= 3)}${line('🗼', 'Endspiel', 'Turm der Tiefe, Wochen-Boss, Ragnarök', 'endgame', 'Halle 10', h >= 10)}${line('🏆', 'Trophäen und Banner', 'Deine Erfolge', 'trophies', '', true)}</div>`];
+    return ['Fahrten, Modi und mehr', `<div class="nf-list">${line('🔥', 'Überfälle und Clans', 'Andere Spieler angreifen · Clan gründen · Rangliste', 'raids', 'Halle 3', h >= 3)}${line('⛵', 'Wikingerfahrt', 'Mehrere Angriffe in Folge · Schiffsholz und Eier', 'fahrt', 'Werft (Halle 2)', R.lvOf(S, 'werft'))}${line('🏅', 'Prüfungen', 'Festes Heer · Meisterschaft je Einheit', 'trials', 'Thingplatz (Halle 4)', R.lvOf(S, 'thing'))}${line('🕳️', 'Höhlen der Tiefe', '5 Räume mit Segen · Ausrüstung und Eier', 'cave', 'Höhlentor (Halle 5)', R.lvOf(S, 'hoehle'))}${line('🌙', 'Nacht der Ungeheuer', 'Verteidige dein Dorf · Runensplitter', 'night', 'Wellenhorn (Halle 5)', R.lvOf(S, 'horn'))}${line('🔨', 'Götterwahl', S.god.k ? D.GODS[S.god.k].n + ': ' + D.GODS[S.god.k].d : 'Ein Bonus für die Woche', 'god', 'Halle 3', h >= 3)}${line('🗼', 'Endspiel', 'Turm der Tiefe, Wochen-Boss, Ragnarök', 'endgame', 'Halle 10', h >= 10)}${line('🏆', 'Trophäen und Banner', 'Deine Erfolge', 'trophies', '', true)}</div>`];
   };
   SHEETS.fahrt = () => {
     const f = S.fahrt;
@@ -389,22 +390,97 @@
     let more = '';
     if (r.mode === 'fahrt' && S.fahrt) more = btn('data-fight="fahrt:0"', `Nächste Etappe ${S.fahrt.leg + 1}/${S.fahrt.legs}`, 'go');
     if (r.mode === 'hoehle' && S.cave) more = btn('data-a="tocave"', 'Segen wählen', 'ok');
+    if (r.mode === 'pvp') { more = r.wait ? '' : btn('data-a="toraids"', 'Weitere Gegner', 'go'); if (r.wait) return ['Überfall', '<div style="text-align:center"><p>Beute wird gezählt …</p></div>']; }
     const head = r.mode === 'nacht' ? `Welle ${r.waves} überstanden` : r.mode === 'tutdef' ? 'Abgewehrt!' : r.mode === 'boss' ? `${num(r.bossDmg)} Schaden` : win ? 'SIEG!' : 'Rückzug';
     const big = ['nacht', 'tutdef', 'boss'].includes(r.mode) ? '' : `<div class="nf-big">${[0, 1, 2].map(i => `<span style="color:${i < r.stars ? '#ffd23f' : '#6a5030'}">★</span>`).join('')}</div><p>${r.pct} % zerstört</p>`;
-    return [head, `<div style="text-align:center">${big}<p style="line-height:2">${rw(r) || (win ? '' : 'Beim nächsten Mal!')}</p>${r.done ? '<p>🎉 Geschafft!</p>' : ''}${r.full ? '<p><small>Dein Lager ist voll. Baue Schatzkammern aus.</small></p>' : ''}<div class="nf-row">${more}${btn('data-a="home"', 'Zurück ins Dorf', more ? '' : 'go')}</div></div>`];
+    return [head, `<div style="text-align:center">${big}<p style="line-height:2">${r.err ? clean(r.err) : rw(r) || (win ? '' : 'Beim nächsten Mal!')}</p>${r.tr != null ? `<p>🏆 ${sign(r.tr)} Trophäen${r.clan ? ` · 🛡️ ${r.clan}★ für deinen Clan` : ''}</p>` : ''}${r.done ? '<p>🎉 Geschafft!</p>' : ''}${r.full ? '<p><small>Dein Lager ist voll. Baue Schatzkammern aus.</small></p>' : ''}<div class="nf-row">${more}${btn('data-a="home"', 'Zurück ins Dorf', more ? '' : 'go')}</div></div>`];
   };
 
   // ---------- Kampf ----------
   function startFight(mode, ref) {
     if (!act('fightStart', { mode, ref })) { if (!R.spaceOf(S.army) && mode !== 'nacht') openSheet('army'); return; }
     const enc = R.encounter(S, mode, S.fight.ref, S.fight.t), L = R.loadout(S, enc, now());
-    battle = K.create(enc, L, S.b, (S.seed + S.stats.raids * 13) % 99991 + 1);
-    pick = Object.keys(battle.left)[0] || battle.heroLeft[0] || null; spellPick = null; speed = 1; acc = 0; endT = 0; result = null;
+    beginBattle(enc, L, (S.seed + S.stats.raids * 13) % 99991 + 1);
+  }
+  function beginBattle(enc, L, seed) {
+    battle = K.create(enc, L, S.b, seed);
+    pick = Object.keys(battle.left)[0] || battle.heroLeft[0] || null; spellPick = null; acc = 0; endT = 0; result = null;
     sheet = null; sel = placing = moving = ghost = null; hudCache = {};
     W.setTheme(enc.theme || 0, { weather: enc.weather, cave: enc.cave, night: enc.night }); W.fit(true); snd('horn'); ui();
   }
+  // ---------- Überfälle auf andere Spieler und Clans (Spieler-Idee v115) ----------
+  const PREP = 60; // so lange darf man sich das fremde Dorf ansehen, bevor der Angriff beginnen muss
+  let pvp = null, foes = null, pvpBusy = false, pvpStarting = false, prep = 0;
+  const clean = s => String(s == null ? '' : s).replace(/[<>&"]/g, '');
+  const ago = t => { const m = Math.max(0, (now() - t) / 6e4); return m < 60 ? `vor ${Math.max(1, Math.round(m))} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : `vor ${Math.round(m / 1440)} Tg.`; };
+  // erst alle offenen Aktionen abschicken: diese Anfragen ändern den Spielstand direkt auf dem Server
+  async function settled() { for (let i = 0; i < 40; i++) { if (!sending && !queue.length) return true; if (!sending) { clearTimeout(sendT); await flush(); } else await new Promise(r => setTimeout(r, 200)); } return false; }
+  function takeSave(r) { if (!r.save) return; if (r.now) offset = r.now - Date.now(); if (queue.length || sending) return; const id = sel && sel.id; S = r.save; if (id) sel = S.b.find(o => o.id === id) || null; }
+  async function pvpCall(args) {
+    for (let i = 0; pvpBusy && i < 50; i++) await new Promise(ok => setTimeout(ok, 100)); if (pvpBusy) return null; pvpBusy = true;
+    try { if (!(await settled())) { say('Keine Verbindung zum Server.'); return null; } const r = await call('nf_pvp', args); if (r.error) { say(r.error); return null; } return r; } finally { pvpBusy = false; }
+  }
+  async function loadPvp(withFoes) {
+    const r = await pvpCall({ do: 'info' }); if (r) pvp = r;
+    if (r && withFoes && r.ready) { const f = await pvpCall({ do: 'suche' }); if (f) foes = f.foes; }
+    ui();
+  }
+  async function clanAct(args) { const r = await pvpCall(args); if (!r) return; pvp = r; takeSave(r); if (r.out) { snd('win'); say(`Clan-Belohnung: 💰 ${num(r.out.g)} 🍺 ${num(r.out.m)}`); } else snd('magic'); ui(); }
+  async function startPvp(name) {
+    if (!R.spaceOf(S.army) && !Object.keys(S.held).length) { say('Heuere zuerst Krieger an.'); return openSheet('army'); }
+    if (pvpStarting) return; pvpStarting = true; const r = await pvpCall({ do: 'start', n: name }); pvpStarting = false; if (!r) return loadPvp(true);
+    if (page.hidden || battle) return sendPvp({ cancel: 1 });
+    takeSave(r); prep = PREP; beginBattle(r.enc, R.loadout(S, r.enc, now()), r.seed);
+  }
+  // Ergebnis melden; ohne Verbindung mehrmals versuchen
+  async function sendPvp(args) {
+    for (let i = 0; i < 12; i++) { const r = await call('nf_pvp', { do: 'ende', ...args }); if (!r.net) { takeSave(r); foes = null; return r; } await new Promise(ok => setTimeout(ok, 4000)); }
+    return { error: 'Keine Verbindung zum Server. Der Überfall konnte nicht gewertet werden.' };
+  }
+  function cancelPvp() { const p = sendPvp({ cancel: 1 }); goHome(); p.then(r => { if (r.error) say(r.error); }); }
+  function finishPvp(res) {
+    const mine = result = { mode: 'pvp', ref: battle.enc.ref, pct: res.pct, stars: res.stars, wait: 1 };
+    snd(res.stars ? 'win' : 'lose'); if (res.stars) W.celebrate(); sheet = 'result'; ui();
+    sendPvp({ r: res }).then(r => { if (r.error) say(r.error); if (result === mine) { result = { ...mine, ...(r.out || {}), wait: 0, err: r.error || '' }; ui(); } });
+  }
+  const pvpTabs = () => `<div class="nf-row" style="justify-content:flex-start">${btn('data-sheet="raids"', '⚔️ Überfälle', 'sm' + (sheet === 'raids' ? ' on' : ''))}${btn('data-sheet="clan"', '🛡️ Clan', 'sm' + (sheet === 'clan' ? ' on' : ''))}${btn('data-sheet="pvptop"', '🏆 Rangliste', 'sm' + (sheet === 'pvptop' ? ' on' : ''))}</div>`;
+  const sign = v => (v > 0 ? '+' : '') + v;
+  SHEETS.raids = () => {
+    if (!pvp) return ['Überfälle', pvpTabs() + '<small>Lade …</small>'];
+    if (!pvp.ready) return ['Überfälle', pvpTabs() + '<div class="nf-line"><div>Ab Jarlshalle 3<br><small>Dann kannst du die Dörfer anderer Spieler überfallen. Bis dahin greift dich auch niemand an.</small></div></div>'];
+    const shield = pvp.sh > now() ? `🛡️ Schutzschild noch ${fmt((pvp.sh - now()) / 1000)}. Wenn du angreifst, endet er.` : 'Kein Schutzschild aktiv.';
+    const list = !foes ? '<small>Suche Gegner …</small>' : foes.length ? foes.map(f => `<div class="nf-line"><div>${clean(f.n)} <small>${f.clan ? '· ' + clean(f.clan) : ''}</small><br><small>Halle ${f.h} · ${f.def} Türme · 🏆 ${f.tr} · bis zu 💰 ${short(f.g)} 🍺 ${short(f.m)} + Siegprämie</small></div>${btn(`data-raid="${clean(f.n)}"`, 'Überfallen', 'sm go', pvp.left < 1)}</div>`).join('') : '<small>Gerade ist kein passendes Dorf frei. Schau später noch einmal vorbei.</small>';
+    const log = pvp.log.map(e => `<div class="nf-line"><div>${e.d ? (e.s ? '🔥' : '🛡️') : (e.s ? '⚔️' : '💨')} ${e.d ? `${clean(e.n)} hat dich ${e.s ? 'überfallen' : 'angegriffen und verloren'}` : `Dein Überfall auf ${clean(e.n)}`}<br><small>${ago(e.t)} · ${e.p} % ${'★'.repeat(e.s)} · 🏆 ${sign(e.tr)}${e.g || e.m ? ` · ${e.d ? '−' : '+'}💰 ${short(e.g)} ${e.d ? '−' : '+'}🍺 ${short(e.m)}` : ''}</small></div>${e.rev ? btn(`data-raid="${clean(e.n)}"`, 'Revanche', 'sm go', pvp.left < 1) : ''}</div>`).join('');
+    return ['Überfälle', `${pvpTabs()}<div class="nf-list"><div class="nf-line"><div>🏆 ${pvp.tr} Trophäen <small>· ${pvp.w} Siege, ${pvp.l} Niederlagen</small><br><small>${shield}<br>Heute noch ${pvp.left} von ${pvp.max} Überfällen. Dein Dorf bleibt bei Angriffen heil, du verlierst höchstens 8 % deiner Vorräte.</small></div>${btn('data-a="foes"', '🔄 Neue Gegner', 'sm')}</div>${list}${log ? '<b>Letzte Kämpfe</b>' + log : ''}</div>`];
+  };
+  SHEETS.clan = () => {
+    if (!pvp) return ['Clan', pvpTabs() + '<small>Lade …</small>'];
+    const c = pvp.clan, field = (id, ph) => `<input class="nf-in" id="${id}" maxlength="20" placeholder="${ph}" autocomplete="off">`;
+    if (!c) return ['Clan', `${pvpTabs()}<div class="nf-list">${pvp.ready ? `<div class="nf-line"><div>Eigenen Clan gründen<br><small>Kostet ${price('g', pvp.cost)}. Bis zu 12 Mitglieder, gemeinsames Wochenziel.</small></div>${field('nf-clan', 'Name des Clans')}${btn('data-a="clannew"', 'Gründen', 'sm ok')}</div>` : '<div class="nf-line"><div>Clans gibt es ab Jarlshalle 3.</div></div>'}<b>Clans</b>${pvp.clans.length ? pvp.clans.map(x => `<div class="nf-line"><div>${clean(x.n)}<br><small>${x.c}/${x.max} Mitglieder · 🏆 ${x.tr} · Anführer ${clean(x.o)}</small></div>${btn(`data-clan="clan_rein:${x.id}"`, x.asked ? 'Anfrage zurückziehen' : x.c >= x.max ? 'Voll' : x.open ? 'Beitreten' : 'Anfragen', 'sm', !pvp.ready || (!x.asked && x.c >= x.max))}</div>`).join('') : '<small>Noch gibt es keinen Clan. Gründe den ersten!</small>'}</div>`];
+    const last = c.goals[c.goals.length - 1], x = D.LOOT[R.hallLv(S) - 1] * 0.5;
+    const req = c.req.map(n => `<div class="nf-line"><div>${clean(n)} möchte beitreten</div>${btn(`data-clann="clan_ja:${clean(n)}"`, 'Annehmen', 'sm ok')}${btn(`data-clann="clan_nein:${clean(n)}"`, 'Ablehnen', 'sm')}</div>`).join('');
+    return [clean(c.n), `${pvpTabs()}<div class="nf-list"><div class="nf-line"><div>Wochenziel: ${c.wk} Sterne aus Überfällen<div class="nf-prog"><i style="width:${Math.min(100, c.wk / last * 100)}%"></i></div><small>${c.goals.map((g, i) => `${i < c.done ? '✓' : g + '★'} 💰🍺 ${num(x * (i + 1))}`).join(' · ')}<br>Von dir: ${c.own}. Für die Belohnung brauchst du mindestens einen eigenen Stern.</small></div>${btn('data-clan="clan_preis:"', 'Abholen', 'sm' + (c.can ? ' ok pulse' : ''), !c.can)}</div>${req ? '<b>Anfragen</b>' + req : ''}<b>Mitglieder ${c.c}/${c.max} <small>· 🏆 ${c.tr}</small></b>${c.members.map(m => `<div class="nf-line"><div>${m.lead ? '👑 ' : ''}${clean(m.n)}<br><small>Halle ${m.h} · 🏆 ${m.tr} · diese Woche ${m.wk}★</small></div>${c.leader && !m.lead ? btn(`data-clann="clan_kick:${clean(m.n)}"`, tab.kick === m.n ? 'Wirklich?' : 'Entfernen', 'sm' + (tab.kick === m.n ? ' go' : '')) : ''}</div>`).join('')}${c.leader ? `<div class="nf-line"><div>Beitritt<br><small>${c.open ? 'Jeder kann sofort beitreten.' : 'Neue Mitglieder müssen anfragen.'}</small></div>${btn('data-clan="clan_offen:"', c.open ? 'Offen' : 'Auf Anfrage', 'sm' + (c.open ? ' on' : ''))}</div>` : ''}${btn('data-a="clanleave"', tab.leave ? 'Wirklich verlassen?' : 'Clan verlassen', 'sm' + (tab.leave ? ' go' : ''))}</div>`];
+  };
+  SHEETS.pvptop = () => {
+    if (!pvp) return ['Rangliste', pvpTabs() + '<small>Lade …</small>'];
+    const row = (i, n, s, v) => `<div class="nf-line"><div>${i + 1}. ${clean(n)} <small>${s}</small></div><b>${v}</b></div>`;
+    return ['Rangliste', `${pvpTabs()}<div class="nf-list"><b>Spieler</b>${pvp.top.map((r, i) => row(i, r.n, r.clan ? '· ' + clean(r.clan) : '', '🏆 ' + r.v)).join('') || '<small>Noch keine Einträge.</small>'}<b>Clans</b>${pvp.clans.map((c, i) => row(i, c.n, `· ${c.c} Mitglieder`, '🏆 ' + c.tr)).join('') || '<small>Noch keine Clans.</small>'}</div>`];
+  };
+  // gibt true zurück, wenn der Knopf zu Überfällen oder Clans gehörte
+  function pvpClick(d, a) {
+    if (d.raid) { startPvp(d.raid); return true; }
+    if (d.clan) { const [k, id] = d.clan.split(':'); clanAct({ do: k, id }); return true; }
+    if (d.clann) { const i = d.clann.indexOf(':'), k = d.clann.slice(0, i), n = d.clann.slice(i + 1); if (k === 'clan_kick' && tab.kick !== n) { tab.kick = n; ui(); return true; } tab.kick = null; clanAct({ do: k, n }); return true; }
+    if (a === 'foes') { foes = null; ui(); pvpCall({ do: 'suche' }).then(r => { foes = r ? r.foes : []; ui(); }); return true; }
+    if (a === 'clannew') { const i = page.querySelector('#nf-clan'); clanAct({ do: 'clan_neu', n: i ? i.value : '' }); return true; }
+    if (a === 'clanleave') { if (!tab.leave) { tab.leave = 1; ui(); return true; } tab.leave = 0; clanAct({ do: 'clan_raus' }); return true; }
+    return false;
+  }
+  function raidNews(list) { if (!list || !list.length) return; const lost = list.filter(e => e.s); const g = lost.reduce((s, e) => s + e.g, 0), m = lost.reduce((s, e) => s + e.m, 0); say(lost.length ? `🔥 ${list.length === 1 ? list[0].n + ' hat dein Dorf überfallen' : `Dein Dorf wurde ${list.length}× angegriffen`}: −💰 ${num(g)} −🍺 ${num(m)}. Revanche unter „Mehr“.` : `🛡️ Dein Dorf hat ${list.length === 1 ? 'einen Angriff von ' + list[0].n : list.length + ' Angriffe'} abgewehrt!`); }
+
   function finishFight() {
     const mode = battle.enc.mode, ref = battle.enc.ref, res = K.result(battle);
+    if (mode === 'pvp') return finishPvp(res);
     if (mode === 'tutdef') res.waves = 1;
     const r = act('fightEnd', { r: res });
     result = { mode, ref, pct: res.pct, stars: res.stars, waves: res.waves, bossDmg: res.bossDmg, ...(r && r.out ? r.out : {}) };
@@ -481,6 +557,7 @@
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const d = b.dataset, a = d.a;
     snd('tap');
+    if (pvpClick(d, a)) return;
     if (d.sheet) return openSheet(d.sheet);
     if (d.tab) { const [k, v] = d.tab.split(':'); tab[k] = v; return ui(); }
     if (d.build) return startPlacing(d.build);
@@ -534,8 +611,9 @@
     if (a === 'sound') { soundOn = !soundOn; try { localStorage.setItem('fsg.nf.ton', soundOn ? '1' : '0'); } catch {} return ui(); }
     if (a === 'quality') { quality = quality === 'hoch' ? 'sparsam' : 'hoch'; try { localStorage.setItem('fsg.nf.grafik', quality); } catch {} W.setQuality(quality); return ui(); }
     if (a === 'speed') { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; return ui(); }
-    if (a === 'endbattle') { if (!battle.started) { act('fightCancel'); return goHome(); } battle.over = true; endT = 1.9; return ui(); }
+    if (a === 'endbattle') { if (!battle.started) { if (battle.enc.pvp) return cancelPvp(); act('fightCancel'); return goHome(); } battle.over = true; endT = 1.9; return ui(); }
     if (a === 'home') return goHome();
+    if (a === 'toraids') { goHome(); return openSheet('raids'); }
     if (a === 'tutok') return tutNext();
     if (a === 'tutfight') { const t = tutStep(); return startFight(t.fight[0], t.fight[1]); }
     if (a === 'tipok') { tipQueue.shift(); return ui(); }
@@ -589,6 +667,7 @@
     if (!page || page.hidden) { raf = 0; return; }
     const real = last ? (ts - last) / 1000 : 0.016, dt = Math.min(0.1, real); last = ts;
     if (battle && !(sheet === 'result')) {
+      if (battle.enc.pvp && !battle.started) { prep -= real; if (prep <= 0) { say('Zu lange gezögert – dein Heer ist umgekehrt.'); cancelPvp(); raf = requestAnimationFrame(frame); return; } }
       acc += dt * speed;
       while (acc >= 0.05) { K.step(battle, 0.05); acc -= 0.05; }
       listen();
@@ -606,7 +685,7 @@
       }
       ui();
     }
-    minute += dt; if (minute > 45 && !battle) { minute = 0; if (!queue.length && !sending) load().then(() => { sel = sel && S.b.find(o => o.id === sel.id); }); }
+    minute += dt; if (minute > 45 && !battle) { minute = 0; if (!queue.length && !sending) load().then(r => { raidNews(r.raids); sel = sel && S.b.find(o => o.id === sel.id); }); }
     const t = !battle && !sheet && !introOn ? tutStep() : null;
     let guide = null;
     if (t && !placing && !sel) { if (t.at) { const o = S.b.find(q => q.k === t.at); if (o) guide = { x: o.x + D.B[o.k].s / 2, y: o.y + D.B[o.k].s / 2, r: D.B[o.k].s * 0.7, h: 3.2 }; } else if (t.build === 'halle') guide = { x: D.N / 2, y: D.N / 2, r: 3, h: 2.5 }; }
@@ -631,11 +710,12 @@
       size(); W.setTheme(0, { rag: S.rag }); W.clear(); W.fit(false);
       if (S.tut === 0 && !S.b.length) startIntro();
       ui(); last = 0; if (!raf) raf = requestAnimationFrame(frame);
+      pvp = foes = null; raidNews(r.raids);
     } catch (err) { console.error(err); say('Nordfeste konnte nicht geladen werden. Bitte neu laden.'); }
     finally { opening = false; }
   }
   function close() {
-    if (battle && sheet !== 'result') { if (battle.started) finishFight(); else act('fightCancel'); }
+    if (battle && sheet !== 'result') { if (battle.started) finishFight(); else if (battle.enc.pvp) sendPvp({ cancel: 1 }); else act('fightCancel'); }
     battle = null; sheet = null; flush(); page.hidden = true; document.documentElement.style.overflow = ''; document.body.classList.remove('nf-open'); if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-nf-open]')) open(); });

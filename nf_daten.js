@@ -212,7 +212,7 @@
   const WEEKLY = [{ k: 'raid', t: 'Gewinne {n} Angriffe', n: 30 }, { k: 'stars', t: 'Sammle {n} Sterne', n: 60 }, { k: 'upgrade', t: 'Starte {n} Ausbauten', n: 20 }];
   const BANNERS = ['#c0392b', '#2f6fb0', '#e0b030', '#3f8a4a', '#7d4fb0', '#1f1f2a', '#e8e4da', '#e0702a'];
 
-  return { HOLZ_MIN, N, LO, HI, MAXHALL, HALL_UP, BUILD_T, RAIDS, LOOT, TOTAL, MINE_H, BUILDER_REQ, FREE_FINISH, OFFLINE_H, B, COST, maxLevel, buildTime, nice,
+  return { TOUGH, HOLZ_MIN, N, LO, HI, MAXHALL, HALL_UP, BUILD_T, RAIDS, LOOT, TOTAL, MINE_H, BUILDER_REQ, FREE_FINISH, OFFLINE_H, B, COST, maxLevel, buildTime, nice,
     U, UKEYS, RES_T, unitMaxLevel, resCost, unitCost, campCap, armyAt, hatchTime, hatchCost, VARIANT, H, heroTime, heroCost, heroLevelCap, TALENTS, TAL_MAX, talentPoints, SLOTS, RARITY,
     SPELLS, spellSlots, spellCost, GODS, WEATHER, FESTS, REGIONS, FORTS, fortInfo, fort, campaignFort, nightWave, rng, QUESTS, WEEKLY, BANNERS };
 });

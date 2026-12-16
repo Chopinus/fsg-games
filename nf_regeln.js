@@ -158,6 +158,12 @@
   }
   const lootBase = (S, enc) => { const h = hallLv(S), tier = enc.tier || h; return D.LOOT[h - 1] * (tier >= h - 1 ? 1 : Math.max(0.2, tier / (h - 1))); };
 
+  // verbrauchte Truppen (spent), Runen und Heldenfähigkeiten abziehen
+  function spend(S, R, spent) {
+    for (const k in spent || {}) if (Object.prototype.hasOwnProperty.call(S.army, k)) S.army[k] = Math.max(0, S.army[k] - Math.max(0, spent[k] | 0));
+    for (const k in R.spells || {}) if (D.SPELLS[k] && Object.prototype.hasOwnProperty.call(S.runen, k)) { const n = Math.min(S.runen[k], Math.max(0, R.spells[k] | 0)); S.runen[k] -= n; bump(S, 'spell', n); }
+    if (R.heroUses > 0) bump(S, 'hero', Math.min(8, R.heroUses | 0));
+  }
   function finishFight(S, R, now) {
     const F = S.fight; if (!F) return { error: 'Kein laufender Kampf.' };
     const enc = encounter(S, F.mode, F.ref, F.t); S.fight = null; if (!enc) return { error: 'Kampf abgelaufen.' };
@@ -169,10 +175,7 @@
     S.stats.secs += Math.min(240, dur);
     // verbrauchte Truppen und Runen
     if (!enc.fixed) {
-      const spent = F.mode === 'fahrt' ? R.died : F.mode === 'hoehle' ? {} : R.used;
-      for (const k in spent || {}) if (Object.prototype.hasOwnProperty.call(S.army, k)) S.army[k] = Math.max(0, S.army[k] - Math.max(0, spent[k] | 0));
-      for (const k in R.spells || {}) if (D.SPELLS[k] && Object.prototype.hasOwnProperty.call(S.runen, k)) { const n = Math.min(S.runen[k], Math.max(0, R.spells[k] | 0)); S.runen[k] -= n; bump(S, 'spell', n); }
-      if (R.heroUses) bump(S, 'hero', Math.min(8, R.heroUses | 0));
+      spend(S, R, F.mode === 'fahrt' ? R.died : F.mode === 'hoehle' ? {} : R.used);
     }
     if (F.mode === 'kampagne') {
       const base = lootBase(S, enc), prev = S.stars[F.ref] || 0;
@@ -370,5 +373,5 @@
     return { ok: true, out: r && r.out };
   }
 
-  return { fresh, valid, migrate, tick, apply, encounter, loadout, BLESSINGS, hallLv, hallB, count, lvOf, starSum, builders, busy, cap, armyCap, spaceOf, bonus, mineRate, bufMax, unlockedUnit, unitLv, spellMax, spellCount, canPlace, dayOf, weekOf };
+  return { spend, gain, bump, fresh, valid, migrate, tick, apply, encounter, loadout, BLESSINGS, hallLv, hallB, count, lvOf, starSum, builders, busy, cap, armyCap, spaceOf, bonus, mineRate, bufMax, unlockedUnit, unitLv, spellMax, spellCount, canPlace, dayOf, weekOf };
 });

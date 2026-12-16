@@ -23,6 +23,7 @@ const isTester = key => TESTERS.includes(key);
 // Saison: muss zu SEASON in ritter.js passen. Beim Start werden alle Spielstände (außer Tester) einer älteren Saison zurückgesetzt.
 // Name und Passwort bleiben, nur der Spielstand beginnt neu. Die alten Stände bleiben im Verlauf des GitHub-Projekts erhalten.
 const SEASON = 1;
+const NFP = require('./nf_pvp.js')({ getAccounts: () => accounts, NF, stand: NF_STAND, markDirty: () => markDirty(), keyOfName: n => keyOf(cleanName(n)), isTester }); // Nordfeste: Überfälle und Clans
 const oldSeason = d => !d || (Number(d.season) || 0) < SEASON;
 // Test-Spielstände (mit Testwerkzeugen erspielt) dürfen nicht in normale Konten wandern
 const testData = d => !!(d && d.tst);
@@ -1098,7 +1099,7 @@ async function handle(action, body, ip) {
     }
     return RX.action(action, key, acc, body, accounts, markDirty, isTester, kind => { HUB.event(acc, 'raetsel', 1, markDirty); HUB.event(acc, 'raetsel:' + kind, 1, markDirty); });
   }
-  if (action === 'nf_load' || action === 'nf_do' || action === 'nf_rank') { // Nordfeste: Spielstand im Konto, der Server rechnet jede Aktion selbst nach
+  if (action === 'nf_load' || action === 'nf_do' || action === 'nf_rank' || action === 'nf_pvp') { // Nordfeste: Spielstand im Konto, der Server rechnet jede Aktion selbst nach
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
     const now = Date.now();
     if (action === 'nf_rank') {
@@ -1106,7 +1107,9 @@ async function handle(action, body, ip) {
       return [200, { tower: top(s => s.tower), boss: top(s => (s.boss.w === NF.weekOf(now) ? s.boss.v : 0)) }];
     }
     if (!acc.nf || acc.nfStand !== NF_STAND) { acc.nf = NF.fresh(now); acc.nfStand = NF_STAND; delete acc.nfAlt; markDirty(); } // neuer Stand: alle beginnen auf leerem Feld
-    if (action === 'nf_load') { NF.tick(acc.nf, now); return [200, { save: acc.nf, now }]; }
+    NFP.touch(key, now);
+    if (action === 'nf_pvp') return NFP.action(key, body, now); // Überfälle und Clans (Spieler-Idee v115)
+    if (action === 'nf_load') { NF.tick(acc.nf, now); return [200, { save: acc.nf, now, raids: NFP.news(key) }]; }
     let failed = '';
     for (const a of Array.isArray(body.acts) ? body.acts.slice(0, 40) : []) {
       const copy = JSON.parse(JSON.stringify(acc.nf)); // eine abgelehnte Aktion darf nichts halb ändern

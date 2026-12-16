@@ -14,8 +14,8 @@
     const src = enc.defense ? village : enc.bs;
     const bs = src.filter(o => o.l > 0 || !enc.defense).map(o => {
       const d = B[o.k], l = Math.max(1, o.l), rb = 1 + (o.r || 0) * 0.04;
-      const hp = Math.round(d.hp * lvB(l) * (enc.defense ? rb * 1.5 : enc.hpx || 1));
-      return { id: o.id, k: o.k, x: o.x, y: o.y, s: d.s, l, hp, max: hp, cd: 0, ang: 0.6, stun: 0, slow: 0, hit: 0, atk: 0, wall: o.k === 'palisade', trap: !!d.trap, dm: lvBD(l) * (enc.defense ? rb * (L.god === 'thor' ? 1.08 : 1) : enc.dmx || 1), armed: 1 };
+      const hp = Math.round(d.hp * lvB(l) * (enc.defense ? rb * 1.5 : (enc.pvp ? rb : 1) * (enc.hpx || 1)));
+      return { id: o.id, k: o.k, x: o.x, y: o.y, s: d.s, l, hp, max: hp, cd: 0, ang: 0.6, stun: 0, slow: 0, hit: 0, atk: 0, wall: o.k === 'palisade', trap: !!d.trap, dm: lvBD(l) * (enc.defense ? rb * (L.god === 'thor' ? 1.08 : 1) : (enc.pvp ? rb : 1) * (enc.dmx || 1)), armed: 1 };
     });
     const bt = {
       enc, L, bs, units: [], shots: [], ev: [], zones: [], left: { ...L.army }, heroLeft: Object.keys(L.heroes), runen: { ...L.runen },
