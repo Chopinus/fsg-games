@@ -23,7 +23,8 @@
   .mw-btns{display:flex;gap:12px;justify-content:center} .mw-btns button{min-width:120px} .mw-btns .ja{background:linear-gradient(135deg,#ffe27a,#e0a320);color:#2a1a00;border:0}
   .mw-prog{display:flex;gap:6px;justify-content:center;margin-bottom:12px} .mw-prog i{width:26px;height:6px;border-radius:9px;background:rgba(255,255,255,.15)} .mw-prog i.on{background:#ffe27a}
   .mw-big{font-size:54px;line-height:1}
-  .mw-again{position:fixed;right:max(26px,calc(env(safe-area-inset-right) + 20px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));z-index:9000;width:44px;height:44px;touch-action:manipulation;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.09);font:700 15px Georgia,serif;cursor:pointer;padding:0}
+  .mw-wrap{display:inline-flex;align-items:center;gap:2px}
+  .mw-again{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.12);font:700 17px Georgia,serif;cursor:pointer;padding:0;touch-action:manipulation}
   .mw-again:hover{color:rgba(255,255,255,.25)}
   @keyframes mwIn{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:none}}
   @keyframes mwShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -58,10 +59,11 @@
   // nur über den kaum sichtbaren π-Knopf unten rechts im Warteraum von Mensch ärgere dich nicht
   const inLobby = () => typeof room !== 'undefined' && room && room.game === 'maedn' && room.status === 'lobby';
   async function lobby() { if (state == null && !asked) { asked = true; const st = await api({}); state = st ? st.math : null; asked = false; if (state == null) return; } again(); }
-  function again() { addCss(); let b = document.querySelector('.mw-again'); const show = state != null && state !== 1 && !busy && inLobby();
-    if (!show) { if (b) b.remove(); return; } if (b) return;
-    b = document.createElement('button'); b.className = 'mw-again'; b.textContent = 'π'; b.setAttribute('aria-label', 'Neue Chance'); b.onclick = () => { b.remove(); ask(); }; document.body.appendChild(b);
-    const watch = setInterval(() => { if (!inLobby()) { clearInterval(watch); const x = document.querySelector('.mw-again'); if (x) x.remove(); } }, 1000); }
+  function again() { addCss(); let b = document.querySelector('.mw-again'); const leave = document.querySelector('#rtop [data-room="leave"]'), show = state != null && state !== 1 && !busy && inLobby() && leave;
+    if (!show) { if (b) b.remove(); return; } if (b && b.nextElementSibling === leave) return; if (b) b.remove();
+    b = document.createElement('button'); b.className = 'mw-again'; b.textContent = 'π'; b.setAttribute('aria-label', 'Neue Chance'); b.onclick = () => { b.remove(); ask(); };
+    // direkt links neben „Verlassen“ (beide zusammen in einer Gruppe, damit die Kopfzeile ihr Layout behält)
+    let w = leave.parentElement; if (!w.classList.contains('mw-wrap')) { w = document.createElement('span'); w.className = 'mw-wrap'; leave.replaceWith(w); w.appendChild(leave); } w.insertBefore(b, leave); }
   function ask() {
     busy = true; const o = overlay(`<div class="mw-big">📐</div><h2>Bist du ein Mathematiker?</h2><div class="sub">Nur echte Mathematiker bekommen den Würfel der Mathematiker.</div><div class="mw-btns"><button class="ja" data-a="ja">Ja</button><button data-a="nein">Nein</button></div>`);
     o.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'nein') { o.remove(); busy = false; if (state !== 1) state = -1; api({ do: 'nein' }); again(); } else { o.remove(); quiz(); } });
