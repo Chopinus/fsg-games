@@ -23,7 +23,7 @@
   .mw-btns{display:flex;gap:12px;justify-content:center} .mw-btns button{min-width:120px} .mw-btns .ja{background:linear-gradient(135deg,#ffe27a,#e0a320);color:#2a1a00;border:0}
   .mw-prog{display:flex;gap:6px;justify-content:center;margin-bottom:12px} .mw-prog i{width:26px;height:6px;border-radius:9px;background:rgba(255,255,255,.15)} .mw-prog i.on{background:#ffe27a}
   .mw-big{font-size:54px;line-height:1}
-  .mw-again{position:fixed;right:6px;bottom:6px;z-index:50;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.09);font:700 15px Georgia,serif;cursor:pointer;padding:0}
+  .mw-again{position:fixed;right:max(26px,calc(env(safe-area-inset-right) + 20px));bottom:max(34px,calc(env(safe-area-inset-bottom) + 26px));z-index:9000;width:44px;height:44px;touch-action:manipulation;border:0;border-radius:50%;background:transparent;color:rgba(255,255,255,.09);font:700 15px Georgia,serif;cursor:pointer;padding:0}
   .mw-again:hover{color:rgba(255,255,255,.25)}
   @keyframes mwIn{from{opacity:0;transform:scale(.85) translateY(20px)}to{opacity:1;transform:none}}
   @keyframes mwShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
