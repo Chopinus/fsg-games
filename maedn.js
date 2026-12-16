@@ -15,7 +15,17 @@ function targetOf(s, seat, piece, d) {
   }
   return own.includes(t) ? null : t;
 }
+// Würfel der Mathematiker: Augen 1, 5, 5, 6, 6, 6 – und es darf nur die vorderste Figur ziehen
+const MATHE_DIE = [1, 5, 5, 6, 6, 6];
+let API = null;
+const isMath = (s, seat) => !!(s.math && s.math[seat]);
+function frontPiece(s, seat) { // vorderste Figur, die noch nicht fertig ganz hinten im Ziel steht
+  const pcs = s.pieces[seat], goal = pcs.filter(p => p >= 40).sort((a, b) => b - a), done = new Set();
+  for (let i = 0; i < goal.length && goal[i] === 43 - i; i++) done.add(goal[i]);
+  let best = -1, bp = -1; pcs.forEach((p, i) => { if (p >= 0 && !done.has(p) && p > bp) { bp = p; best = i; } }); return best;
+}
 function movable(s, seat, d) {
+  if (isMath(s, seat)) { const f = frontPiece(s, seat); if (f >= 0) return targetOf(s, seat, f, d) !== null ? [f] : []; }
   const out = [];
   for (let i = 0; i < 4; i++) if (targetOf(s, seat, i, d) !== null) out.push(i);
   return out;
@@ -39,7 +49,7 @@ module.exports = {
     const colorIdx = seats.length === 2 ? [0, 2] : seats.length === 3 ? [0, 1, 2] : [0, 1, 2, 3];
     r.state = {
       seats, colors: colorIdx.map(i => COLORS[i]), board: colorIdx,
-      pieces: seats.map(() => [-1, -1, -1, -1]), turn: 0, die: null, tries: 0, winner: null,
+      pieces: seats.map(() => [-1, -1, -1, -1]), math: seats.map(id => (API && API.isMath(id) ? 1 : 0)), turn: 0, die: null, tries: 0, winner: null,
       log: `${nameOf(r, seats[0])} beginnt. Würfle eine 6, um rauszukommen.`, rolledAt: 0,
     };
     r.status = 'playing';
@@ -49,7 +59,7 @@ module.exports = {
     if (!s) return;
     const i = s.seats.indexOf(pid);
     if (i < 0) return;
-    s.seats.splice(i, 1); s.colors.splice(i, 1); s.board.splice(i, 1); s.pieces.splice(i, 1);
+    s.seats.splice(i, 1); if (s.math) s.math.splice(i, 1); s.colors.splice(i, 1); s.board.splice(i, 1); s.pieces.splice(i, 1);
     if (r.status !== 'playing') return;
     if (i < s.turn) s.turn--;
     else if (i === s.turn) { s.die = null; s.tries = 0; }
@@ -62,11 +72,12 @@ module.exports = {
     if (!s || r.status !== 'playing') return 'Das Spiel läuft gerade nicht.';
     const seat = s.seats.indexOf(pid);
     if (seat < 0) return 'Du schaust bei diesem Spiel zu.';
+    if (a.type === 'mathe') { if (API && API.isMath(pid)) { s.math = s.math || s.seats.map(() => 0); s.math[seat] = 1; s.log = `📐 ${nameOf(r, pid)} würfelt ab jetzt mit dem Würfel der Mathematiker!`; } return; }
     if (seat !== s.turn) return 'Du bist gerade nicht dran.';
     const me = nameOf(r, pid);
     if (a.type === 'roll') {
       if (s.die !== null) return 'Du hast schon gewürfelt.';
-      const d = 1 + Math.floor(Math.random() * 6);
+      const d = isMath(s, seat) ? MATHE_DIE[Math.floor(Math.random() * 6)] : 1 + Math.floor(Math.random() * 6);
       s.die = d; s.rolledAt = Date.now();
       const opts = movable(s, seat, d);
       if (opts.length) { s.log = `${me} würfelt eine ${d}.`; return; }
@@ -107,11 +118,12 @@ module.exports = {
     if (!s) return null;
     const seat = s.seats.indexOf(pid);
     return {
-      seats: s.seats, colors: s.colors, board: s.board, pieces: s.pieces, turn: s.seats[s.turn],
+      seats: s.seats, math: s.math || [], colors: s.colors, board: s.board, pieces: s.pieces, turn: s.seats[s.turn],
       die: s.die, lastDie: s.lastDie ?? null, tries: s.tries, winner: s.winner, log: s.log, mine: seat,
       movable: seat === s.turn && s.die !== null && r.status === 'playing' ? movable(s, seat, s.die) : [],
       targets: seat === s.turn && s.die !== null ? [0, 1, 2, 3].map(i => targetOf(s, seat, i, s.die)) : [],
     };
   },
-  _test: { movable, targetOf },
+  setApi(a) { API = a; },
+  _test: { movable, targetOf, frontPiece },
 };

@@ -1122,6 +1122,12 @@ async function handle(action, body, ip) {
     const me = acc && (acc.tokens || []).includes(sha256(String(body.token || ''))) ? CHESS.mine(key) : null;
     return [200, { ...CHESS.top(), me }];
   }
+  if (action === 'mathe') { // Mensch ärgere dich nicht: Würfel der Mathematiker (0 = noch nicht gefragt, -1 = nein, 1 = Mathematiker)
+    if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
+    if (body.do === 'nein' && !acc.math) { acc.math = -1; markDirty(); }
+    if (body.do === 'pruefung' && acc.math !== 1) { const a = Array.isArray(body.a) ? body.a : []; if (a.length === MATHE_OK.length && a.every((x, i) => x === MATHE_OK[i])) { acc.math = 1; markDirty(); } else return [200, { math: acc.math || 0, ok: false }]; }
+    return [200, { math: acc.math || 0, ok: acc.math === 1 }];
+  }
   if (action === 'me_info' || action === 'rename') { // Spieler-Idee v101: eigenes Profil, Namen ändern
     if (!acc || !(acc.tokens || []).includes(sha256(String(body.token || '')))) return [401, { error: 'Bitte melde dich neu an.' }];
     return action === 'rename' ? renameAction(key, acc, body) : meInfo(key, acc);
@@ -1173,6 +1179,8 @@ const hubBadge = k => { const a = accounts[k]; if (!a) return null; const L = HU
 const hubLook = k => { const a = accounts[k]; return a ? HUB.look(a) : {}; }; // Minigolf: gekaufter Ball und Boden
 // Schach: Elo-Schnittstelle für den Spiel-Server (schach.js)
 const CHESS = makeChessElo(() => accounts, markDirty, isTester);
+const MATHE_OK = ['Seine Frau', 'Jemand mit langen Haaren', 'Knochen und Kaffee', 'Vor leicht bekleideten Damen', 'Erst tun, dann denken', 'x = 5 oder x = −3'];
+const matheApi = { has: k => !!(k && accounts[k] && accounts[k].math === 1) };
 const chessApi = { rating: k => CHESS.rating(k), result: (kW, kB, sc) => CHESS.result(kW, kB, sc) };
 // Kristallduell: Schnittstelle für den Spiel-Server (duell.js)
 const kdApi = {
@@ -1180,4 +1188,4 @@ const kdApi = {
   levels: k => (accounts[k] ? KD.levels(accounts[k]) : {}),
   reward: (k, info) => { const a = accounts[k]; if (!a) return null; const r = KD.reward(a, info); markDirty(); return r; },
 };
-module.exports = { hubLook, gsPlay, banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };
+module.exports = { matheApi, hubLook, gsPlay, banOf, banOfDev, banDev, banText, kdApi, chessApi, hubEvent, hubBadge, czPlayWork, setCzSetHook, setPresence, setChatHook, friendKeys, areFriends, accName, keyOfName: n => keyOf(cleanName(n)), handle, flush, durable, tokenKey, czAcc, czSync, czSeated, setCzRelease, czMaxBet, isAdmin, adminNames };

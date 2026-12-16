@@ -158,6 +158,8 @@ html[data-chb="chb_nacht"] .sq .crd{color:#cfe8ff} html[data-chb="chb_gold"] .sq
 .die i.on{visibility:visible}
 .die.can{outline:4px solid var(--accent);outline-offset:3px;animation:pulse 1s ease-in-out infinite}
 .die.ghost{opacity:.55}
+.die.mathe{background:linear-gradient(135deg,#fff3b0,#f2c230 45%,#c98a0c);box-shadow:0 4px 0 #8a5a00,0 0 22px rgba(255,200,60,.55)}
+.die.mathe i{background:#3a2300}
 
 /* Party */
 .party{flex:1;display:flex;flex-direction:column;gap:14px;align-items:center;width:100%;max-width:760px;margin:0 auto}

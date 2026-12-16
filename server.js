@@ -51,6 +51,7 @@ if (konten && konten.czAcc) GAMES.casino.setBank({
   maxBet: k => konten.czMaxBet(k),
   roomLive: (id, k) => !czRelease(k, id),
 });
+if (konten && konten.matheApi) GAMES.maedn.setApi({ isMath: pid => konten.matheApi.has(ACC_OF.get(pid)) }); // Mensch ärgere dich nicht: Würfel der Mathematiker
 if (konten && konten.chessApi) GAMES.schach.setApi({ accOf: pid => ACC_OF.get(pid) || null, ...konten.chessApi }); // Schach: Elo (Spieler-Idee v63)
 if (konten && konten.hubLook) GAMES.minigolf.setApi({ look: pid => { const k = ACC_OF.get(pid); return k ? konten.hubLook(k) : {}; } }); // Minigolf: Bälle und Böden aus dem Taler-Laden (v97)
 if (konten && konten.kdApi) GAMES.duell.setApi({ accOf: pid => ACC_OF.get(pid) || null, ...konten.kdApi }); // Kristallduell: Decks, Stufen, Belohnungen
@@ -131,7 +132,7 @@ const ROOM_CAP = 12;           // Personen pro Raum (inkl. Zuschauer)
 const IDLE_MS = 30 * 60 * 1000; // Räume ohne verbundene Spieler verschwinden nach 30 Min.
 
 const STATIC = {
-  '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css',
+  '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/mathe_wuerfel.js': 'mathe_wuerfel.js', '/style.css': 'style.css',
   '/mini.js': 'mini.js', '/ritter.js': 'ritter.js', '/spiele2.js': 'spiele2.js', '/welt.js': 'welt.js', '/casino_ui.js': 'casino_ui.js', '/insel.js': 'insel.js', '/ideen.js': 'ideen.js', '/dungeon.html': 'dungeon.html', '/freunde.js': 'freunde.js', '/wortle_ui.js': 'wortle_ui.js', '/siedler_ui.js': 'siedler_ui.js', '/spiele3.js': 'spiele3.js', '/spiele4.js': 'spiele4.js', '/raetsel_ui.js': 'raetsel_ui.js', '/turmwacht.js': 'turmwacht.js', '/galgen.js': 'galgen.js', '/dart.js': 'dart.js', '/kreativ.js': 'kreativ.js', '/kreativ_bilder.js': 'kreativ_bilder.js', '/kreativ_pixel.json': 'kreativ_pixel.json', '/hub_ui.js': 'hub_ui.js', '/spiele5.js': 'spiele5.js', '/duell_karten.js': 'duell_karten.js', '/kd_zentrale.js': 'kd_zentrale.js', '/tycoon_ui.js': 'tycoon_ui.js', '/minigolf_bahnen.js': 'minigolf_bahnen.js', '/minigolf_ui.js': 'minigolf_ui.js', '/three.min.js': 'three.min.js', '/stillepost_ui.js': 'stillepost_ui.js', '/schach_ui.js': 'schach_ui.js', '/schach.js': 'schach.js', '/nordfeste.js': 'nordfeste.js', '/nf_daten.js': 'nf_daten.js', '/nf_regeln.js': 'nf_regeln.js', '/nf_kampf.js': 'nf_kampf.js', '/nf_modelle.js': 'nf_modelle.js', '/nf_gebaeude.js': 'nf_gebaeude.js', '/nf_welt.js': 'nf_welt.js',
 };
 const TYPES = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };

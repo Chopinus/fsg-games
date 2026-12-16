@@ -669,14 +669,15 @@ function renderMaedn(st, v) {
     grid += c ? `<div class="mf ${c.cls}">${c.fig || ''}</div>` : '<div></div>';
   }
   const players = v.seats.map((id, s) => `<span class="player ${room.status === 'playing' && v.turn === id ? 'turn' : ''}"><span class="dot" style="background:${['var(--cr)', 'var(--cb)', 'var(--cg)', 'var(--cy)'][v.board[s]]}"></span>${esc(nameOf(id))}</span>`).join('');
-  const canRoll = myTurn && v.die === null;
+  const canRoll = myTurn && v.die === null, ts = v.seats.indexOf(v.turn), mDie = !!(v.math && v.math[ts]);
+  if (room.status === 'playing' && v.mine >= 0 && window.MatheWuerfel) window.MatheWuerfel.check();
   let status;
   if (room.status === 'ended') status = v.winner ? (v.winner === room.me ? 'Du hast gewonnen!' : `${esc(nameOf(v.winner))} gewinnt!`) : 'Spiel beendet';
-  else if (myTurn) status = v.die === null ? 'Du bist dran – tippe auf den Würfel' : 'Tippe eine leuchtende Figur';
+  else if (myTurn) status = v.die === null ? 'Du bist dran – tippe auf den Würfel' : mDie ? 'Mathematiker ziehen nur die vorderste Figur' : 'Tippe eine leuchtende Figur';
   else status = `${esc(nameOf(v.turn))} ist dran`;
   st.innerHTML = `<div class="bar" style="width:min(100%,560px);justify-content:center">${players}</div>
     <div class="maedn">${grid}</div>
-    <div class="row" style="justify-content:center;gap:18px">${dieHTML(v.die ?? v.lastDie, canRoll ? 'data-md="roll"' : 'disabled', canRoll ? 'can' : v.die == null ? 'ghost' : '')}
+    <div class="row" style="justify-content:center;gap:18px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px">${dieHTML(v.die ?? v.lastDie, canRoll ? 'data-md="roll"' : 'disabled', (canRoll ? 'can' : v.die == null ? 'ghost' : '') + (mDie ? ' mathe' : ''))}${mDie ? '<span class="note" style="margin:0;color:#ffd23f;font-weight:800">📐 Würfel der Mathematiker</span>' : ''}</div>
       <div style="text-align:left"><p class="status ${myTurn ? 'mine' : ''}" style="text-align:left">${status}</p><p class="log" style="text-align:left">${esc(v.log)}</p></div></div>
     ${v.mine < 0 ? '<p class="note">Du schaust bei diesem Spiel zu.</p>' : ''}
     ${room.status === 'ended' ? againHTML('Nochmal spielen') : ''}`;
